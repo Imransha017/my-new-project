@@ -12,11 +12,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { User, LogIn } from 'lucide-react';
 
-const navLinks = [
-  { href: '/', label: 'Home' },
-  { href: '/dashboard', label: 'Dashboard' },
-  { href: '/admin', label: 'Admin' },
-];
+const navLinks: { href: string; label: string }[] = [];
 
 export default function Header() {
   const isLoggedIn = false; // Mock state
