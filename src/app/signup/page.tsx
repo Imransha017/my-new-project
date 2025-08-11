@@ -6,13 +6,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Logo from '@/components/shared/Logo';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import type { Reseller } from '@/lib/types';
+import { resellers as initialResellers } from '@/lib/placeholder-data';
+
+const RESELLERS_STORAGE_KEY = 'resellers';
 
 export default function SignupPage() {
   const { toast } = useToast();
   const router = useRouter();
+  const [resellers, setResellers] = useState<Reseller[]>([]);
   const [formData, setFormData] = useState({
     name: '',
     storeName: '',
@@ -20,11 +25,41 @@ export default function SignupPage() {
     password: '',
   });
 
+  useEffect(() => {
+    try {
+      const storedResellers = localStorage.getItem(RESELLERS_STORAGE_KEY);
+      if (storedResellers) {
+        setResellers(JSON.parse(storedResellers));
+      } else {
+        setResellers(initialResellers);
+        localStorage.setItem(RESELLERS_STORAGE_KEY, JSON.stringify(initialResellers));
+      }
+    } catch (error) {
+        console.error("Could not access localStorage. Using initial data.");
+        setResellers(initialResellers);
+    }
+  }, []);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real application, you would send this data to your API endpoint
-    // to create a new reseller with a 'pending' status.
-    // For this prototype, we'll just show a success message.
+
+    const newReseller: Reseller = {
+      id: `res_${Date.now()}`,
+      name: formData.name,
+      storeName: formData.storeName,
+      email: formData.email,
+      password: formData.password,
+      memberSince: new Date().toISOString().split('T')[0],
+      status: 'pending',
+    };
+
+    const updatedResellers = [...resellers, newReseller];
+    try {
+        localStorage.setItem(RESELLERS_STORAGE_KEY, JSON.stringify(updatedResellers));
+    } catch (error) {
+        console.error("Could not save to localStorage.");
+    }
+    
     console.log('New reseller signup:', formData);
 
     toast({
@@ -32,7 +67,6 @@ export default function SignupPage() {
       description: 'Your account has been created and is pending admin approval.',
     });
     
-    // Redirect to login page after a short delay
     setTimeout(() => {
         router.push('/login');
     }, 2000)

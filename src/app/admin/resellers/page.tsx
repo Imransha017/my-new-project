@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -11,13 +11,41 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Badge } from "@/components/ui/badge";
 import type { Reseller } from '@/lib/types';
 
+const RESELLERS_STORAGE_KEY = 'resellers';
+
 export default function AdminResellersPage() {
-  const [resellers, setResellers] = useState<Reseller[]>(initialResellers);
+  const [resellers, setResellers] = useState<Reseller[]>([]);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+    try {
+        const storedResellers = localStorage.getItem(RESELLERS_STORAGE_KEY);
+        if (storedResellers) {
+            setResellers(JSON.parse(storedResellers));
+        } else {
+            setResellers(initialResellers);
+            localStorage.setItem(RESELLERS_STORAGE_KEY, JSON.stringify(initialResellers));
+        }
+    } catch (error) {
+        console.error("Could not access localStorage. Using initial data.");
+        setResellers(initialResellers);
+    }
+  }, []);
 
   const handleApprove = (id: string) => {
-    setResellers(resellers.map(r => r.id === id ? { ...r, status: 'approved' } : r));
-    // In a real app, you'd also update this on your backend.
+    const updatedResellers = resellers.map(r => r.id === id ? { ...r, status: 'approved' } : r);
+    setResellers(updatedResellers);
+    try {
+        localStorage.setItem(RESELLERS_STORAGE_KEY, JSON.stringify(updatedResellers));
+    } catch (error) {
+        console.error("Could not save to localStorage.");
+    }
   };
+
+  if (!isClient) {
+    return null; // Or a loading spinner
+  }
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">

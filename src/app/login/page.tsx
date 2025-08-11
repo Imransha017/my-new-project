@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,13 +9,31 @@ import Logo from '@/components/shared/Logo';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { resellers } from '@/lib/placeholder-data';
+import type { Reseller } from '@/lib/types';
+import { resellers as initialResellers } from '@/lib/placeholder-data';
+
+const RESELLERS_STORAGE_KEY = 'resellers';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
+    const [resellers, setResellers] = useState<Reseller[]>([]);
     const router = useRouter();
+
+    useEffect(() => {
+        try {
+            const storedResellers = localStorage.getItem(RESELLERS_STORAGE_KEY);
+            if (storedResellers) {
+                setResellers(JSON.parse(storedResellers));
+            } else {
+                setResellers(initialResellers);
+            }
+        } catch (error) {
+            console.error("Could not access localStorage. Using initial data.");
+            setResellers(initialResellers);
+        }
+    }, []);
 
     const handleLogin = (e: React.FormEvent) => {
         e.preventDefault();
