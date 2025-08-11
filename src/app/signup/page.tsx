@@ -11,6 +11,11 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import type { Reseller } from '@/lib/types';
 import { resellers as initialResellers } from '@/lib/placeholder-data';
+import { Separator } from '@/components/ui/separator';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { useAuthContext } from '@/contexts/AuthContext';
+import { Chrome } from 'lucide-react';
 
 const RESELLERS_STORAGE_KEY = 'resellers';
 
@@ -24,6 +29,14 @@ export default function SignupPage() {
     email: '',
     password: '',
   });
+  const { user, loading } = useAuthContext();
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!loading && user) {
+        router.push('/dashboard');
+    }
+  }, [user, loading, router]);
 
   useEffect(() => {
     try {
@@ -77,6 +90,21 @@ export default function SignupPage() {
     setFormData((prev) => ({ ...prev, [id]: value }));
   };
 
+  const handleGoogleSignIn = async () => {
+    const provider = new GoogleAuthProvider();
+    try {
+        await signInWithPopup(auth, provider);
+        // After successful google sign in, the user will be redirected via the useEffect
+    } catch (error) {
+        setError('Failed to sign in with Google. Please try again.');
+        console.error(error);
+    }
+  };
+
+  if (loading || (!loading && user)) {
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+  }
+
   return (
     <div className="flex items-center justify-center min-h-screen bg-background p-4">
       <div className="w-full max-w-md">
@@ -110,6 +138,14 @@ export default function SignupPage() {
                 Create Account
               </Button>
             </form>
+             <div className="relative my-4">
+                <Separator />
+                <span className="absolute left-1/2 -translate-x-1/2 -top-2.5 bg-card px-2 text-sm text-muted-foreground">OR</span>
+            </div>
+            <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
+                <Chrome className="mr-2 h-4 w-4" />
+                Continue with Google
+            </Button>
             <div className="mt-4 text-center text-sm">
               Already have an account?{' '}
               <Link href="/login" className="underline text-primary">

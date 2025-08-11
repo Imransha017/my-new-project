@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import Logo from './Logo';
@@ -10,12 +12,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User, LogIn } from 'lucide-react';
+import { LogIn } from 'lucide-react';
+import { useAuthContext } from '@/contexts/AuthContext';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const navLinks: { href: string; label: string }[] = [];
 
 export default function Header() {
-  const isLoggedIn = false; // Mock state
+  const { user, loading, signOut } = useAuthContext();
 
   return (
     <header className="bg-card/80 backdrop-blur-lg border-b sticky top-0 z-50">
@@ -35,31 +39,32 @@ export default function Header() {
           </nav>
         </div>
         <div className="flex items-center gap-4">
-          {isLoggedIn ? (
+          {loading ? (
+            <Skeleton className="h-8 w-24" />
+          ) : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src="https://i.pravatar.cc/150" alt="User avatar" />
-                    <AvatarFallback>U</AvatarFallback>
+                    <AvatarImage src={user.photoURL ?? 'https://i.pravatar.cc/150'} alt={user.displayName ?? 'User avatar'} />
+                    <AvatarFallback>{user.displayName?.charAt(0) ?? 'U'}</AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">John Doe</p>
+                    <p className="text-sm font-medium leading-none">{user.displayName}</p>
                     <p className="text-xs leading-none text-muted-foreground">
-                      john.doe@example.com
+                      {user.email}
                     </p>
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>Profile</DropdownMenuItem>
-                <DropdownMenuItem>Billing</DropdownMenuItem>
-                <DropdownMenuItem>Settings</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => { router.push('/dashboard') }}>Dashboard</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => { router.push('/dashboard/settings') }}>Settings</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>Log out</DropdownMenuItem>
+                <DropdownMenuItem onClick={signOut}>Log out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
