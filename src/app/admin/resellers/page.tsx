@@ -1,13 +1,24 @@
+'use client';
+
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { resellers } from "@/lib/placeholder-data";
+import { resellers as initialResellers } from "@/lib/placeholder-data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import type { Reseller } from '@/lib/types';
 
 export default function AdminResellersPage() {
+  const [resellers, setResellers] = useState<Reseller[]>(initialResellers);
+
+  const handleApprove = (id: string) => {
+    setResellers(resellers.map(r => r.id === id ? { ...r, status: 'approved' } : r));
+    // In a real app, you'd also update this on your backend.
+  };
+
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">Resellers</h1>
@@ -65,7 +76,7 @@ export default function AdminResellersPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
                         {reseller.status === 'pending' && (
-                          <DropdownMenuItem>Approve</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleApprove(reseller.id)}>Approve</DropdownMenuItem>
                         )}
                         <DropdownMenuItem>View Profile</DropdownMenuItem>
                         <DropdownMenuItem>Suspend Account</DropdownMenuItem>
