@@ -9,6 +9,7 @@ import Logo from '@/components/shared/Logo';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { resellers } from '@/lib/placeholder-data';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -20,22 +21,36 @@ export default function LoginPage() {
         e.preventDefault();
         setError('');
 
+        // Admin login
         if (email === 'emransha952@gmail.com') {
             if (password === 'Imran017') {
                 sessionStorage.setItem('admin_authenticated', 'true');
                 router.push('/admin');
+                return;
             } else {
                 setError('Incorrect password for admin. Please try again.');
+                return;
+            }
+        }
+
+        // Reseller login
+        const reseller = resellers.find((r) => r.email === email);
+
+        if (reseller) {
+            if (reseller.password === password) {
+                if (reseller.status === 'approved') {
+                    // In a real app, you would set a reseller session
+                    router.push('/dashboard');
+                } else if (reseller.status === 'pending') {
+                    setError('Your account is pending approval from the admin.');
+                } else {
+                    setError('Your account has been suspended. Please contact support.');
+                }
+            } else {
+                setError('Incorrect password. Please try again.');
             }
         } else {
-            // For now, any other login attempt is considered a reseller login.
-            // Since there is no reseller auth logic, we can just redirect to dashboard.
-            // In a real app, you would validate reseller credentials.
-            if(email && password) {
-                 router.push('/dashboard');
-            } else {
-                setError('Please enter email and password.');
-            }
+            setError('No account found with this email.');
         }
     };
 

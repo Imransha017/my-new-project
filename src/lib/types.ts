@@ -13,8 +13,10 @@ export type Reseller = {
   id: string;
   name: string;
   email: string;
+  password?: string;
   storeName: string;
   memberSince: string;
+  status: 'pending' | 'approved' | 'suspended';
 };
 
 export type Sale = {

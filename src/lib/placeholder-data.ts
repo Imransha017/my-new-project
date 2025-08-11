@@ -88,23 +88,38 @@ export const resellers: Reseller[] = [
     id: 'res_1',
     name: 'Alice Johnson',
     email: 'alice@example.com',
+    password: 'password123',
     storeName: 'Alice\'s Deals',
     memberSince: '2023-01-15',
+    status: 'approved',
   },
   {
     id: 'res_2',
     name: 'Bob Williams',
     email: 'bob@example.com',
+    password: 'password123',
     storeName: 'Bob\'s Bargains',
     memberSince: '2023-03-22',
+    status: 'approved',
   },
   {
     id: 'res_3',
     name: 'Charlie Brown',
     email: 'charlie@example.com',
+    password: 'password123',
     storeName: 'Charlie\'s Corner',
     memberSince: '2023-05-10',
+    status: 'pending',
   },
+  {
+    id: 'res_4',
+    name: 'Diana Prince',
+    email: 'diana@example.com',
+    password: 'password123',
+    storeName: 'Wonder Deals',
+    memberSince: '2023-06-18',
+    status: 'suspended',
+  }
 ];
 
 export const sales: Sale[] = [
@@ -129,7 +144,7 @@ export const sales: Sale[] = [
     status: 'Completed',
   },
   {
-    id: 'sale_3',
+    id: 'sale_4',
     productId: 'prod_4',
     productName: 'Modern Leather Backpack',
     date: '2024-05-04',

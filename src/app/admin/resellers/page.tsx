@@ -5,6 +5,7 @@ import { resellers } from "@/lib/placeholder-data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
 
 export default function AdminResellersPage() {
   return (
@@ -24,6 +25,7 @@ export default function AdminResellersPage() {
                 <TableHead>Store Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Member Since</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-[50px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -41,6 +43,20 @@ export default function AdminResellersPage() {
                   <TableCell>{reseller.email}</TableCell>
                   <TableCell>{reseller.memberSince}</TableCell>
                   <TableCell>
+                    <Badge
+                      variant={
+                        reseller.status === 'approved'
+                          ? 'default'
+                          : reseller.status === 'pending'
+                          ? 'secondary'
+                          : 'destructive'
+                      }
+                      className={reseller.status === 'approved' ? 'bg-green-100 text-green-800' : ''}
+                    >
+                      {reseller.status.charAt(0).toUpperCase() + reseller.status.slice(1)}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon">
@@ -48,6 +64,9 @@ export default function AdminResellersPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
+                        {reseller.status === 'pending' && (
+                          <DropdownMenuItem>Approve</DropdownMenuItem>
+                        )}
                         <DropdownMenuItem>View Profile</DropdownMenuItem>
                         <DropdownMenuItem>Suspend Account</DropdownMenuItem>
                         <DropdownMenuItem className="text-red-600">Delete</DropdownMenuItem>
