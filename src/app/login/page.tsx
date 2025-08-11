@@ -11,12 +11,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { Reseller } from '@/lib/types';
 import { resellers as initialResellers } from '@/lib/placeholder-data';
-import { Separator } from '@/components/ui/separator';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-import { useAuthContext } from '@/contexts/AuthContext';
-import { Chrome } from 'lucide-react';
-
 
 const RESELLERS_STORAGE_KEY = 'resellers';
 
@@ -26,14 +20,7 @@ export default function LoginPage() {
     const [error, setError] = useState('');
     const [resellers, setResellers] = useState<Reseller[]>([]);
     const router = useRouter();
-    const { user, loading } = useAuthContext();
 
-    useEffect(() => {
-        if (!loading && user) {
-            router.push('/dashboard');
-        }
-    }, [user, loading, router]);
-    
     useEffect(() => {
         try {
             const storedResellers = localStorage.getItem(RESELLERS_STORAGE_KEY);
@@ -52,7 +39,6 @@ export default function LoginPage() {
         e.preventDefault();
         setError('');
 
-        // Admin login
         if (email === 'emransha952@gmail.com') {
             if (password === 'Imran017') {
                 sessionStorage.setItem('admin_authenticated', 'true');
@@ -64,7 +50,6 @@ export default function LoginPage() {
             }
         }
 
-        // Reseller login
         const reseller = resellers.find((r) => r.email === email);
 
         if (reseller) {
@@ -84,22 +69,6 @@ export default function LoginPage() {
             setError('No account found with this email.');
         }
     };
-    
-    const handleGoogleSignIn = async () => {
-        const provider = new GoogleAuthProvider();
-        try {
-            await signInWithPopup(auth, provider);
-            router.push('/dashboard');
-        } catch (error) {
-            setError('Failed to sign in with Google. Please try again.');
-            console.error(error);
-        }
-    };
-
-
-    if (loading || (!loading && user)) {
-        return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
-    }
 
     return (
         <div className="flex items-center justify-center min-h-screen bg-background p-4">
@@ -144,14 +113,6 @@ export default function LoginPage() {
                                 Login
                             </Button>
                         </form>
-                         <div className="relative my-4">
-                            <Separator />
-                            <span className="absolute left-1/2 -translate-x-1/2 -top-2.5 bg-card px-2 text-sm text-muted-foreground">OR</span>
-                        </div>
-                        <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
-                            <Chrome className="mr-2 h-4 w-4" />
-                            Continue with Google
-                        </Button>
                         <div className="mt-4 text-center text-sm">
                             Don&apos;t have an account?{' '}
                             <Link href="/signup" className="underline text-primary">
