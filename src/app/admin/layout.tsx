@@ -6,13 +6,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   SidebarProvider,
   Sidebar,
-  SidebarHeader,
   SidebarContent,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarFooter,
   SidebarTrigger,
+  SidebarSeparator,
 } from '@/components/ui/sidebar';
 import Logo from '@/components/shared/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -106,15 +106,14 @@ const AuthenticatedAdminLayout = ({ children }: { children: React.ReactNode}) =>
         <SidebarProvider>
             <div className="flex min-h-screen">
                 <Sidebar>
-                <SidebarHeader>
-                    <div className="flex items-center justify-between group-data-[collapsible=icon]:justify-center">
-                    <div className="group-data-[collapsible=icon]:hidden">
-                        <Logo />
-                    </div>
-                    <SidebarTrigger />
-                    </div>
-                </SidebarHeader>
                 <SidebarContent>
+                    <div className="flex items-center justify-between p-2 group-data-[collapsible=icon]:justify-center">
+                        <div className="group-data-[collapsible=icon]:hidden">
+                            <Logo />
+                        </div>
+                        <SidebarTrigger />
+                    </div>
+                    <SidebarSeparator />
                     <SidebarMenu>
                     {menuItems.map((item) => (
                         <SidebarMenuItem key={item.href}>
