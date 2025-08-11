@@ -36,18 +36,18 @@ const AuthContext = createContext<AuthContextType | null>(null);
 const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     const session = sessionStorage.getItem('admin_authenticated');
     if (session) {
       setIsAuthenticated(true);
     } else {
-        const currentPath = window.location.pathname;
-        if (currentPath.startsWith('/admin')) {
-             router.push('/login');
-        }
+      if (pathname.startsWith('/admin')) {
+        router.push('/login');
+      }
     }
-  }, [router]);
+  }, [router, pathname]);
 
   const logout = () => {
     sessionStorage.removeItem('admin_authenticated');
@@ -91,14 +91,15 @@ export default function AdminLayout({
 const AuthenticatedAdminLayout = ({ children }: { children: React.ReactNode}) => {
     const pathname = usePathname();
     const { isAuthenticated, logout } = useAuth();
+    const router = useRouter();
 
     useEffect(() => {
         if (!isAuthenticated && pathname.startsWith('/admin')) {
-            // It will be redirected by AuthProvider
+            router.push('/login');
         }
-    }, [isAuthenticated, pathname]);
+    }, [isAuthenticated, pathname, router]);
 
-    if (!isAuthenticated) {
+    if (!isAuthenticated && pathname.startsWith('/admin')) {
         return null;
     }
     
@@ -120,7 +121,7 @@ const AuthenticatedAdminLayout = ({ children }: { children: React.ReactNode}) =>
                         <SidebarMenuItem key={item.href}>
                         <SidebarMenuButton
                             asChild
-                            isActive={pathname.startsWith(item.href) && (item.href !== '/admin' || pathname === '/admin')}
+                            isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/admin')}
                             tooltip={item.label}
                         >
                             <Link href={item.href}>
