@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { handleAddProduct } from '@/app/admin/products/actions';
 import { Label } from '@/components/ui/label';
@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Save } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useFormState } from 'react-dom';
 
 
 function SaveButton() {
@@ -38,7 +37,7 @@ export default function ProductForm() {
   
   const [description, setDescription] = useState('');
 
-  const [productState, productFormAction] = useFormState(handleAddProduct, { message: '' });
+  const [productState, productFormAction] = useActionState(handleAddProduct, { message: '' });
 
   useEffect(() => {
     if (productState?.message) {
