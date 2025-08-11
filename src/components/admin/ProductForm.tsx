@@ -63,6 +63,10 @@ export default function ProductForm() {
               <Label htmlFor="product-name">Product Name</Label>
               <Input id="product-name" name="name" placeholder="e.g., Premium Wireless Headphones" />
             </div>
+            <div className="space-y-2">
+                <Label htmlFor="image">Image URL</Label>
+                <Input id="image" name="image" placeholder="https://example.com/image.png" />
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="reseller-price">Reseller Price</Label>

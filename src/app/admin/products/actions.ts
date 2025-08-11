@@ -1,3 +1,4 @@
+
 'use server';
 
 import { z } from 'zod';
@@ -12,6 +13,7 @@ const ProductSchema = z.object({
   price: z.coerce.number().min(0, 'Retail price must be a positive number.'),
   category: z.string().min(1, 'Category is required.'),
   stock: z.coerce.number().int().min(0, 'Stock must be a non-negative integer.'),
+  image: z.string().url({ message: "Please enter a valid URL." }).optional().or(z.literal('')),
 });
 
 export async function handleAddProduct(prevState: any, formData: FormData) {
@@ -22,6 +24,7 @@ export async function handleAddProduct(prevState: any, formData: FormData) {
         price: formData.get('price'),
         category: formData.get('category'),
         stock: formData.get('stock'),
+        image: formData.get('image'),
     });
     
     if (!validatedFields.success) {
@@ -32,9 +35,10 @@ export async function handleAddProduct(prevState: any, formData: FormData) {
     }
 
     try {
+        const { image, ...productData } = validatedFields.data;
         await addDoc(collection(db, 'products'), {
-            ...validatedFields.data,
-            image: `https://placehold.co/600x600.png`
+            ...productData,
+            image: image || `https://placehold.co/600x600.png`
         });
         revalidatePath('/admin/products');
         return { message: 'Product added successfully!' };
