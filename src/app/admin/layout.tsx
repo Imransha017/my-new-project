@@ -35,6 +35,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -47,6 +48,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
         router.push('/login');
       }
     }
+    setLoading(false);
   }, [router, pathname]);
 
   const logout = () => {
@@ -56,6 +58,10 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const authContextValue = { isAuthenticated, logout };
+
+  if (loading) {
+    return null; // or a loading spinner
+  }
 
   return (
     <AuthContext.Provider value={authContextValue}>
@@ -91,15 +97,8 @@ export default function AdminLayout({
 const AuthenticatedAdminLayout = ({ children }: { children: React.ReactNode}) => {
     const pathname = usePathname();
     const { isAuthenticated, logout } = useAuth();
-    const router = useRouter();
-
-    useEffect(() => {
-        if (!isAuthenticated && pathname.startsWith('/admin')) {
-            router.push('/login');
-        }
-    }, [isAuthenticated, pathname, router]);
-
-    if (!isAuthenticated && pathname.startsWith('/admin')) {
+    
+    if (!isAuthenticated) {
         return null;
     }
     
