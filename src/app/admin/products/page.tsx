@@ -7,15 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
 import Link from "next/link";
-import { MoreHorizontal, PlusCircle } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PlusCircle } from "lucide-react";
 import { db } from '@/lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import type { Product } from '@/lib/types';
+import ProductActions from '@/components/admin/ProductActions';
 
 async function getProducts(): Promise<Product[]> {
   const productsCol = collection(db, 'products');
-  const productSnapshot = await getDocs(productsCol);
+  const q = query(productsCol, orderBy('name'));
+  const productSnapshot = await getDocs(q);
   const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
   return productList;
 }
@@ -69,17 +70,7 @@ export default async function AdminProductsPage() {
                   <TableCell>${product.resellerPrice.toFixed(2)}</TableCell>
                   <TableCell>${product.price.toFixed(2)}</TableCell>
                   <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
-                        <DropdownMenuItem className="text-red-600">Delete</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <ProductActions productId={product.id} />
                   </TableCell>
                 </TableRow>
               ))}

@@ -3,8 +3,9 @@
 
 import { z } from 'zod';
 import { db } from '@/lib/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, addDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
+import { notFound } from 'next/navigation';
 
 const ProductSchema = z.object({
   name: z.string().min(1, 'Product name is required.'),
@@ -45,5 +46,52 @@ export async function handleAddProduct(prevState: any, formData: FormData) {
     } catch (error) {
         console.error('Error adding product: ', error);
         return { message: 'Failed to add product.' };
+    }
+}
+
+export async function handleUpdateProduct(productId: string, prevState: any, formData: FormData) {
+    const validatedFields = ProductSchema.safeParse({
+        name: formData.get('name'),
+        description: formData.get('description'),
+        resellerPrice: formData.get('resellerPrice'),
+        price: formData.get('price'),
+        category: formData.get('category'),
+        stock: formData.get('stock'),
+        image: formData.get('image'),
+    });
+    
+    if (!validatedFields.success) {
+        return {
+            message: 'Invalid product data.',
+            issues: validatedFields.error.flatten().fieldErrors,
+        };
+    }
+
+    try {
+        const productRef = doc(db, 'products', productId);
+        const { image, ...productData } = validatedFields.data;
+        await updateDoc(productRef, {
+            ...productData,
+            image: image || `https://placehold.co/600x600.png`
+        });
+        revalidatePath('/admin/products');
+        revalidatePath(`/admin/products/edit/${productId}`);
+        return { message: 'Product updated successfully!' };
+    } catch (error) {
+        console.error('Error updating product: ', error);
+        return { message: 'Failed to update product.' };
+    }
+}
+
+
+export async function handleDeleteProduct(productId: string) {
+    try {
+        const productRef = doc(db, 'products', productId);
+        await deleteDoc(productRef);
+        revalidatePath('/admin/products');
+        return { success: true, message: 'Product deleted successfully.' };
+    } catch (error) {
+        console.error('Error deleting product: ', error);
+        return { success: false, message: 'Failed to delete product.' };
     }
 }
