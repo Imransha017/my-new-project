@@ -28,7 +28,6 @@ const menuItems = [
 
 interface AuthContextType {
   isAuthenticated: boolean;
-  login: (pass: string) => boolean;
   logout: () => void;
 }
 
@@ -43,29 +42,20 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (session) {
       setIsAuthenticated(true);
     } else {
-        if(window.location.pathname !== '/admin/login') {
-            router.push('/admin/login');
+        const currentPath = window.location.pathname;
+        if (currentPath.startsWith('/admin')) {
+             router.push('/login');
         }
     }
   }, [router]);
 
-  const login = (password: string) => {
-    if (password === 'Imran017') {
-      sessionStorage.setItem('admin_authenticated', 'true');
-      setIsAuthenticated(true);
-      router.push('/admin');
-      return true;
-    }
-    return false;
-  };
-
   const logout = () => {
     sessionStorage.removeItem('admin_authenticated');
     setIsAuthenticated(false);
-    router.push('/admin/login');
+    router.push('/login');
   };
 
-  const authContextValue = { isAuthenticated, login, logout };
+  const authContextValue = { isAuthenticated, logout };
 
   return (
     <AuthContext.Provider value={authContextValue}>
@@ -88,13 +78,6 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-  const router = useRouter();
-
-  if (pathname === '/admin/login') {
-      return <AuthProvider>{children}</AuthProvider>;
-  }
-
 
   return (
     <AuthProvider>
@@ -110,7 +93,7 @@ const AuthenticatedAdminLayout = ({ children }: { children: React.ReactNode}) =>
     const { isAuthenticated, logout } = useAuth();
 
     useEffect(() => {
-        if (!isAuthenticated && pathname !== '/admin/login') {
+        if (!isAuthenticated && pathname.startsWith('/admin')) {
             // It will be redirected by AuthProvider
         }
     }, [isAuthenticated, pathname]);

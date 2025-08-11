@@ -1,71 +1,156 @@
 'use client';
 
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useState, createContext, useContext, useEffect, ReactNode } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarHeader,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarFooter,
+  SidebarTrigger,
+} from '@/components/ui/sidebar';
 import Logo from '@/components/shared/Logo';
-import { useAuth } from '../layout';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { LayoutDashboard, Package, Users, Settings, LogOut } from 'lucide-react';
 
-export default function AdminLoginPage() {
-    const { login } = useAuth();
-    const [email, setEmail] = useState('emransha952@gmail.com');
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
+const menuItems = [
+  { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/admin/products', label: 'Products', icon: Package },
+  { href: '/admin/resellers', label: 'Resellers', icon: Users },
+  { href: '/admin/settings', label: 'Settings', icon: Settings },
+];
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        setError('');
-        if (email !== 'emransha952@gmail.com') {
-            setError('The email address is not correct.');
-            return;
+interface AuthContextType {
+  isAuthenticated: boolean;
+  logout: () => void;
+}
+
+const AuthContext = createContext<AuthContextType | null>(null);
+
+const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const router = useRouter();
+
+  useEffect(() => {
+    const session = sessionStorage.getItem('admin_authenticated');
+    if (session) {
+      setIsAuthenticated(true);
+    } else {
+        const currentPath = window.location.pathname;
+        if (currentPath.startsWith('/admin')) {
+             router.push('/login');
         }
-        if (!login(password)) {
-            setError('Incorrect password. Please try again.');
-        }
-    };
+    }
+  }, [router]);
 
+  const logout = () => {
+    sessionStorage.removeItem('admin_authenticated');
+    setIsAuthenticated(false);
+    router.push('/login');
+  };
+
+  const authContextValue = { isAuthenticated, logout };
+
+  return (
+    <AuthContext.Provider value={authContextValue}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
+
+
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+
+  return (
+    <AuthProvider>
+        <AuthenticatedAdminLayout>
+            {children}
+        </AuthenticatedAdminLayout>
+    </AuthProvider>
+  );
+}
+
+const AuthenticatedAdminLayout = ({ children }: { children: React.ReactNode}) => {
+    const pathname = usePathname();
+    const { isAuthenticated, logout } = useAuth();
+
+    useEffect(() => {
+        if (!isAuthenticated && pathname.startsWith('/admin')) {
+            // It will be redirected by AuthProvider
+        }
+    }, [isAuthenticated, pathname]);
+
+    if (!isAuthenticated) {
+        return null;
+    }
+    
     return (
-        <div className="flex items-center justify-center min-h-screen bg-background p-4">
-            <div className="w-full max-w-md">
-                <div className="mb-6 flex justify-center">
-                    <Logo />
-                </div>
-                <Card>
-                    <CardHeader className="text-center">
-                        <CardTitle className="text-2xl font-headline">Admin Login</CardTitle>
-                        <CardDescription>Enter your admin credentials to access the dashboard.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <form className="space-y-4" onSubmit={handleSubmit}>
-                            {error && (
-                                <Alert variant="destructive">
-                                    <AlertDescription>{error}</AlertDescription>
-                                </Alert>
-                            )}
-                            <div className="space-y-2">
-                                <Label htmlFor="email">Email</Label>
-                                <Input id="email" type="email" value={email} readOnly disabled />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="password">Password</Label>
-                                <Input 
-                                    id="password" 
-                                    type="password" 
-                                    required 
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                />
-                            </div>
-                            <Button type="submit" className="w-full">
-                                Login
-                            </Button>
-                        </form>
-                    </CardContent>
-                </Card>
+        <SidebarProvider>
+            <div className="flex min-h-screen">
+                <Sidebar>
+                <SidebarHeader>
+                    <div className="flex items-center justify-between group-data-[collapsible=icon]:justify-center">
+                    <div className="group-data-[collapsible=icon]:hidden">
+                        <Logo />
+                    </div>
+                    <SidebarTrigger />
+                    </div>
+                </SidebarHeader>
+                <SidebarContent>
+                    <SidebarMenu>
+                    {menuItems.map((item) => (
+                        <SidebarMenuItem key={item.href}>
+                        <SidebarMenuButton
+                            asChild
+                            isActive={pathname.startsWith(item.href) && (item.href !== '/admin' || pathname === '/admin')}
+                            tooltip={item.label}
+                        >
+                            <Link href={item.href}>
+                            <item.icon className="h-5 w-5" />
+                            <span>{item.label}</span>
+                            </Link>
+                        </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    ))}
+                    </SidebarMenu>
+                </SidebarContent>
+                <SidebarFooter className="group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:items-center">
+                    <div className="flex items-center gap-3 p-2 rounded-lg bg-secondary group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:justify-center">
+                    <Avatar className="h-8 w-8">
+                        <AvatarImage src="https://i.pravatar.cc/150?u=admin" />
+                        <AvatarFallback>A</AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col group-data-[collapsible=icon]:hidden">
+                        <span className="text-sm font-semibold">Admin User</span>
+                        <span className="text-xs text-muted-foreground">emransha952@gmail.com</span>
+                    </div>
+                    </div>
+                    <Button variant="ghost" className="w-full justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:aspect-square" onClick={logout}>
+                    <LogOut className="h-5 w-5 group-data-[collapsible=icon]:m-0 mr-2" />
+                    <span className="group-data-[collapsible=icon]:hidden">Logout</span>
+                    </Button>
+                </SidebarFooter>
+                </Sidebar>
+                <main className="flex-1 bg-background">{children}</main>
             </div>
-        </div>
+        </SidebarProvider>
     );
 }
