@@ -1,24 +1,20 @@
 
 'use client';
 
-import { useEffect, useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { handleAddProduct, handleUpdateProduct } from '@/app/admin/products/actions';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Save } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import type { Product } from '@/lib/types';
-import { useRouter } from 'next/navigation';
 
 
 function SaveButton({ isEdit }: { isEdit: boolean }) {
     const { pending } = useFormStatus();
     return (
-        <Button type="submit" form="product-form" disabled={pending} className="w-full">
+        <Button type="submit" disabled={pending} className="w-full">
              {pending ? (
                 <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -34,34 +30,12 @@ function SaveButton({ isEdit }: { isEdit: boolean }) {
     )
 }
 
-export default function ProductForm({ product }: { product?: Product }) {
-  const { toast } = useToast();
-  const router = useRouter();
+export default function ProductForm({ product, formAction }: { product?: Product, formAction: (payload: FormData) => void }) {
   const isEdit = !!product;
-
-  const action = isEdit ? handleUpdateProduct.bind(null, product.id) : handleAddProduct;
-  
-  const [productState, productFormAction] = useActionState(action, { message: '' });
-
-  useEffect(() => {
-    if (productState?.message) {
-       toast({
-        title: productState.message.includes('success') ? 'Success' : 'Error',
-        description: productState.message,
-        variant: productState.message.includes('success') ? 'default' : 'destructive',
-      });
-      if (productState.message.includes('success') && !isEdit) {
-        // Reset form or redirect
-        const form = document.getElementById('product-form') as HTMLFormElement;
-        form.reset();
-        router.push('/admin/products');
-      }
-    }
-  }, [productState, toast, isEdit, router]);
 
   return (
     <div className="max-w-2xl mx-auto">
-       <form id="product-form" action={productFormAction} className="space-y-8">
+       <form action={formAction} className="space-y-8">
         <Card>
           <CardHeader>
             <CardTitle>{isEdit ? 'Edit Product' : 'Product Details'}</CardTitle>
@@ -70,7 +44,7 @@ export default function ProductForm({ product }: { product?: Product }) {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="product-name">Product Name</Label>
-              <Input id="product-name" name="name" placeholder="e.g., Premium Wireless Headphones" defaultValue={product?.name} />
+              <Input id="product-name" name="name" placeholder="e.g., Premium Wireless Headphones" defaultValue={product?.name} required/>
             </div>
             <div className="space-y-2">
                 <Label htmlFor="image">Image URL</Label>
@@ -79,21 +53,21 @@ export default function ProductForm({ product }: { product?: Product }) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="reseller-price">Reseller Price</Label>
-                    <Input id="reseller-price" name="resellerPrice" type="number" placeholder="99.99" step="0.01" defaultValue={product?.resellerPrice}/>
+                    <Input id="reseller-price" name="resellerPrice" type="number" placeholder="99.99" step="0.01" defaultValue={product?.resellerPrice} required/>
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="retail-price">Retail Price</Label>
-                    <Input id="retail-price" name="price" type="number" placeholder="129.99" step="0.01" defaultValue={product?.price}/>
+                    <Input id="retail-price" name="price" type="number" placeholder="129.99" step="0.01" defaultValue={product?.price} required/>
                 </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="category">Category</Label>
-                    <Input id="category" name="category" placeholder="Electronics" defaultValue={product?.category}/>
+                    <Input id="category" name="category" placeholder="Electronics" defaultValue={product?.category} required/>
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="stock">Stock</Label>
-                    <Input id="stock" name="stock" type="number" placeholder="50" defaultValue={product?.stock}/>
+                    <Input id="stock" name="stock" type="number" placeholder="50" defaultValue={product?.stock} required/>
                 </div>
             </div>
             <div className="space-y-2">
@@ -104,6 +78,7 @@ export default function ProductForm({ product }: { product?: Product }) {
                 placeholder="Describe the product..."
                 rows={8}
                 defaultValue={product?.description}
+                required
               />
             </div>
           </CardContent>

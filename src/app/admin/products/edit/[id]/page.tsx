@@ -1,32 +1,61 @@
 
-'use server';
+'use client';
 
 import ProductForm from "@/components/admin/ProductForm";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { db } from "@/lib/firebase";
 import { doc, getDoc } from 'firebase/firestore';
 import type { Product } from '@/lib/types';
-import { notFound } from "next/navigation";
+import { notFound, useRouter } from "next/navigation";
+import { useActionState, useEffect, useState } from "react";
+import { handleUpdateProduct } from "@/app/admin/products/actions";
+import { useToast } from "@/hooks/use-toast";
+import { db } from "@/lib/firebase";
 
-async function getProduct(id: string): Promise<Product | null> {
-    const productRef = doc(db, 'products', id);
-    const productSnap = await getDoc(productRef);
 
-    if (!productSnap.exists()) {
-        return null;
-    }
+export default function EditProductPage({ params }: { params: { id: string } }) {
+    const { toast } = useToast();
+    const [product, setProduct] = useState<Product | null>(null);
+    const [loading, setLoading] = useState(true);
     
-    return { id: productSnap.id, ...productSnap.data() } as Product;
-}
+    const action = handleUpdateProduct.bind(null, params.id);
+    const [state, formAction] = useActionState(action, { message: '' });
 
-export default async function EditProductPage({ params }: { params: { id: string } }) {
-    const product = await getProduct(params.id);
+    useEffect(() => {
+        async function getProduct(id: string) {
+            const productRef = doc(db, 'products', id);
+            const productSnap = await getDoc(productRef);
+
+            if (!productSnap.exists()) {
+                notFound();
+            }
+            
+            setProduct({ id: productSnap.id, ...productSnap.data() } as Product);
+            setLoading(false);
+        }
+
+        getProduct(params.id);
+    }, [params.id]);
+
+    useEffect(() => {
+        if (state?.message) {
+            toast({
+                title: state.message.includes('success') ? 'Success' : 'Error',
+                description: state.message,
+                variant: state.message.includes('success') ? 'default' : 'destructive',
+            });
+        }
+    }, [state, toast]);
+
+    if (loading) {
+        return <div>Loading...</div>; // Or a skeleton loader
+    }
 
     if (!product) {
-        notFound();
+        return notFound();
     }
+
 
     return (
         <div className="p-4 sm:p-6 lg:p-8">
@@ -41,7 +70,7 @@ export default async function EditProductPage({ params }: { params: { id: string
                     <p className="text-muted-foreground">Update the details for "{product.name}".</p>
                 </div>
             </div>
-            <ProductForm product={product} />
+            <ProductForm product={product} formAction={formAction}/>
         </div>
     );
 }
