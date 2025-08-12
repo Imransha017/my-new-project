@@ -33,7 +33,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   return (
     <div className="bg-white rounded-lg shadow-sm overflow-hidden transition-shadow duration-300 hover:shadow-xl flex flex-col">
-      <div className="relative aspect-[4/3] w-full">
+      <Link href={`/dashboard/products/${product.id}`} className="block relative aspect-[4/3] w-full">
         <Image
           src={product.image}
           alt={product.name}
@@ -41,7 +41,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           className="object-cover"
           data-ai-hint="product photo"
         />
-      </div>
+      </Link>
       <div className="p-4 flex-grow flex flex-col">
         <h3 className="text-base font-semibold mb-1 leading-tight flex-grow">
           {product.name}
