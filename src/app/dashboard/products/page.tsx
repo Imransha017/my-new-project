@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import type { Product } from '@/lib/types';
@@ -128,7 +128,7 @@ export default function DashboardProductsPage() {
     const [categoryOpen, setCategoryOpen] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState('সকল বিভাগ');
 
-    React.useEffect(() => {
+    useEffect(() => {
         const fetchProducts = async () => {
             const productList = await getProducts();
             setProducts(productList);
