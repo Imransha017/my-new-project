@@ -15,6 +15,18 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+const districts = [
+    "Bagerhat", "Bandarban", "Barguna", "Barisal", "Bhola", "Bogra", "Brahmanbaria", "Chandpur", 
+    "Chapainawabganj", "Chittagong", "Chuadanga", "Comilla", "Cox's Bazar", "Dhaka", "Dinajpur", 
+    "Faridpur", "Feni", "Gaibandha", "Gazipur", "Gopalganj", "Habiganj", "Jamalpur", "Jessore", 
+    "Jhalokati", "Jhenaidah", "Joypurhat", "Khagrachhari", "Khulna", "Kishoreganj", "Kurigram", 
+    "Kushtia", "Lakshmipur", "Lalmonirhat", "Madaripur", "Magura", "Manikganj", "Meherpur", 
+    "Moulvibazar", "Munshiganj", "Mymensingh", "Naogaon", "Narail", "Narayanganj", "Narsingdi", 
+    "Natore", "Netrokona", "Nilphamari", "Noakhali", "Pabna", "Panchagarh", "Patuakhali", 
+    "Pirojpur", "Rajbari", "Rajshahi", "Rangamati", "Rangpur", "Satkhira", "Shariatpur", 
+    "Sherpur", "Sirajganj", "Sunamganj", "Sylhet", "Tangail", "Thakurgaon"
+];
+
 export default function OrderPage() {
     const { items, removeItem, total, clearCart } = useCart();
     const { toast } = useToast();
@@ -121,10 +133,9 @@ export default function OrderPage() {
                                             <SelectValue placeholder="একটি জেলা নির্বাচন করুন" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="dhaka">ঢাকা</SelectItem>
-                                            <SelectItem value="chattogram">চট্টগ্রাম</SelectItem>
-                                            <SelectItem value="khulna">খুলনা</SelectItem>
-                                            <SelectItem value="sylhet">সিলেট</SelectItem>
+                                            {districts.map(district => (
+                                                <SelectItem key={district} value={district.toLowerCase()}>{district}</SelectItem>
+                                            ))}
                                         </SelectContent>
                                     </Select>
                                 </div>
