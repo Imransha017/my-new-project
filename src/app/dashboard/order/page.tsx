@@ -98,7 +98,7 @@ export default function OrderPage() {
                 profit,
                 courierCharge,
                 status: 'Pending',
-                orderDate: serverTimestamp()
+                orderDate: new Date()
             };
 
             await setDoc(doc(db, 'orders', orderId), orderData);
@@ -261,3 +261,5 @@ export default function OrderPage() {
         </div>
     );
 }
+
+    
