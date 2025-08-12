@@ -9,8 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Save } from 'lucide-react';
 import type { Product } from '@/lib/types';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { categories } from '@/lib/category-data';
+import { useState } from 'react';
 
 
 function SaveButton({ isEdit }: { isEdit: boolean }) {
@@ -34,6 +35,16 @@ function SaveButton({ isEdit }: { isEdit: boolean }) {
 
 export default function ProductForm({ product, formAction }: { product?: Product, formAction: (payload: FormData) => void }) {
   const isEdit = !!product;
+
+  const findParentCategory = (subCategoryName?: string) => {
+    if (!subCategoryName) return '';
+    const parent = categories.find(cat => cat.subCategories.some(sub => sub.name === subCategoryName));
+    return parent?.value || '';
+  };
+  
+  const [selectedMainCategory, setSelectedMainCategory] = useState<string>(findParentCategory(product?.category));
+  
+  const subCategories = categories.find(cat => cat.value === selectedMainCategory)?.subCategories || [];
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -62,25 +73,37 @@ export default function ProductForm({ product, formAction }: { product?: Product
                     <Input id="sku" name="sku" placeholder="SKU-12345" defaultValue={product?.sku} required/>
                 </div>
             </div>
-             <div className="space-y-2">
-                <Label htmlFor="category">Category</Label>
-                <Select name="category" defaultValue={product?.category} required>
-                    <SelectTrigger id="category">
-                        <SelectValue placeholder="Select a category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {categories.map((category) => (
-                            <SelectGroup key={category.value}>
-                                <SelectLabel>{category.name}</SelectLabel>
-                                {category.subCategories.map((subCategory) => (
-                                    <SelectItem key={subCategory.value} value={subCategory.name}>
-                                        {subCategory.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectGroup>
-                        ))}
-                    </SelectContent>
-                </Select>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="main-category">Main Category</Label>
+                    <Select onValueChange={setSelectedMainCategory} defaultValue={selectedMainCategory}>
+                        <SelectTrigger id="main-category">
+                            <SelectValue placeholder="Select a main category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {categories.map((category) => (
+                                <SelectItem key={category.value} value={category.value}>
+                                    {category.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="category">Sub-Category</Label>
+                    <Select name="category" defaultValue={product?.category} required disabled={!selectedMainCategory}>
+                        <SelectTrigger id="category">
+                            <SelectValue placeholder="Select a sub-category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {subCategories.map((subCategory) => (
+                                <SelectItem key={subCategory.value} value={subCategory.name}>
+                                    {subCategory.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="description">Product Description</Label>
