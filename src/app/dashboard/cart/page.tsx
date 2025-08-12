@@ -63,9 +63,11 @@ export default function CartPage() {
                                         সিলেক্ট প্রোডাক্ট
                                     </Link>
                                 </Button>
-                                <Button className="bg-orange-500 hover:bg-orange-600">
-                                    অর্ডার করুন
-                                    <ArrowRight className="ml-2 h-4 w-4" />
+                                <Button className="bg-orange-500 hover:bg-orange-600" asChild>
+                                    <Link href="/dashboard/checkout">
+                                        অর্ডার করুন
+                                        <ArrowRight className="ml-2 h-4 w-4" />
+                                    </Link>
                                 </Button>
                             </div>
                         </div>
