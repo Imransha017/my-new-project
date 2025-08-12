@@ -16,6 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from '@/components/ui/button';
 import { Eye, MoreHorizontal } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import OrderDetailsModal from '@/components/admin/OrderDetailsModal';
 
 
 async function getOrders(): Promise<Order[]> {
@@ -38,6 +39,7 @@ export default function AdminOrdersPage() {
   const [filteredOrders, setFilteredOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const { toast } = useToast();
 
   const fetchOrders = async () => {
@@ -119,6 +121,7 @@ export default function AdminOrdersPage() {
 
 
   return (
+    <>
     <div className="p-4 sm:p-6 lg:p-8">
       <h1 className="text-3xl font-bold tracking-tight mb-2 font-headline">সকল অর্ডার</h1>
       <p className="text-muted-foreground mb-6">রিসেলারদের সকল অর্ডারের তালিকা এখানে দেখুন এবং পরিচালনা করুন।</p>
@@ -171,7 +174,7 @@ export default function AdminOrdersPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="flex items-center gap-2">
-                     <Button variant="ghost" size="icon">
+                     <Button variant="ghost" size="icon" onClick={() => setSelectedOrder(order)}>
                         <Eye className="h-5 w-5" />
                     </Button>
                     <DropdownMenu>
@@ -197,5 +200,13 @@ export default function AdminOrdersPage() {
         </CardContent>
       </Card>
     </div>
+    {selectedOrder && (
+        <OrderDetailsModal 
+            order={selectedOrder} 
+            isOpen={!!selectedOrder}
+            onClose={() => setSelectedOrder(null)} 
+        />
+    )}
+    </>
   );
 }
