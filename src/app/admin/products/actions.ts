@@ -6,6 +6,8 @@ import { db } from '@/lib/firebase';
 import { collection, addDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { notFound } from 'next/navigation';
+import type { Product } from '@/lib/types';
+
 
 const ProductSchema = z.object({
   name: z.string().min(1, 'Product name is required.'),
@@ -35,13 +37,13 @@ export async function handleAddProduct(prevState: any, formData: FormData) {
 
     try {
         const { image, ...productData } = validatedFields.data;
-        const finalData = {
+        const newProduct: Omit<Product, 'id'> = {
           ...productData,
           image: image || `https://placehold.co/600x600.png`,
-          resellerPrice: productData.price, // Assuming reseller price is same as price for now
-          stock: 0 // Defaulting stock to 0 as it's removed from form
+          resellerPrice: productData.price,
+          stock: 0 
         };
-        await addDoc(collection(db, 'products'), finalData);
+        await addDoc(collection(db, 'products'), newProduct);
         revalidatePath('/admin/products');
         return { message: 'Product added successfully!' };
     } catch (error) {
@@ -70,7 +72,7 @@ export async function handleUpdateProduct(productId: string, prevState: any, for
     try {
         const productRef = doc(db, 'products', productId);
         const { image, ...productData } = validatedFields.data;
-        const finalData = {
+        const finalData: Partial<Product> = {
           ...productData,
           image: image || `https://placehold.co/600x600.png`,
           resellerPrice: productData.price,
@@ -98,3 +100,5 @@ export async function handleDeleteProduct(productId: string) {
         return { success: false, message: 'Failed to delete product.' };
     }
 }
+
+    

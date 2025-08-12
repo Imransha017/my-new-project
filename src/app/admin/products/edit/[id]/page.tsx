@@ -23,7 +23,9 @@ export default function EditProductPage({ params }: { params: { id: string } }) 
     const [state, formAction] = useActionState(action, { message: '' });
 
     useEffect(() => {
+        if (!params.id) return;
         async function getProduct(id: string) {
+            setLoading(true);
             const productRef = doc(db, 'products', id);
             const productSnap = await getDoc(productRef);
 
@@ -74,3 +76,5 @@ export default function EditProductPage({ params }: { params: { id: string } }) 
         </div>
     );
 }
+
+    

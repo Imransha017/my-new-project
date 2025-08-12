@@ -19,7 +19,7 @@ import { MoreHorizontal } from 'lucide-react';
 import { handleDeleteProduct } from '@/app/admin/products/actions';
 import { useToast } from '@/hooks/use-toast';
 
-export default function ProductActions({ productId }: { productId: string }) {
+export default function ProductActions({ productId, onProductDeleted }: { productId: string, onProductDeleted: () => void }) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const { toast } = useToast();
 
@@ -31,6 +31,9 @@ export default function ProductActions({ productId }: { productId: string }) {
         description: result.message,
         variant: result.success ? 'default' : 'destructive',
     });
+    if (result.success) {
+        onProductDeleted();
+    }
   };
 
   return (
@@ -47,7 +50,10 @@ export default function ProductActions({ productId }: { productId: string }) {
           </DropdownMenuItem>
           <DropdownMenuItem
             className="text-red-600 focus:text-red-600 focus:bg-red-50"
-            onSelect={() => setShowDeleteDialog(true)}
+            onSelect={(e) => {
+                e.preventDefault();
+                setShowDeleteDialog(true)
+            }}
           >
             Delete
           </DropdownMenuItem>
@@ -76,3 +82,5 @@ export default function ProductActions({ productId }: { productId: string }) {
     </>
   );
 }
+
+    

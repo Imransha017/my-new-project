@@ -29,14 +29,20 @@ export default function AdminProductsPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
+  const fetchProducts = async () => {
+    setLoading(true);
+    try {
+        const productList = await getProducts();
+        setProducts(productList);
+        setFilteredProducts(productList);
+    } catch(e) {
+        console.error("Failed to fetch products: ", e);
+    } finally {
+        setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchProducts = async () => {
-      setLoading(true);
-      const productList = await getProducts();
-      setProducts(productList);
-      setFilteredProducts(productList);
-      setLoading(false);
-    };
     fetchProducts();
   }, []);
 
@@ -113,7 +119,7 @@ export default function AdminProductsPage() {
                   </TableCell>
                   <TableCell>৳{product.price.toFixed(2)}</TableCell>
                   <TableCell>
-                    <ProductActions productId={product.id} />
+                    <ProductActions productId={product.id} onProductDeleted={fetchProducts} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -124,3 +130,5 @@ export default function AdminProductsPage() {
     </div>
   );
 }
+
+    

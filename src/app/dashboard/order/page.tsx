@@ -79,7 +79,7 @@ export default function OrderPage() {
         setIsSubmitting(true);
 
         try {
-            const orderId = `E${Math.floor(100000 + Math.random() * 900000)}`;
+            const orderId = `E${Date.now()}`;
 
             const orderData = {
                 id: orderId,
@@ -101,7 +101,8 @@ export default function OrderPage() {
                 orderDate: new Date()
             };
 
-            await setDoc(doc(db, 'orders', orderId), orderData);
+            const docRef = doc(db, 'orders', orderId);
+            await setDoc(docRef, orderData);
             
             toast({
                 title: 'অর্ডার কনফার্ম হয়েছে!',
@@ -261,5 +262,7 @@ export default function OrderPage() {
         </div>
     );
 }
+
+    
 
     

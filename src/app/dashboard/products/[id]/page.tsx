@@ -38,6 +38,7 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
     const [sellPrice, setSellPrice] = useState(0);
 
     useEffect(() => {
+        if (!params.id) return;
         const fetchProduct = async () => {
             setLoading(true);
             const productData = await getProduct(params.id);
@@ -248,3 +249,5 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
         </div>
     );
 }
+
+    

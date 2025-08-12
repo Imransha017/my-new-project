@@ -1,3 +1,6 @@
+
+import { Timestamp } from 'firebase/firestore';
+
 export type Product = {
   id: string;
   name: string;
@@ -59,6 +62,8 @@ export type Order = {
     profit: number;
     courierCharge: number;
     status: 'Pending' | 'Processing' | 'Delivered' | 'Cancelled' | 'Returned';
-    orderDate: Date;
+    orderDate: Timestamp | Date;
     review?: string;
 };
+
+    
