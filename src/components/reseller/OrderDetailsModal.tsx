@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useState } from 'react';
 import type { Order } from '@/lib/types';
 import {
   Dialog,
@@ -22,6 +23,8 @@ interface OrderDetailsModalProps {
 }
 
 export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetailsModalProps) {
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+
   if (!order) return null;
   
   const getItemProfit = (price: number, resellerPrice: number) => {
@@ -29,6 +32,7 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
   }
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
         <DialogHeader className='flex-row items-center justify-between pr-8'>
@@ -79,7 +83,10 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
                             <TableRow key={index}>
                                 <TableCell>
                                     <div className="flex items-center gap-3">
-                                        <div className="relative h-12 w-12 rounded-md overflow-hidden border">
+                                        <div 
+                                            className="relative h-12 w-12 rounded-md overflow-hidden border cursor-pointer"
+                                            onClick={() => setSelectedImage(item.image)}
+                                        >
                                             <Image src={item.image} alt={item.name} fill className="object-cover" />
                                         </div>
                                         <span className="text-xs">{item.name}</span>
@@ -97,5 +104,15 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
         </div>
       </DialogContent>
     </Dialog>
+    {selectedImage && (
+        <Dialog open={!!selectedImage} onOpenChange={() => setSelectedImage(null)}>
+          <DialogContent className="max-w-2xl p-2">
+            <div className="relative aspect-square">
+              <Image src={selectedImage} alt="Product Image" fill className="object-contain" />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
   );
 }
