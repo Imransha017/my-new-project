@@ -13,7 +13,7 @@ import { format } from 'date-fns';
 import OrderActions from '@/components/admin/OrderActions';
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Eye, MoreHorizontal } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -190,6 +190,7 @@ export default function AdminOrdersPage() {
                           <DropdownMenuItem onSelect={() => handleStatusChange(order.id, 'Delivered')}>Delivered</DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => handleStatusChange(order.id, 'Cancelled')}>Cancelled</DropdownMenuItem>
                            <DropdownMenuItem onSelect={() => handleStatusChange(order.id, 'Returned')}>Returned</DropdownMenuItem>
+                          <DropdownMenuSeparator />
                           <OrderActions orderId={order.id} onOrderDeleted={fetchOrders} />
                       </DropdownMenuContent>
                     </DropdownMenu>

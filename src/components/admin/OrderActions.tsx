@@ -12,7 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { handleDeleteOrder } from '@/app/admin/orders/actions';
 import { useToast } from '@/hooks/use-toast';
 
@@ -35,10 +35,12 @@ export default function OrderActions({ orderId, onOrderDeleted }: { orderId: str
 
   return (
     <>
-      <DropdownMenuSeparator />
       <DropdownMenuItem
         className="text-red-600 focus:text-red-600 focus:bg-red-50"
-        onSelect={() => setShowDeleteDialog(true)}
+        onSelect={(e) => {
+            e.preventDefault();
+            setShowDeleteDialog(true)
+        }}
       >
         Delete
       </DropdownMenuItem>
