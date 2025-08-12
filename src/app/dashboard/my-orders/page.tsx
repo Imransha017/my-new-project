@@ -41,20 +41,24 @@ export default function MyOrdersPage() {
     const router = useRouter();
 
     useEffect(() => {
-        if (authLoading) {
-            return;
-        }
-
-        if (!user) {
-            router.push('/login');
-            return;
-        }
-
         const fetchOrders = async () => {
+            if (authLoading) return;
+
+            if (!user) {
+                router.push('/login');
+                return;
+            }
+
             setLoading(true);
-            const userOrders = await getResellerOrders(user.id);
-            setOrders(userOrders);
-            setLoading(false);
+            try {
+                const userOrders = await getResellerOrders(user.id);
+                setOrders(userOrders);
+            } catch (error) {
+                console.error("Failed to fetch orders:", error);
+                // Optionally show a toast message here
+            } finally {
+                setLoading(false);
+            }
         };
 
         fetchOrders();
