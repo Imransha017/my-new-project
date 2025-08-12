@@ -1,20 +1,13 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Check, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function CheckoutPage() {
     const router = useRouter();
-
-    const handleConfirm = () => {
-        // Here you would typically handle the order submission logic.
-        // For now, it will just navigate to a success page or back to the dashboard.
-        alert('Order Confirmed!');
-        router.push('/dashboard');
-    };
 
     return (
         <div className="p-4 sm:p-6 lg:p-8 bg-slate-50 min-h-full flex items-center justify-center">
@@ -45,10 +38,12 @@ export default function CheckoutPage() {
                     <div className="flex justify-center">
                         <Button
                             className="bg-teal-500 hover:bg-teal-600 text-white text-lg px-8 py-6"
-                            onClick={handleConfirm}
+                            asChild
                         >
+                          <Link href="/dashboard/order">
                             <Check className="mr-2 h-5 w-5" />
                             হ্যাঁ, রাজি আছি
+                          </Link>
                         </Button>
                     </div>
                 </CardContent>
@@ -56,4 +51,3 @@ export default function CheckoutPage() {
         </div>
     );
 }
-

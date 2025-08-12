@@ -1,0 +1,180 @@
+
+'use client';
+
+import { useCart } from '@/hooks/use-cart';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import Image from 'next/image';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Trash2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+
+export default function OrderPage() {
+    const { items, removeItem, total, clearCart } = useCart();
+    const { toast } = useToast();
+    const router = useRouter();
+    const [courierCharge, setCourierCharge] = useState(120);
+
+    const profit = items.reduce((acc, item) => {
+        // This assumes we can fetch original product data to get resellerPrice
+        // For now, let's estimate it. A real implementation would need to fetch this.
+        // Let's assume a 20% margin for calculation.
+        const resellerPrice = item.price / 1.2; 
+        return acc + (item.price - resellerPrice) * item.quantity;
+    }, 0);
+    
+    const finalTotal = total + courierCharge;
+
+    const handleConfirmOrder = () => {
+        // Handle form validation here
+        // ...
+
+        toast({
+            title: 'অর্ডার কনফার্ম হয়েছে!',
+            description: 'আপনার অর্ডারটি সফলভাবে জমা দেওয়া হয়েছে।',
+        });
+        clearCart();
+        router.push('/dashboard');
+    }
+
+    if (items.length === 0) {
+        return (
+            <div className="p-8 text-center">
+                <p>আপনার কার্ট খালি। অর্ডার করার জন্য কিছু পণ্য যোগ করুন।</p>
+                <Button onClick={() => router.push('/dashboard/products')} className="mt-4">
+                    পণ্য দেখতে যান
+                </Button>
+            </div>
+        )
+    }
+
+    return (
+        <div className="p-4 sm:p-6 lg:p-8 bg-slate-50 min-h-full">
+            <h1 className="text-3xl font-bold tracking-tighter font-headline mb-6">রিসেলার ড্যাশবোর্ড</h1>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Order Summary */}
+                <div className="lg:col-span-1 space-y-4">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>অর্ডার সারসংক্ষেপ</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                           {items.map(item => (
+                                <div key={item.id} className="flex items-start justify-between gap-4 border-b pb-4 last:border-b-0">
+                                    <div className="flex items-center gap-3">
+                                        <div className="relative h-16 w-16 rounded-md overflow-hidden border">
+                                            <Image src={item.image} alt={item.name} fill className="object-cover" />
+                                        </div>
+                                        <div>
+                                            <p className="font-semibold text-sm">{item.name}</p>
+                                            <p className="text-xs text-muted-foreground">পরিমাণ: {item.quantity} x ৳{item.price.toFixed(0)}</p>
+                                            <p className="text-xs text-muted-foreground">সাইজ: {item.size}</p>
+                                            <p className="text-sm font-medium">মোট টাকা: ৳{(item.quantity * item.price).toFixed(0)}</p>
+                                        </div>
+                                    </div>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeItem(item.id)}>
+                                        <Trash2 className="h-4 w-4 text-red-500" />
+                                    </Button>
+                                </div>
+                            ))}
+                            <div className="space-y-2 pt-4 border-t">
+                                <div className="flex justify-between font-semibold">
+                                    <span>সর্বমোট পণ্যের দাম:</span>
+                                    <span>৳{total.toFixed(0)}</span>
+                                </div>
+                                 <div className="flex justify-between font-semibold text-green-600">
+                                    <span>আপনার লাভ:</span>
+                                    <span>৳{profit.toFixed(0)}</span>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+                
+                {/* Delivery Information */}
+                <div className="lg:col-span-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>ডেলিভারির তথ্য</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
+                            <div className="space-y-2">
+                                <Label htmlFor="phone" className="font-semibold">কাস্টমারের মোবাইল নং (১১ সংখ্যা) <span className="text-red-500">*</span></Label>
+                                <Input id="phone" placeholder="01XXXXXXXXX" required />
+                                <p className="text-xs text-red-500">কাস্টমারের বিকল্প ফোন নম্বর থাকলে ডেলিভারি এড্রেস বক্সে নিচে লিখে দিবেন।</p>
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="name" className="font-semibold">কাস্টমারের নাম <span className="text-red-500">*</span></Label>
+                                <Input id="name" placeholder="আপনার কাস্টমারের নাম লিখুন" required />
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="district" className="font-semibold">কাস্টমারের জেলা <span className="text-red-500">*</span></Label>
+                                    <Select>
+                                        <SelectTrigger id="district">
+                                            <SelectValue placeholder="একটি জেলা নির্বাচন করুন" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="dhaka">ঢাকা</SelectItem>
+                                            <SelectItem value="chattogram">চট্টগ্রাম</SelectItem>
+                                            <SelectItem value="khulna">খুলনা</SelectItem>
+                                            <SelectItem value="sylhet">সিলেট</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="area" className="font-semibold">কাস্টমারের থানা/এরিয়া <span className="text-red-500">*</span></Label>
+                                    <Select>
+                                        <SelectTrigger id="area">
+                                            <SelectValue placeholder="প্রথমে জেলা নির্বাচন করুন" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {/* Options should be populated based on district */}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="address" className="font-semibold">ডেলিভারির ঠিকানা <span className="text-red-500">*</span></Label>
+                                <Textarea id="address" placeholder="কাস্টমারের সম্পূর্ণ ঠিকানা লিখুন..." required />
+                                <p className="text-xs text-red-500">কাস্টমার ঠিকানা স্পষ্ট এবং সঠিক করে লিখুন, অস্পষ্ট ঠিকানা দিলে ডেলিভারি লেট হয়।</p>
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="courier-charge" className="font-semibold">কুরিয়ার চার্জ <span className="text-red-500">*</span></Label>
+                                <Input id="courier-charge" type="number" value={courierCharge} onChange={e => setCourierCharge(parseInt(e.target.value) || 0)} required />
+                                <p className="text-xs text-muted-foreground">ঢাকার ভেতরে সিটি ৭০ টাকা, সাব ঢাকা ১০০ টাকা এবং ঢাকার বাহিরে ১২০ টাকা।</p>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="font-semibold">চার্জ অগ্রিম নিয়েছেন? <span className="text-red-500">*</span></Label>
+                                <RadioGroup defaultValue="no" className="flex items-center gap-4">
+                                    <div className="flex items-center space-x-2">
+                                        <RadioGroupItem value="yes" id="yes" />
+                                        <Label htmlFor="yes">হ্যাঁ</Label>
+                                    </div>
+                                    <div className="flex items-center space-x-2">
+                                        <RadioGroupItem value="no" id="no" />
+                                        <Label htmlFor="no">না</Label>
+                                    </div>
+                                </RadioGroup>
+                                 <p className="text-xs text-muted-foreground">অর্ডার কনফার্ম করতে ডেলিভারি চার্জ অগ্রিম নিতে হবে।</p>
+                            </div>
+
+                            <div className="pt-6 border-t text-right space-y-2">
+                                <p className="text-lg font-bold">পণ্য ও ডেলিভারি সহ মোট খরচ: <span className="text-primary">৳{finalTotal.toFixed(0)}</span></p>
+                                <Button size="lg" className="bg-green-600 hover:bg-green-700" onClick={handleConfirmOrder}>
+                                    অর্ডার কনফার্ম করুন
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+        </div>
+    );
+}
