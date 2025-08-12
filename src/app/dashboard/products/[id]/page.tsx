@@ -1,0 +1,171 @@
+
+'use client';
+
+import { db } from '@/lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { notFound } from 'next/navigation';
+import type { Product } from '@/lib/types';
+import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Download, Heart, Info, ShoppingCart, Star } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+async function getProduct(id: string): Promise<Product | null> {
+    const productRef = doc(db, 'products', id);
+    const productSnap = await getDoc(productRef);
+    if (!productSnap.exists()) {
+        return null;
+    }
+    return { id: productSnap.id, ...productSnap.data() } as Product;
+}
+
+
+export default function ResellerProductDetailsPage({ params }: { params: { id: string } }) {
+    const [product, setProduct] = useState<Product | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchProduct = async () => {
+            setLoading(true);
+            const productData = await getProduct(params.id);
+            if (!productData) {
+                notFound();
+            }
+            setProduct(productData);
+            setLoading(false);
+        };
+        fetchProduct();
+    }, [params.id]);
+
+    const handleDownload = async () => {
+        if (!product) return;
+        try {
+          const response = await fetch(product.image);
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          const filename = product.image.split('/').pop()?.split('?')[0] || `${product.name.replace(/\s+/g, '_')}.png`;
+          link.setAttribute('download', filename);
+          document.body.appendChild(link);
+          link.click();
+          link.parentNode?.removeChild(link);
+          window.URL.revokeObjectURL(url);
+        } catch (error) {
+          console.error('Error downloading image:', error);
+        }
+    };
+
+    if (loading || !product) {
+        return <div className="p-8">Loading...</div>;
+    }
+
+    const suggestedPrice = product.price * 1.2;
+
+    return (
+        <div className="p-4 sm:p-6 lg:p-8 bg-slate-50 min-h-full">
+            <h1 className="text-3xl font-bold tracking-tighter font-headline mb-6">পণ্যের বিবরণ</h1>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Left Side - Image */}
+                <div className="space-y-4">
+                    <div className="bg-white border rounded-lg overflow-hidden aspect-square relative">
+                        <Image
+                            src={product.image}
+                            alt={product.name}
+                            fill
+                            className="object-contain"
+                            data-ai-hint="product photo"
+                        />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <Button variant="outline" onClick={handleDownload}>
+                            <Download className="mr-2 h-4 w-4" />
+                            ছবি ডাউনলোড
+                        </Button>
+                        <Button variant="outline">
+                            <Heart className="mr-2 h-4 w-4" />
+                            ফেভারিট
+                        </Button>
+                    </div>
+                </div>
+
+                {/* Right Side - Details */}
+                <div className="space-y-6">
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <p className="text-lg text-muted-foreground">প্রাইস:</p>
+                            <p className="text-3xl font-bold text-primary">৳{product.resellerPrice.toFixed(0)}</p>
+                        </div>
+                        <div className="text-right">
+                             <div className="flex items-center justify-end gap-1 text-green-600">
+                                <p className="font-semibold">স্টক:</p>
+                                <p>{product.stock > 0 ? 'আছে' : 'নাই'}</p>
+                            </div>
+                            <div className="flex items-center">
+                                {[...Array(5)].map((_, i) => (
+                                    <Star key={i} className={`h-5 w-5 ${i < 4 ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'}`} />
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div className="bg-blue-100 border-l-4 border-blue-500 text-blue-800 p-4 rounded-md flex items-center gap-3">
+                        <Info className="h-6 w-6"/>
+                        <span>প্রোডাক্টের সাজেস্টেড বিক্রয় মূল্য সর্বোচ্চ ৳{suggestedPrice.toFixed(0)} টাকা।</span>
+                    </div>
+
+                    <p className="text-md"><span className="font-semibold">SKU:</span> {product.id.substring(0, 8)}</p>
+
+                    <div>
+                        <Label className="text-md font-semibold mb-2 block">সাইজ:</Label>
+                        <RadioGroup defaultValue="no-size" className="flex items-center gap-4">
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="no-size" id="no-size" />
+                                <Label htmlFor="no-size">No Size</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="m" id="m" />
+                                <Label htmlFor="m">M</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="l" id="l" />
+                                <Label htmlFor="l">L</Label>
+                            </div>
+                             <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="xl" id="xl" />
+                                <Label htmlFor="xl">XL</Label>
+                            </div>
+                        </RadioGroup>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <Label htmlFor="quantity" className="font-semibold">পরিমাণ/পিস</Label>
+                            <Input id="quantity" type="number" defaultValue="1" className="mt-1" />
+                        </div>
+                        <div>
+                            <Label htmlFor="sell-price" className="font-semibold">বিক্রয়-মূল্য</Label>
+                            <div className="relative">
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">৳</span>
+                                <Input id="sell-price" type="number" placeholder="0" className="mt-1 pl-7" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="bg-red-100 border-l-4 border-red-500 text-red-800 p-3 rounded-md text-sm">
+                        বিক্রয় মূল্যের জায়গায় শুধু প্রোডাক্ট এর প্রাইজ লিখুন, কুরিয়ার চার্জের অপশন পরবর্তী পেইজে পাবেন।
+                    </div>
+
+                    <Button size="lg" className="w-full bg-green-600 hover:bg-green-700 text-lg">
+                        <ShoppingCart className="mr-2 h-5 w-5" />
+                        অর্ডার তালিকায় অ্যাড করুন
+                    </Button>
+                </div>
+            </div>
+        </div>
+    );
+}
+

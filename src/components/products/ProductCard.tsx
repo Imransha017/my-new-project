@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import type { Product } from '@/lib/types';
 import { Download } from 'lucide-react';
+import Link from 'next/link';
 
 type ProductCardProps = {
   product: Product;
@@ -50,9 +51,11 @@ export default function ProductCard({ product }: ProductCardProps) {
           ৳{product.price.toFixed(0)}
         </p>
         <div className="flex items-center gap-2 mt-auto">
-          <Button className="w-full">
-            অর্ডার করুন
-          </Button>
+            <Button className="w-full" asChild>
+                <Link href={`/dashboard/products/${product.id}`}>
+                    অর্ডার করুন
+                </Link>
+            </Button>
           <Button variant="outline" size="icon" onClick={handleDownload} aria-label="Download Image">
             <Download className="h-5 w-5" />
           </Button>
