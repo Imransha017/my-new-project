@@ -110,8 +110,8 @@ export default function OrderPage() {
             };
 
             const docRef = await addDoc(collection(db, 'orders'), orderData);
-            const orderId = docRef.id;
-            await updateDoc(doc(db, 'orders', orderId), { id: orderId });
+            // Use the document ID from Firestore as the order ID
+            await updateDoc(doc(db, 'orders', docRef.id), { id: docRef.id });
             
             toast({
                 title: 'অর্ডার কনফার্ম হয়েছে!',
@@ -272,3 +272,5 @@ export default function OrderPage() {
         </div>
     );
 }
+
+    

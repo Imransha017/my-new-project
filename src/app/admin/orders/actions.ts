@@ -10,16 +10,8 @@ export async function handleDeleteOrder(orderId: string) {
       return { success: false, message: 'Order ID is missing.' };
     }
     try {
-        const ordersRef = collection(db, 'orders');
-        const q = query(ordersRef, where('id', '==', orderId));
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) {
-            return { success: false, message: 'Order not found.' };
-        }
-
-        const orderDoc = querySnapshot.docs[0];
-        await deleteDoc(doc(db, 'orders', orderDoc.id));
+        // The orderId is now the Firestore document ID, so we can delete it directly.
+        await deleteDoc(doc(db, 'orders', orderId));
 
         revalidatePath('/admin/orders');
         return { success: true, message: 'Order deleted successfully.' };
@@ -29,3 +21,5 @@ export async function handleDeleteOrder(orderId: string) {
         return { success: false, message: `Failed to delete order: ${errorMessage}` };
     }
 }
+
+    

@@ -27,7 +27,7 @@ async function getResellerOrders(resellerId: string): Promise<Order[]> {
         const data = doc.data();
         return {
             ...data,
-            id: doc.id, // Use the document ID
+            id: doc.id, // Use the document ID from Firestore
             orderDate: data.orderDate instanceof Timestamp ? data.orderDate.toDate() : new Date(),
         } as Order;
     });
@@ -158,3 +158,5 @@ export default function MyOrdersPage() {
         </div>
     );
 }
+
+    

@@ -27,8 +27,8 @@ async function getOrders(): Promise<Order[]> {
   const orderList = orderSnapshot.docs.map(doc => {
     const data = doc.data();
     return { 
-      id: doc.id, 
       ...data,
+      id: doc.id, // Use the document ID from Firestore
       orderDate: data.orderDate instanceof Timestamp ? data.orderDate.toDate() : new Date(),
     } as Order;
   });
@@ -212,3 +212,5 @@ export default function AdminOrdersPage() {
     </>
   );
 }
+
+    
