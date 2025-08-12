@@ -16,7 +16,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { districtUpazilas } from '@/lib/location-data';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp, doc, setDoc } from 'firebase/firestore';
+import { collection, addDoc, updateDoc, doc } from 'firebase/firestore';
 import { useAuth } from '@/hooks/use-auth';
 
 
@@ -79,10 +79,7 @@ export default function OrderPage() {
         setIsSubmitting(true);
 
         try {
-            const orderId = `E${Date.now()}`;
-
             const orderData = {
-                id: orderId,
                 resellerId: user.id,
                 resellerName: user.name,
                 resellerEmail: user.email,
@@ -101,8 +98,9 @@ export default function OrderPage() {
                 orderDate: new Date()
             };
 
-            const docRef = doc(db, 'orders', orderId);
-            await setDoc(docRef, orderData);
+            const docRef = await addDoc(collection(db, 'orders'), orderData);
+            const orderId = `E${Date.now()}`;
+            await updateDoc(doc(db, 'orders', docRef.id), { id: orderId });
             
             toast({
                 title: 'অর্ডার কনফার্ম হয়েছে!',
@@ -265,4 +263,5 @@ export default function OrderPage() {
 
     
 
+    
     
