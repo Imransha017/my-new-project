@@ -80,6 +80,8 @@ export default function OrderPage() {
             const orderData = {
                 resellerId: 'current_reseller_id', // This should be dynamically set based on logged in user
                 resellerName: 'John Doe', // This should also be dynamic
+                resellerEmail: 'john.doe@example.com', // This should be dynamic
+                resellerPhone: '+1234567890', // This should be dynamic
                 customerName,
                 customerPhone,
                 customerAddress,

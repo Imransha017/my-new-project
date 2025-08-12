@@ -46,6 +46,8 @@ export type Order = {
     id: string;
     resellerId: string;
     resellerName: string;
+    resellerEmail: string;
+    resellerPhone: string;
     customerName: string;
     customerPhone: string;
     customerAddress: string;

@@ -155,6 +155,8 @@ export default function AdminOrdersPage() {
                   <TableCell className="font-mono text-xs">#{order.id.substring(0, 14)}</TableCell>
                   <TableCell>
                      <div className="font-medium">{order.resellerName}</div>
+                     <div className="text-sm text-muted-foreground">{order.resellerEmail}</div>
+                     <div className="text-sm text-muted-foreground">{order.resellerPhone}</div>
                   </TableCell>
                   <TableCell>{format(new Date(order.orderDate), 'PP')}</TableCell>
                   <TableCell>
