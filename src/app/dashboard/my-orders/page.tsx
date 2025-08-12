@@ -61,7 +61,9 @@ export default function MyOrdersPage() {
             }
         };
 
-        fetchOrders();
+        if (!authLoading) {
+            fetchOrders();
+        }
 
     }, [user, authLoading, router]);
 
