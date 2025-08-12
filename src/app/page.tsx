@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowRight, Handshake, Target, TrendingUp, UserPlus } from 'lucide-react';
+import { ArrowRight, Handshake, Target, TrendingUp, UserPlus, Bot, Rocket, ShieldCheck } from 'lucide-react';
 
 const features = [
   {
@@ -20,6 +20,24 @@ const features = [
     title: 'বিক্রি শুরু করুন',
     description: 'আপনার নেটওয়ার্কে পণ্যগুলি শেয়ার করুন এবং প্রতিটি বিক্রয়ে লাভ অর্জন করুন।',
   },
+];
+
+const whyChooseUsFeatures = [
+    {
+        icon: <Rocket className="h-8 w-8 text-primary" />,
+        title: 'শূন্য বিনিয়োগ',
+        description: 'কোনো প্রাথমিক খরচ বা ইনভেন্টরি ছাড়াই আপনার ব্যবসা শুরু করুন।',
+    },
+    {
+        icon: <Bot className="h-8 w-8 text-primary" />,
+        title: 'এআই মার্কেটিং টুল',
+        description: 'পণ্যের বিবরণ এবং প্রচারমূলক উপকরণ তৈরি করতে আমাদের এআই টুল ব্যবহার করুন।',
+    },
+    {
+        icon: <ShieldCheck className="h-8 w-8 text-primary" />,
+        title: 'নিরাপদ পেমেন্ট',
+        description: 'আপনার সমস্ত উপার্জনের জন্য সময়মত এবং নিরাপদ পেমেন্ট উপভোগ করুন।',
+    },
 ];
 
 export default function Home() {
@@ -64,6 +82,35 @@ export default function Home() {
           </div>
           <div className="mx-auto grid max-w-5xl items-start gap-8 sm:grid-cols-2 md:gap-12 lg:max-w-none lg:grid-cols-3 mt-12">
             {features.map((feature) => (
+              <Card key={feature.title} className="text-center">
+                <CardHeader>
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
+                    {feature.icon}
+                  </div>
+                  <CardTitle>{feature.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground">{feature.description}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="why-choose-us" className="w-full py-20 md:py-32 bg-secondary/50">
+        <div className="container px-4 md:px-6">
+          <div className="flex flex-col items-center justify-center space-y-4 text-center">
+            <div className="space-y-2">
+              <div className="inline-block rounded-lg bg-secondary px-3 py-1 text-sm">সুবিধাসমূহ</div>
+              <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">কেন আমাদের বেছে নেবেন?</h2>
+              <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                আমরা আপনাকে আপনার রিসেলিং ব্যবসায় সফল হতে সাহায্য করার জন্য সেরা সরঞ্জাম এবং সহায়তা প্রদান করি।
+              </p>
+            </div>
+          </div>
+          <div className="mx-auto grid max-w-5xl items-start gap-8 sm:grid-cols-2 md:gap-12 lg:max-w-none lg:grid-cols-3 mt-12">
+            {whyChooseUsFeatures.map((feature) => (
               <Card key={feature.title} className="text-center">
                 <CardHeader>
                   <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
