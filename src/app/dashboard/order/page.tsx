@@ -14,24 +14,24 @@ import { Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { districtUpazilas } from '@/lib/location-data';
 
-const districts = [
-    "বাগেরহাট", "বান্দরবান", "বরগুনা", "বরিশাল", "ভোলা", "বগুড়া", "ব্রাহ্মণবাড়িয়া", "চাঁদপুর",
-    "চাঁপাইনবাবগঞ্জ", "চট্টগ্রাম", "চুয়াডাঙ্গা", "কুমিল্লা", "কক্সবাজার", "ঢাকা", "দিনাজপুর",
-    "ফরিদপুর", "ফেনী", "গাইবান্ধা", "গাজীপুর", "গোপালগঞ্জ", "হবিগঞ্জ", "জামালপুর", "যশোর",
-    "ঝালকাঠি", "ঝিনাইদহ", "জয়পুরহাট", "খাগড়াছড়ি", "খুলনা", "কিশোরগঞ্জ", "কুড়িগ্রাম",
-    "কুষ্টিয়া", "লক্ষ্মীপুর", "লালমনিরহাট", "মাদারীপুর", "মাগুরা", "মানিকগঞ্জ", "মেহেরপুর",
-    "মৌলভীবাজার", "মুন্সিগঞ্জ", "ময়মনসিংহ", "নওগাঁ", "নড়াইল", "নারায়ণগঞ্জ", "নরসিংদী",
-    "নাটোর", "নেত্রকোনা", "নীলফামারী", "নোয়াখালী", "পাবনা", "পঞ্চগড়", "পটুয়াখালী",
-    "পিরোজপুর", "রাজবাড়ী", "রাজশাহী", "রাঙ্গামাটি", "রংপুর", "সাতক্ষীরা", "শরীয়তপুর",
-    "শেরপুর", "সিরাজগঞ্জ", "সুনামগঞ্জ", "সিলেট", "টাঙ্গাইল", "ঠাকুরগাঁও"
-];
+
+const districts = Object.keys(districtUpazilas);
 
 export default function OrderPage() {
     const { items, removeItem, total, clearCart } = useCart();
     const { toast } = useToast();
     const router = useRouter();
     const [courierCharge, setCourierCharge] = useState(120);
+    const [selectedDistrict, setSelectedDistrict] = useState<string>('');
+    const [upazilas, setUpazilas] = useState<string[]>([]);
+
+
+    const handleDistrictChange = (district: string) => {
+        setSelectedDistrict(district);
+        setUpazilas(districtUpazilas[district as keyof typeof districtUpazilas] || []);
+    };
 
     const profit = items.reduce((acc, item) => {
         // This assumes we can fetch original product data to get resellerPrice
@@ -128,25 +128,27 @@ export default function OrderPage() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="district" className="font-semibold">কাস্টমারের জেলা <span className="text-red-500">*</span></Label>
-                                    <Select>
+                                    <Select onValueChange={handleDistrictChange}>
                                         <SelectTrigger id="district">
                                             <SelectValue placeholder="একটি জেলা নির্বাচন করুন" />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {districts.map(district => (
-                                                <SelectItem key={district} value={district.toLowerCase()}>{district}</SelectItem>
+                                                <SelectItem key={district} value={district}>{district}</SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="area" className="font-semibold">কাস্টমারের থানা/এরিয়া <span className="text-red-500">*</span></Label>
-                                    <Select>
+                                    <Select disabled={!selectedDistrict}>
                                         <SelectTrigger id="area">
-                                            <SelectValue placeholder="প্রথমে জেলা নির্বাচন করুন" />
+                                            <SelectValue placeholder={selectedDistrict ? "একটি থানা নির্বাচন করুন" : "প্রথমে জেলা নির্বাচন করুন"} />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {/* Options should be populated based on district */}
+                                            {upazilas.map(upazila => (
+                                                <SelectItem key={upazila} value={upazila}>{upazila}</SelectItem>
+                                            ))}
                                         </SelectContent>
                                     </Select>
                                 </div>
