@@ -12,13 +12,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal } from 'lucide-react';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { handleDeleteOrder } from '@/app/admin/orders/actions';
 import { useToast } from '@/hooks/use-toast';
 
-export default function OrderActions({ orderId }: { orderId: string }) {
+export default function OrderActions({ orderId, onOrderDeleted }: { orderId: string, onOrderDeleted: () => void }) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const { toast } = useToast();
 
@@ -30,25 +28,20 @@ export default function OrderActions({ orderId }: { orderId: string }) {
         description: result.message,
         variant: result.success ? 'default' : 'destructive',
     });
+    if (result.success) {
+        onOrderDeleted();
+    }
   };
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon">
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuItem
-            className="text-red-600 focus:text-red-600 focus:bg-red-50"
-            onSelect={() => setShowDeleteDialog(true)}
-          >
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        className="text-red-600 focus:text-red-600 focus:bg-red-50"
+        onSelect={() => setShowDeleteDialog(true)}
+      >
+        Delete
+      </DropdownMenuItem>
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>

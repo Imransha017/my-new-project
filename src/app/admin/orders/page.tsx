@@ -8,9 +8,15 @@ import type { Order } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from 'date-fns';
 import OrderActions from '@/components/admin/OrderActions';
+import { Input } from '@/components/ui/input';
+import { Search } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { Eye, MoreHorizontal } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
 
 async function getOrders(): Promise<Order[]> {
   const ordersCol = collection(db, 'orders');
@@ -29,17 +35,33 @@ async function getOrders(): Promise<Order[]> {
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [filteredOrders, setFilteredOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const { toast } = useToast();
+
+  const fetchOrders = async () => {
+    setLoading(true);
+    const orderList = await getOrders();
+    setOrders(orderList);
+    setFilteredOrders(orderList);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    const fetchOrders = async () => {
-      setLoading(true);
-      const orderList = await getOrders();
-      setOrders(orderList);
-      setLoading(false);
-    };
     fetchOrders();
   }, []);
+
+  useEffect(() => {
+    const lowercasedFilter = searchTerm.toLowerCase();
+    const filtered = orders.filter(order =>
+      order.id.toLowerCase().includes(lowercasedFilter) ||
+      order.resellerName.toLowerCase().includes(lowercasedFilter) ||
+      order.customerName.toLowerCase().includes(lowercasedFilter) ||
+      order.customerPhone.toLowerCase().includes(lowercasedFilter)
+    );
+    setFilteredOrders(filtered);
+  }, [searchTerm, orders]);
 
   const handleStatusChange = async (orderId: string, newStatus: Order['status']) => {
     try {
@@ -50,8 +72,17 @@ export default function AdminOrdersPage() {
                 order.id === orderId ? { ...order, status: newStatus } : order
             )
         );
+        toast({
+            title: 'Success',
+            description: `Order status updated to ${newStatus}.`,
+        });
     } catch (error) {
         console.error("Error updating order status: ", error);
+        toast({
+            title: 'Error',
+            description: 'Failed to update order status.',
+            variant: 'destructive'
+        });
     }
   };
 
@@ -89,63 +120,73 @@ export default function AdminOrdersPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">Orders</h1>
+      <h1 className="text-3xl font-bold tracking-tight mb-2 font-headline">সকল অর্ডার</h1>
+      <p className="text-muted-foreground mb-6">রিসেলারদের সকল অর্ডারের তালিকা এখানে দেখুন এবং পরিচালনা করুন।</p>
+      
       <Card>
         <CardHeader>
-          <CardTitle>All Orders</CardTitle>
-          <CardDescription>Manage and view all customer orders.</CardDescription>
+             <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                placeholder="অর্ডার সার্চ করুন..."
+                className="pl-10 h-11"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Order ID</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Reseller</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead>Total Amount</TableHead>
-                <TableHead>Profit</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Change Status</TableHead>
-                <TableHead className="w-[50px]">Actions</TableHead>
+                <TableHead>অর্ডার আইডি</TableHead>
+                <TableHead>রিসেলার</TableHead>
+                <TableHead>তারিখ</TableHead>
+                <TableHead>কাস্টমারের নাম</TableHead>
+                <TableHead>মোট টাকা</TableHead>
+                <TableHead>লাভ</TableHead>
+                <TableHead>স্ট্যাটাস</TableHead>
+                <TableHead>কার্যক্রম</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {orders.map((order) => (
+              {filteredOrders.map((order) => (
                 <TableRow key={order.id}>
-                  <TableCell className="font-mono text-xs">{order.id}</TableCell>
+                  <TableCell className="font-mono text-xs">#{order.id.substring(0, 14)}</TableCell>
+                  <TableCell>
+                     <div className="font-medium">{order.resellerName}</div>
+                  </TableCell>
                   <TableCell>{format(new Date(order.orderDate), 'PP')}</TableCell>
-                   <TableCell>{order.resellerName}</TableCell>
                   <TableCell>
                     <div className="font-medium">{order.customerName}</div>
                     <div className="text-sm text-muted-foreground">{order.customerPhone}</div>
                   </TableCell>
-                  <TableCell>৳{order.totalAmount.toFixed(2)}</TableCell>
-                  <TableCell className="text-green-600">৳{order.profit.toFixed(2)}</TableCell>
+                  <TableCell>৳{order.totalAmount.toFixed(0)}</TableCell>
+                  <TableCell className="text-green-600">৳{order.profit.toFixed(0)}</TableCell>
                   <TableCell>
                     <Badge variant={getStatusBadgeVariant(order.status)} className={getStatusBadgeClass(order.status)}>
                       {order.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>
-                     <Select
-                        value={order.status}
-                        onValueChange={(value: Order['status']) => handleStatusChange(order.id, value)}
-                      >
-                        <SelectTrigger className="h-8 w-[120px]">
-                          <SelectValue placeholder="Change status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Pending">Pending</SelectItem>
-                          <SelectItem value="Processing">Processing</SelectItem>
-                          <SelectItem value="Delivered">Delivered</SelectItem>
-                          <SelectItem value="Cancelled">Cancelled</SelectItem>
-                           <SelectItem value="Returned">Returned</SelectItem>
-                        </SelectContent>
-                      </Select>
-                  </TableCell>
-                  <TableCell>
-                    <OrderActions orderId={order.id} />
+                  <TableCell className="flex items-center gap-2">
+                     <Button variant="ghost" size="icon">
+                        <Eye className="h-5 w-5" />
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                          <DropdownMenuItem onSelect={() => handleStatusChange(order.id, 'Pending')}>Pending</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => handleStatusChange(order.id, 'Processing')}>Processing</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => handleStatusChange(order.id, 'Delivered')}>Delivered</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => handleStatusChange(order.id, 'Cancelled')}>Cancelled</DropdownMenuItem>
+                           <DropdownMenuItem onSelect={() => handleStatusChange(order.id, 'Returned')}>Returned</DropdownMenuItem>
+                          <OrderActions orderId={order.id} onOrderDeleted={fetchOrders} />
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}
