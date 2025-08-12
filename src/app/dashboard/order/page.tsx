@@ -79,6 +79,17 @@ export default function OrderPage() {
         setIsSubmitting(true);
 
         try {
+            const plainItems = items.map(item => ({
+                id: item.id,
+                name: item.name,
+                image: item.image,
+                price: item.price,
+                resellerPrice: item.resellerPrice,
+                quantity: item.quantity,
+                size: item.size,
+                sku: item.sku,
+            }));
+
             const orderData = {
                 resellerId: user.id,
                 resellerName: user.name,
@@ -90,7 +101,7 @@ export default function OrderPage() {
                 district: selectedDistrict,
                 upazila: selectedUpazila,
                 otherInfo,
-                items,
+                items: plainItems,
                 totalAmount: finalTotal,
                 profit,
                 courierCharge,
@@ -99,7 +110,7 @@ export default function OrderPage() {
             };
 
             const docRef = await addDoc(collection(db, 'orders'), orderData);
-            const orderId = `E${Date.now()}`;
+            const orderId = `E${Date.now().toString().slice(-6)}`;
             await updateDoc(doc(db, 'orders', docRef.id), { id: orderId });
             
             toast({
@@ -110,9 +121,10 @@ export default function OrderPage() {
             router.push('/dashboard/my-orders');
         } catch (error) {
             console.error("Error adding document: ", error);
+            const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
             toast({
                 title: 'ত্রুটি',
-                description: 'অর্ডার জমা দেওয়ার সময় একটি সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+                description: `অর্ডার জমা দেওয়ার সময় একটি সমস্যা হয়েছে: ${errorMessage}`,
                 variant: 'destructive',
             });
         } finally {
@@ -260,8 +272,3 @@ export default function OrderPage() {
         </div>
     );
 }
-
-    
-
-    
-    
