@@ -112,7 +112,17 @@ export default async function DashboardProductsPage() {
                                     <SelectItem value="decor-curtain">পর্দা</SelectItem>
                                     <SelectItem value="decor-home-decoration">গৃহ সজ্জা</SelectItem>
                                 </SelectGroup>
-                                <SelectItem value="winter-collection">শীতকালীন পোশাক</SelectItem>
+                                <SelectGroup>
+                                    <SelectLabel>শীতকালীন পোশাক</SelectLabel>
+                                    <SelectItem value="winter-gents-hoodie">জেন্টস হুডি</SelectItem>
+                                    <SelectItem value="winter-gents-jacket">জেন্টস জ্যাকেট</SelectItem>
+                                    <SelectItem value="winter-ladies-hoodie">লেডিস হুডি</SelectItem>
+                                    <SelectItem value="winter-ladies-jacket">লেডিস জ্যাকেট</SelectItem>
+                                    <SelectItem value="winter-sweater">সুয়েটার</SelectItem>
+                                    <SelectItem value="winter-sweatshirt">সুইটশার্ট</SelectItem>
+                                    <SelectItem value="winter-hoodie-combo">হুডি কম্বো</SelectItem>
+                                    <SelectItem value="winter-baby-winter">বেবি উইন্টার</SelectItem>
+                                </SelectGroup>
                             </SelectContent>
                         </Select>
                     </div>
