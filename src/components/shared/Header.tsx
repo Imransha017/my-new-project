@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -41,12 +42,11 @@ export default function Header() {
           <>
             <Button variant="ghost" asChild>
               <Link href="/login">
-                <LogIn className="mr-2 h-4 w-4" />
-                Login
+                লগইন
               </Link>
             </Button>
             <Button asChild>
-              <Link href="/signup">Sign Up</Link>
+              <Link href="/signup">নিবন্ধন করুন</Link>
             </Button>
           </>
         </div>
