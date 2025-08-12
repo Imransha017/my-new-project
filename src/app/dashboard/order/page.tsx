@@ -31,6 +31,11 @@ export default function OrderPage() {
     const handleDistrictChange = (district: string) => {
         setSelectedDistrict(district);
         setUpazilas(districtUpazilas[district as keyof typeof districtUpazilas] || []);
+        if (district === 'ঢাকা') {
+            setCourierCharge(70);
+        } else {
+            setCourierCharge(120);
+        }
     };
 
     const profit = items.reduce((acc, item) => {
