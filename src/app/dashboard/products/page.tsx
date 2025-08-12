@@ -89,7 +89,22 @@ export default async function DashboardProductsPage() {
                                     <SelectItem value="couple-shirt-combo">শার্ট কম্বো</SelectItem>
                                     <SelectItem value="couple-saree-combo">শাড়ী কম্বো</SelectItem>
                                 </SelectGroup>
-                                <SelectItem value="accessories-gadgets">এক্সেসরিজ ও গ্যাজেটস</SelectItem>
+                                <SelectGroup>
+                                    <SelectLabel>এক্সেসরিজ ও গ্যাজেটস</SelectLabel>
+                                    <SelectItem value="acc-watch">ঘড়ি</SelectItem>
+                                    <SelectItem value="acc-watch-combo">ঘড়ি কম্বো</SelectItem>
+                                    <SelectItem value="acc-gift-item">গিফট আইটেম</SelectItem>
+                                    <SelectItem value="acc-bag">ব্যাগ (মেয়েদের, ছেলেদের)</SelectItem>
+                                    <SelectItem value="acc-clip-band">ক্লিপ & ব্যান্ড</SelectItem>
+                                    <SelectItem value="acc-beauty-care">বিউটি কেয়ার</SelectItem>
+                                    <SelectItem value="acc-natural-care">ন্যাচারাল কেয়ার</SelectItem>
+                                    <SelectItem value="acc-fan">ফ্যান</SelectItem>
+                                    <SelectItem value="acc-headphone">হেডফোন</SelectItem>
+                                    <SelectItem value="acc-smart-watch">স্মার্ট-ওয়াচ</SelectItem>
+                                    <SelectItem value="acc-power-bank">পাওয়ার-ব্যাংক</SelectItem>
+                                    <SelectItem value="acc-camera">ক্যামেরা</SelectItem>
+                                    <SelectItem value="acc-speaker">স্পিকার</SelectItem>
+                                </SelectGroup>
                                 <SelectItem value="home-decor">হোম ডেকর</SelectItem>
                                 <SelectItem value="winter-collection">শীতকালীন পোশাক</SelectItem>
                             </SelectContent>
