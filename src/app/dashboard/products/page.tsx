@@ -59,7 +59,20 @@ export default async function DashboardProductsPage() {
                                     <SelectItem value="men-pant">প্যান্ট</SelectItem>
                                     <SelectItem value="men-shoes">জুতা</SelectItem>
                                 </SelectGroup>
-                                <SelectItem value="womens-clothing">নারীদের পোশাক</SelectItem>
+                                <SelectGroup>
+                                    <SelectLabel>নারীদের পোশাক</SelectLabel>
+                                    <SelectItem value="women-readymade-3pc">রেডিমেড থ্রিপিস</SelectItem>
+                                    <SelectItem value="women-unstitched-3pc">আনস্টিচ থ্রিপিস</SelectItem>
+                                    <SelectItem value="women-gown-kurti">গাউন & কুর্তি</SelectItem>
+                                    <SelectItem value="women-lehenga-party">লেহেঙ্গা & পার্টি</SelectItem>
+                                    <SelectItem value="women-western-dress">ওয়েস্টার্ন ড্রেস</SelectItem>
+                                    <SelectItem value="women-t-shirt">লেডিস টি-শার্ট</SelectItem>
+                                    <SelectItem value="women-inner-nighty">ইনার & নাইটি</SelectItem>
+                                    <SelectItem value="women-saree">শাড়ি (হ্যান্ডপ্রিন্ট, ইন্ডিয়ান, তাঁতের)</SelectItem>
+                                    <SelectItem value="women-borka">বোরকা</SelectItem>
+                                    <SelectItem value="women-hijab-niqab">হিজাব & নিকাব</SelectItem>
+                                    <SelectItem value="women-sunnati-dress">সুন্নাতি ড্রেস</SelectItem>
+                                </SelectGroup>
                                 <SelectItem value="kids-clothing">শিশুদের পোশাক</SelectItem>
                                 <SelectItem value="couple-collection">কাপল কালেকশন</SelectItem>
                                 <SelectItem value="accessories-gadgets">এক্সেসরিজ ও গ্যাজেটস</SelectItem>
@@ -79,3 +92,4 @@ export default async function DashboardProductsPage() {
         </div>
     );
 }
+
