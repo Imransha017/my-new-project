@@ -1,18 +1,19 @@
 
+'use client';
 
-'use server';
-
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
 import Link from "next/link";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Search } from "lucide-react";
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import type { Product } from '@/lib/types';
 import ProductActions from '@/components/admin/ProductActions';
+import { Input } from '@/components/ui/input';
 
 async function getProducts(): Promise<Product[]> {
   const productsCol = collection(db, 'products');
@@ -22,8 +23,40 @@ async function getProducts(): Promise<Product[]> {
   return productList;
 }
 
-export default async function AdminProductsPage() {
-  const products = await getProducts();
+export default function AdminProductsPage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      setLoading(true);
+      const productList = await getProducts();
+      setProducts(productList);
+      setFilteredProducts(productList);
+      setLoading(false);
+    };
+    fetchProducts();
+  }, []);
+
+  useEffect(() => {
+    if (searchTerm === '') {
+      setFilteredProducts(products);
+    } else {
+      const lowercasedFilter = searchTerm.toLowerCase();
+      const filtered = products.filter(product =>
+        product.name.toLowerCase().includes(lowercasedFilter) ||
+        product.sku.toLowerCase().includes(lowercasedFilter) ||
+        product.category.toLowerCase().includes(lowercasedFilter)
+      );
+      setFilteredProducts(filtered);
+    }
+  }, [searchTerm, products]);
+
+  if (loading) {
+    return <div className="p-8">Loading products...</div>
+  }
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
@@ -45,6 +78,17 @@ export default async function AdminProductsPage() {
           <CardDescription>A list of all products currently available for resellers.</CardDescription>
         </CardHeader>
         <CardContent>
+          <div className="mb-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                placeholder="Search by Name, SKU, or Category..."
+                className="pl-10 h-11"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
           <Table>
             <TableHeader>
               <TableRow>
@@ -57,7 +101,7 @@ export default async function AdminProductsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {products.map((product) => (
+              {filteredProducts.map((product) => (
                 <TableRow key={product.id}>
                   <TableCell>
                     <Image src={product.image} alt={product.name} width={40} height={40} className="rounded-md" data-ai-hint="product photo"/>
