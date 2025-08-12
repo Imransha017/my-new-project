@@ -16,7 +16,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { districtUpazilas } from '@/lib/location-data';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, doc, setDoc } from 'firebase/firestore';
 
 
 const districts = Object.keys(districtUpazilas);
@@ -77,7 +77,10 @@ export default function OrderPage() {
         setIsSubmitting(true);
 
         try {
+            const orderId = `E${Math.floor(100000 + Math.random() * 900000)}`;
+
             const orderData = {
+                id: orderId,
                 resellerId: 'current_reseller_id', // This should be dynamically set based on logged in user
                 resellerName: 'John Doe', // This should also be dynamic
                 resellerEmail: 'john.doe@example.com', // This should be dynamic
@@ -96,7 +99,7 @@ export default function OrderPage() {
                 orderDate: serverTimestamp()
             };
 
-            await addDoc(collection(db, 'orders'), orderData);
+            await setDoc(doc(db, 'orders', orderId), orderData);
             
             toast({
                 title: 'অর্ডার কনফার্ম হয়েছে!',

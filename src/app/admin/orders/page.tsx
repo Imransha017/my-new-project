@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -155,7 +156,7 @@ export default function AdminOrdersPage() {
             <TableBody>
               {filteredOrders.map((order) => (
                 <TableRow key={order.id}>
-                  <TableCell className="font-mono text-xs">#{order.id.substring(0, 14)}</TableCell>
+                  <TableCell className="font-mono text-xs">{order.id}</TableCell>
                   <TableCell>
                      <div className="font-medium">{order.resellerName}</div>
                      <div className="text-sm text-muted-foreground">{order.resellerEmail}</div>

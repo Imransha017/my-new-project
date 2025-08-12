@@ -28,7 +28,7 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
         <DialogHeader className='flex-row items-center justify-between pr-8'>
-            <DialogTitle className='text-xl font-bold'>অর্ডারের বিস্তারিত - #{order.id.substring(0, 14)}</DialogTitle>
+            <DialogTitle className='text-xl font-bold'>অর্ডারের বিস্তারিত - {order.id}</DialogTitle>
              <DialogClose asChild>
                 <Button variant="ghost" size="icon" className="rounded-full">
                     <X className="h-5 w-5" />
