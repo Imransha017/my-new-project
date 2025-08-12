@@ -25,7 +25,7 @@ async function getResellerOrders(resellerId: string): Promise<Order[]> {
     const orderSnapshot = await getDocs(q);
     const orderList = orderSnapshot.docs.map(doc => {
         const data = doc.data();
-        return {
+        return { 
             ...data,
             id: doc.id, // Use the document ID from Firestore
             orderDate: data.orderDate instanceof Timestamp ? data.orderDate.toDate() : new Date(),
@@ -158,5 +158,3 @@ export default function MyOrdersPage() {
         </div>
     );
 }
-
-    
