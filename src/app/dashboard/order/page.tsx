@@ -75,15 +75,6 @@ export default function OrderPage() {
             });
             return;
         }
-
-        if (advanceCharge === 'no') {
-            toast({
-                title: 'ত্রুটি',
-                description: 'অর্ডার কনফার্ম করতে ডেলিভারি চার্জ অগ্রিম নিতে হবে।',
-                variant: 'destructive',
-            });
-            return;
-        }
         
         setIsSubmitting(true);
 
