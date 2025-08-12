@@ -24,6 +24,7 @@ import { useAuth } from '@/hooks/use-auth';
 const menuItems = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/dashboard/products', label: 'Products', icon: Package },
+  { href: '/dashboard/my-orders', label: 'Order History', icon: ShoppingCart },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
