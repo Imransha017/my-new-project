@@ -80,25 +80,25 @@ export default function MyOrdersPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-bold tracking-tight mb-2 font-headline">আমার অর্ডারসমূহ</h1>
-      <p className="text-muted-foreground mb-6">আপনার সকল অর্ডারের তালিকা এবং অবস্থা নিচে দেখুন।</p>
+      <h1 className="text-3xl font-bold tracking-tight mb-2 font-headline">My Orders</h1>
+      <p className="text-muted-foreground mb-6">Here is a list of all your orders and their status.</p>
       
       <Card>
         <CardContent className="mt-6">
           {orders.length === 0 ? (
             <div className="text-center py-12">
-                <p className="text-lg text-muted-foreground">আপনার কোনো অর্ডার পাওয়া যায়নি।</p>
+                <p className="text-lg text-muted-foreground">You haven't placed any orders yet.</p>
             </div>
           ) : (
             <Table>
                 <TableHeader>
                 <TableRow>
-                    <TableHead>অর্ডার আইডি</TableHead>
-                    <TableHead>তারিখ</TableHead>
-                    <TableHead>কাস্টমারের নাম</TableHead>
-                    <TableHead>মোট টাকা</TableHead>
-                    <TableHead>লাভ</TableHead>
-                    <TableHead>স্ট্যাটাস</TableHead>
+                    <TableHead>Order ID</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead className="text-right">Profit</TableHead>
+                    <TableHead>Status</TableHead>
                 </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -110,8 +110,8 @@ export default function MyOrdersPage() {
                         <div className="font-medium">{order.customerName}</div>
                         <div className="text-sm text-muted-foreground">{order.customerPhone}</div>
                     </TableCell>
-                    <TableCell>৳{order.totalAmount.toFixed(0)}</TableCell>
-                    <TableCell className="text-green-600">৳{order.profit.toFixed(0)}</TableCell>
+                    <TableCell className="text-right">৳{order.totalAmount.toFixed(0)}</TableCell>
+                    <TableCell className="text-right text-green-600">৳{order.profit.toFixed(0)}</TableCell>
                     <TableCell>
                         <Badge variant={getStatusBadgeVariant(order.status)} className={getStatusBadgeClass(order.status)}>
                         {order.status}
