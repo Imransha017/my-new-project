@@ -103,11 +103,30 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
         router.push('/dashboard/cart');
     };
 
+    const calculateSuggestedPrice = (price: number) => {
+        if (price >= 1 && price <= 300) {
+            return price + 100;
+        } else if (price > 300 && price <= 600) {
+            return price + 200;
+        } else if (price > 600 && price <= 800) {
+            return price + 250;
+        } else if (price > 800 && price <= 1500) {
+            return price + 300;
+        } else if (price > 1500 && price <= 2000) {
+            return price + 350;
+        } else if (price > 2000 && price <= 2500) {
+            return price + 400;
+        } else if (price > 2500) {
+            return price + 450;
+        }
+        return price; 
+    };
+
     if (loading || !product) {
         return <div className="p-8">Loading...</div>;
     }
-
-    const suggestedPrice = product.price * 1.2;
+    
+    const suggestedPrice = calculateSuggestedPrice(product.price);
 
     return (
         <div className="p-4 sm:p-6 lg:p-8 bg-slate-50 min-h-full">
