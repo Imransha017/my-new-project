@@ -7,7 +7,7 @@ import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import type { Product } from '@/lib/types';
 import ProductCard from "@/components/products/ProductCard";
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
 import { Search } from 'lucide-react';
 
 async function getProducts(): Promise<Product[]> {
@@ -25,7 +25,7 @@ export default async function DashboardProductsPage() {
         <div className="p-4 sm:p-6 lg:p-8 bg-slate-50 min-h-full">
             <div className="flex items-center justify-between mb-6">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight font-headline">পণ্যসমূহ</h1>
+                    <h1 className="text-3xl font-bold tracking-tighter font-headline">পণ্যসমূহ</h1>
                 </div>
             </div>
             
@@ -45,7 +45,20 @@ export default async function DashboardProductsPage() {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">সকল বিভাগ</SelectItem>
-                                <SelectItem value="mens-clothing">পুরুষদের পোশাক</SelectItem>
+                                <SelectGroup>
+                                    <SelectLabel>পুরুষদের পোশাক</SelectLabel>
+                                    <SelectItem value="men-embro-punjabi">এমব্রো. পাঞ্জাবি</SelectItem>
+                                    <SelectItem value="men-print-punjabi">প্রিন্ট পাঞ্জাবি</SelectItem>
+                                    <SelectItem value="men-long-combo">লং কম্বো</SelectItem>
+                                    <SelectItem value="men-short-combo">শর্ট কম্বো</SelectItem>
+                                    <SelectItem value="men-stylish-shirt">স্টাইলিস শার্ট</SelectItem>
+                                    <SelectItem value="men-polo-shirt">পলো শার্ট</SelectItem>
+                                    <SelectItem value="men-t-shirt">টি-শার্ট</SelectItem>
+                                    <SelectItem value="men-long-sleeve-tshirt">লং-স্লীভ টিশার্ট</SelectItem>
+                                    <SelectItem value="men-trouser">ট্রাউজার</SelectItem>
+                                    <SelectItem value="men-pant">প্যান্ট</SelectItem>
+                                    <SelectItem value="men-shoes">জুতা</SelectItem>
+                                </SelectGroup>
                                 <SelectItem value="womens-clothing">নারীদের পোশাক</SelectItem>
                                 <SelectItem value="kids-clothing">শিশুদের পোশাক</SelectItem>
                                 <SelectItem value="couple-collection">কাপল কালেকশন</SelectItem>
