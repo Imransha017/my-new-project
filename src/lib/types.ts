@@ -7,6 +7,7 @@ export type Product = {
   resellerPrice: number;
   category: string;
   stock: number;
+  sku: string;
 };
 
 export type Reseller = {

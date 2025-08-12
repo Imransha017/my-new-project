@@ -46,29 +46,23 @@ export default function ProductForm({ product, formAction }: { product?: Product
               <Label htmlFor="product-name">Product Name</Label>
               <Input id="product-name" name="name" placeholder="e.g., Premium Wireless Headphones" defaultValue={product?.name} required/>
             </div>
-            <div className="space-y-2">
+             <div className="space-y-2">
                 <Label htmlFor="image">Image URL</Label>
                 <Input id="image" name="image" placeholder="https://example.com/image.png" defaultValue={product?.image}/>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                    <Label htmlFor="reseller-price">Reseller Price</Label>
-                    <Input id="reseller-price" name="resellerPrice" type="number" placeholder="99.99" step="0.01" defaultValue={product?.resellerPrice} required/>
+                    <Label htmlFor="price">Price</Label>
+                    <Input id="price" name="price" type="number" placeholder="129.99" step="0.01" defaultValue={product?.price} required/>
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="retail-price">Retail Price</Label>
-                    <Input id="retail-price" name="price" type="number" placeholder="129.99" step="0.01" defaultValue={product?.price} required/>
+                    <Label htmlFor="sku">SKU</Label>
+                    <Input id="sku" name="sku" placeholder="SKU-12345" defaultValue={product?.sku} required/>
                 </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                    <Label htmlFor="category">Category</Label>
-                    <Input id="category" name="category" placeholder="Electronics" defaultValue={product?.category} required/>
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="stock">Stock</Label>
-                    <Input id="stock" name="stock" type="number" placeholder="50" defaultValue={product?.stock} required/>
-                </div>
+             <div className="space-y-2">
+                <Label htmlFor="category">Category</Label>
+                <Input id="category" name="category" placeholder="Electronics" defaultValue={product?.category} required/>
             </div>
             <div className="space-y-2">
               <Label htmlFor="description">Product Description</Label>

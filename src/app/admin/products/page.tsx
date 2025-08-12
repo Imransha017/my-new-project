@@ -49,10 +49,9 @@ export default async function AdminProductsPage() {
               <TableRow>
                 <TableHead className="w-[80px]">Image</TableHead>
                 <TableHead>Name</TableHead>
+                <TableHead>SKU</TableHead>
                 <TableHead>Category</TableHead>
-                <TableHead>Stock</TableHead>
-                <TableHead>Reseller Price</TableHead>
-                <TableHead>Retail Price</TableHead>
+                <TableHead>Price</TableHead>
                 <TableHead className="w-[50px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -63,11 +62,10 @@ export default async function AdminProductsPage() {
                     <Image src={product.image} alt={product.name} width={40} height={40} className="rounded-md" data-ai-hint="product photo"/>
                   </TableCell>
                   <TableCell className="font-medium">{product.name}</TableCell>
+                   <TableCell>{product.sku}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{product.category}</Badge>
                   </TableCell>
-                  <TableCell>{product.stock}</TableCell>
-                  <TableCell>${product.resellerPrice.toFixed(2)}</TableCell>
                   <TableCell>${product.price.toFixed(2)}</TableCell>
                   <TableCell>
                     <ProductActions productId={product.id} />

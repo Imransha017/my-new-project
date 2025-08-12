@@ -10,10 +10,9 @@ import { notFound } from 'next/navigation';
 const ProductSchema = z.object({
   name: z.string().min(1, 'Product name is required.'),
   description: z.string().min(1, 'Description is required.'),
-  resellerPrice: z.coerce.number().min(0, 'Reseller price must be a positive number.'),
   price: z.coerce.number().min(0, 'Retail price must be a positive number.'),
+  sku: z.string().min(1, 'SKU is required.'),
   category: z.string().min(1, 'Category is required.'),
-  stock: z.coerce.number().int().min(0, 'Stock must be a non-negative integer.'),
   image: z.string().url({ message: "Please enter a valid URL." }).optional().or(z.literal('')),
 });
 
@@ -21,10 +20,9 @@ export async function handleAddProduct(prevState: any, formData: FormData) {
     const validatedFields = ProductSchema.safeParse({
         name: formData.get('name'),
         description: formData.get('description'),
-        resellerPrice: formData.get('resellerPrice'),
         price: formData.get('price'),
+        sku: formData.get('sku'),
         category: formData.get('category'),
-        stock: formData.get('stock'),
         image: formData.get('image'),
     });
     
@@ -37,10 +35,13 @@ export async function handleAddProduct(prevState: any, formData: FormData) {
 
     try {
         const { image, ...productData } = validatedFields.data;
-        await addDoc(collection(db, 'products'), {
-            ...productData,
-            image: image || `https://placehold.co/600x600.png`
-        });
+        const finalData = {
+          ...productData,
+          image: image || `https://placehold.co/600x600.png`,
+          resellerPrice: productData.price, // Assuming reseller price is same as price for now
+          stock: 0 // Defaulting stock to 0 as it's removed from form
+        };
+        await addDoc(collection(db, 'products'), finalData);
         revalidatePath('/admin/products');
         return { message: 'Product added successfully!' };
     } catch (error) {
@@ -53,10 +54,9 @@ export async function handleUpdateProduct(productId: string, prevState: any, for
     const validatedFields = ProductSchema.safeParse({
         name: formData.get('name'),
         description: formData.get('description'),
-        resellerPrice: formData.get('resellerPrice'),
         price: formData.get('price'),
+        sku: formData.get('sku'),
         category: formData.get('category'),
-        stock: formData.get('stock'),
         image: formData.get('image'),
     });
     
@@ -70,10 +70,13 @@ export async function handleUpdateProduct(productId: string, prevState: any, for
     try {
         const productRef = doc(db, 'products', productId);
         const { image, ...productData } = validatedFields.data;
-        await updateDoc(productRef, {
-            ...productData,
-            image: image || `https://placehold.co/600x600.png`
-        });
+        const finalData = {
+          ...productData,
+          image: image || `https://placehold.co/600x600.png`,
+          resellerPrice: productData.price,
+        };
+
+        await updateDoc(productRef, finalData);
         revalidatePath('/admin/products');
         revalidatePath(`/admin/products/edit/${productId}`);
         return { message: 'Product updated successfully!' };
