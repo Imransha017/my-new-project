@@ -34,11 +34,7 @@ export default function OrderPage() {
     };
 
     const profit = items.reduce((acc, item) => {
-        // This assumes we can fetch original product data to get resellerPrice
-        // For now, let's estimate it. A real implementation would need to fetch this.
-        // Let's assume a 20% margin for calculation.
-        const resellerPrice = item.price / 1.2; 
-        return acc + (item.price - resellerPrice) * item.quantity;
+        return acc + (item.price - item.resellerPrice) * item.quantity;
     }, 0);
     
     const finalTotal = total + courierCharge;

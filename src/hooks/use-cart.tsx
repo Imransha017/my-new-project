@@ -8,6 +8,7 @@ interface CartItem {
   name: string;
   image: string;
   price: number;
+  resellerPrice: number;
   quantity: number;
   size: string;
 }

@@ -97,6 +97,7 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
             quantity,
             size: selectedSize,
             price: sellPrice,
+            resellerPrice: product.resellerPrice,
         });
         router.push('/dashboard/cart');
     };
