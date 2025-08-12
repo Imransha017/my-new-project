@@ -110,8 +110,8 @@ export default function OrderPage() {
             };
 
             const docRef = await addDoc(collection(db, 'orders'), orderData);
-            const orderId = `E${Date.now().toString().slice(-6)}`;
-            await updateDoc(doc(db, 'orders', docRef.id), { id: orderId });
+            const orderId = docRef.id;
+            await updateDoc(doc(db, 'orders', orderId), { id: orderId });
             
             toast({
                 title: 'অর্ডার কনফার্ম হয়েছে!',

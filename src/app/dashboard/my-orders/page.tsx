@@ -26,8 +26,8 @@ async function getResellerOrders(resellerId: string): Promise<Order[]> {
     const orderList = orderSnapshot.docs.map(doc => {
         const data = doc.data();
         return {
-            id: data.id || doc.id,
             ...data,
+            id: doc.id, // Use the document ID
             orderDate: data.orderDate instanceof Timestamp ? data.orderDate.toDate() : new Date(),
         } as Order;
     });
@@ -42,10 +42,10 @@ export default function MyOrdersPage() {
 
     useEffect(() => {
         const fetchOrders = async () => {
-            if (authLoading) return;
-
             if (!user) {
-                router.push('/login');
+                 if(!authLoading) {
+                    router.push('/login');
+                 }
                 return;
             }
 
@@ -132,7 +132,7 @@ export default function MyOrdersPage() {
                             ) : (
                                 orders.map((order) => (
                                     <TableRow key={order.id}>
-                                        <TableCell className="font-mono text-xs">{order.id}</TableCell>
+                                        <TableCell className="font-mono text-xs">{order.id.slice(0,8)}</TableCell>
                                         <TableCell>N/A</TableCell>
                                         <TableCell>{format(new Date(order.orderDate), 'PP')}</TableCell>
                                         <TableCell>{order.customerName}</TableCell>
