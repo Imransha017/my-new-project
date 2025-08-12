@@ -127,6 +127,7 @@ export default function DashboardProductsPage() {
     const [loading, setLoading] = useState(true);
     const [categoryOpen, setCategoryOpen] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState('সকল বিভাগ');
+    const [searchTerm, setSearchTerm] = useState('');
 
     useEffect(() => {
         const fetchProducts = async () => {
@@ -137,25 +138,43 @@ export default function DashboardProductsPage() {
         };
         fetchProducts();
     }, []);
+    
+    useEffect(() => {
+        let productsByCategory = products;
 
-    const handleSelectCategory = (categoryName: string) => {
-        setSelectedCategory(categoryName);
-        if (categoryName === 'সকল বিভাগ') {
-            setFilteredProducts(products);
-        } else {
-            const allSubCategories = categories.flatMap(c => c.subCategories.map(sc => sc.name));
-            const isSubCategory = allSubCategories.includes(categoryName);
-
+        if (selectedCategory !== 'সকল বিভাগ') {
+             const allSubCategories = categories.flatMap(c => c.subCategories.map(sc => sc.name));
+            const isSubCategory = allSubCategories.includes(selectedCategory);
+            
             if (isSubCategory) {
-                 setFilteredProducts(products.filter(p => p.category === categoryName));
+                 productsByCategory = products.filter(p => p.category === selectedCategory);
             } else {
-                 const mainCategory = categories.find(c => c.name === categoryName);
+                 const mainCategory = categories.find(c => c.name === selectedCategory);
                  if (mainCategory) {
                     const subCategoryNames = mainCategory.subCategories.map(sc => sc.name);
-                    setFilteredProducts(products.filter(p => subCategoryNames.includes(p.category)));
+                    productsByCategory = products.filter(p => subCategoryNames.includes(p.category));
                  }
             }
         }
+
+        if (searchTerm) {
+            const lowercasedFilter = searchTerm.toLowerCase();
+            const searchedProducts = productsByCategory.filter(product => {
+                return (
+                    product.name.toLowerCase().includes(lowercasedFilter) ||
+                    product.id.toLowerCase().includes(lowercasedFilter) ||
+                    product.category.toLowerCase().includes(lowercasedFilter)
+                );
+            });
+            setFilteredProducts(searchedProducts);
+        } else {
+            setFilteredProducts(productsByCategory);
+        }
+    }, [searchTerm, selectedCategory, products]);
+
+
+    const handleSelectCategory = (categoryName: string) => {
+        setSelectedCategory(categoryName);
         setCategoryOpen(false);
     };
 
@@ -180,8 +199,10 @@ export default function DashboardProductsPage() {
                     <div className="md:col-span-2 relative">
                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input 
-                            placeholder="পণ্যের নাম বা SKU দিয়ে অনুসন্ধান করুন..." 
+                            placeholder="পণ্যের নাম, SKU বা বিভাগ দিয়ে অনুসন্ধান করুন..." 
                             className="pl-10 h-11"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
                     <div className="relative">
@@ -206,7 +227,7 @@ export default function DashboardProductsPage() {
                                     {categories.map((cat) => (
                                         <Collapsible key={cat.value} className="w-full">
                                             <CollapsibleTrigger asChild>
-                                                <Button variant="ghost" className="w-full justify-between text-lg text-green-600">
+                                                <Button variant="ghost" className="w-full justify-between text-lg text-green-600" onClick={() => handleSelectCategory(cat.name)}>
                                                     {cat.name}
                                                     <ChevronDown className="h-4 w-4" />
                                                 </Button>
