@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from 'date-fns';
+import OrderActions from '@/components/admin/OrderActions';
 
 async function getOrders(): Promise<Order[]> {
   const ordersCol = collection(db, 'orders');
@@ -105,7 +106,8 @@ export default function AdminOrdersPage() {
                 <TableHead>Total Amount</TableHead>
                 <TableHead>Profit</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>Change Status</TableHead>
+                <TableHead className="w-[50px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -141,6 +143,9 @@ export default function AdminOrdersPage() {
                            <SelectItem value="Returned">Returned</SelectItem>
                         </SelectContent>
                       </Select>
+                  </TableCell>
+                  <TableCell>
+                    <OrderActions orderId={order.id} />
                   </TableCell>
                 </TableRow>
               ))}
