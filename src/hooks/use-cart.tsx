@@ -11,6 +11,7 @@ interface CartItem {
   resellerPrice: number;
   quantity: number;
   size: string;
+  sku: string;
 }
 
 interface CartContextType {

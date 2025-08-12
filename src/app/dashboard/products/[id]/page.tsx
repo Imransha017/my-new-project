@@ -98,6 +98,7 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
             size: selectedSize,
             price: sellPrice,
             resellerPrice: product.resellerPrice,
+            sku: product.sku,
         });
         router.push('/dashboard/cart');
     };
@@ -160,7 +161,7 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
                         <span>প্রোডাক্টের সাজেস্টেড বিক্রয় মূল্য সর্বোচ্চ ৳{suggestedPrice.toFixed(0)} টাকা।</span>
                     </div>
 
-                    <p className="text-md"><span className="font-semibold">SKU:</span> {product.id.substring(0, 8)}</p>
+                    <p className="text-md"><span className="font-semibold">SKU:</span> {product.sku}</p>
 
                     <div>
                         <Label className="text-md font-semibold mb-2 block">সাইজ:</Label>

@@ -61,7 +61,7 @@ export default function DashboardProductsPage() {
             const searchedProducts = productsByCategory.filter(product => {
                 return (
                     product.name.toLowerCase().includes(lowercasedFilter) ||
-                    (product.id && product.id.toLowerCase().includes(lowercasedFilter)) ||
+                    (product.sku && product.sku.toLowerCase().includes(lowercasedFilter)) ||
                     product.category.toLowerCase().includes(lowercasedFilter)
                 );
             });
