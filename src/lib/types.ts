@@ -44,7 +44,8 @@ export interface CartItem {
 
 export type Order = {
     id: string;
-    resellerId: string; // Assuming we'll know the reseller
+    resellerId: string;
+    resellerName: string;
     customerName: string;
     customerPhone: string;
     customerAddress: string;

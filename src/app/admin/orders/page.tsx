@@ -20,7 +20,6 @@ async function getOrders(): Promise<Order[]> {
     return { 
       id: doc.id, 
       ...data,
-      // Convert Firestore Timestamp to JS Date
       orderDate: data.orderDate instanceof Timestamp ? data.orderDate.toDate() : new Date(),
     } as Order;
   });
@@ -52,7 +51,6 @@ export default function AdminOrdersPage() {
         );
     } catch (error) {
         console.error("Error updating order status: ", error);
-        // Optionally show a toast notification for the error
     }
   };
 
@@ -102,6 +100,7 @@ export default function AdminOrdersPage() {
               <TableRow>
                 <TableHead>Order ID</TableHead>
                 <TableHead>Date</TableHead>
+                <TableHead>Reseller</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Total Amount</TableHead>
                 <TableHead>Profit</TableHead>
@@ -114,6 +113,7 @@ export default function AdminOrdersPage() {
                 <TableRow key={order.id}>
                   <TableCell className="font-mono text-xs">{order.id}</TableCell>
                   <TableCell>{format(new Date(order.orderDate), 'PP')}</TableCell>
+                   <TableCell>{order.resellerName}</TableCell>
                   <TableCell>
                     <div className="font-medium">{order.customerName}</div>
                     <div className="text-sm text-muted-foreground">{order.customerPhone}</div>

@@ -22,8 +22,8 @@ import { CartProvider } from '@/hooks/use-cart';
 
 const menuItems = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { href: '/dashboard/products', label: 'My Products', icon: Package },
-  { href: '/dashboard/sales', label: 'Sales', icon: ShoppingBag },
+  { href: '/dashboard/products', label: 'Products', icon: Package },
+  { href: '/dashboard/my-orders', label: 'My Orders', icon: ShoppingBag },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -53,7 +53,7 @@ export default function DashboardLayout({
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
                       asChild
-                      isActive={pathname === item.href}
+                      isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/dashboard')}
                       tooltip={item.label}
                     >
                       <Link href={item.href}>

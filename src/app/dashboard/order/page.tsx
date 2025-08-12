@@ -56,7 +56,7 @@ export default function OrderPage() {
     const finalTotal = total + courierCharge;
 
     const handleConfirmOrder = async () => {
-        if (!customerPhone || !customerName || !selectedDistrict || !selectedUpazila || !customerAddress || !advanceCharge) {
+        if (!customerPhone || !customerName || !selectedDistrict || !selectedUpazila || !customerAddress || items.length === 0) {
             toast({
                 title: 'ত্রুটি',
                 description: 'অনুগ্রহ করে সকল প্রয়োজনীয় তথ্য পূরণ করুন।',
@@ -79,6 +79,7 @@ export default function OrderPage() {
         try {
             const orderData = {
                 resellerId: 'current_reseller_id', // This should be dynamically set based on logged in user
+                resellerName: 'John Doe', // This should also be dynamic
                 customerName,
                 customerPhone,
                 customerAddress,
@@ -100,7 +101,7 @@ export default function OrderPage() {
                 description: 'আপনার অর্ডারটি সফলভাবে জমা দেওয়া হয়েছে।',
             });
             clearCart();
-            router.push('/dashboard');
+            router.push('/dashboard/my-orders');
         } catch (error) {
             console.error("Error adding document: ", error);
             toast({
