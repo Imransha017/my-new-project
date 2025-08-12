@@ -174,7 +174,7 @@ export default function OrderPage() {
                             </div>
                              <div className="space-y-2">
                                 <Label htmlFor="courier-charge" className="font-semibold">কুরিয়ার চার্জ <span className="text-red-500">*</span></Label>
-                                <Input id="courier-charge" type="number" value={courierCharge} onChange={e => setCourierCharge(parseInt(e.target.value) || 0)} required />
+                                <Input id="courier-charge" type="number" value={courierCharge} required readOnly />
                                 <p className="text-xs text-muted-foreground">ঢাকার ভেতরে সিটি ৭০ টাকা, সাব ঢাকা ১০০ টাকা এবং ঢাকার বাহিরে ১২০ টাকা।</p>
                             </div>
                             <div className="space-y-2">
