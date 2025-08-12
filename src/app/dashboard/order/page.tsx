@@ -31,6 +31,7 @@ export default function OrderPage() {
     const [customerName, setCustomerName] = useState('');
     const [selectedUpazila, setSelectedUpazila] = useState<string>('');
     const [customerAddress, setCustomerAddress] = useState('');
+    const [otherInfo, setOtherInfo] = useState('');
     const [advanceCharge, setAdvanceCharge] = useState('no');
 
 
@@ -173,6 +174,10 @@ export default function OrderPage() {
                                 <p className="text-xs text-red-500">কাস্টমার ঠিকানা স্পষ্ট এবং সঠিক করে লিখুন, অস্পষ্ট ঠিকানা দিলে ডেলিভারি লেট হয়।</p>
                             </div>
                              <div className="space-y-2">
+                                <Label htmlFor="other-info" className="font-semibold">অন্যান্য তথ্য</Label>
+                                <Textarea id="other-info" placeholder="অন্যান্য তথ্য লিখুন..." value={otherInfo} onChange={e => setOtherInfo(e.target.value)} />
+                            </div>
+                             <div className="space-y-2">
                                 <Label htmlFor="courier-charge" className="font-semibold">কুরিয়ার চার্জ <span className="text-red-500">*</span></Label>
                                 <Input id="courier-charge" type="number" value={courierCharge} required readOnly />
                                 <p className="text-xs text-muted-foreground">ঢাকার ভেতরে সিটি ৭০ টাকা, সাব ঢাকা ১০০ টাকা এবং ঢাকার বাহিরে ১২০ টাকা।</p>
@@ -206,3 +211,4 @@ export default function OrderPage() {
     );
 
     
+
