@@ -16,21 +16,25 @@ import { useRouter } from 'next/navigation';
 
 async function getResellerOrders(resellerId: string): Promise<Order[]> {
     if (!resellerId) return [];
+    
+    // Query for orders belonging to the reseller
     const ordersCol = collection(db, 'orders');
-    const q = query(
-        ordersCol,
-        where('resellerId', '==', resellerId),
-        orderBy('orderDate', 'desc')
-    );
+    const q = query(ordersCol, where('resellerId', '==', resellerId));
+    
     const orderSnapshot = await getDocs(q);
-    const orderList = orderSnapshot.docs.map(doc => {
+    
+    let orderList = orderSnapshot.docs.map(doc => {
         const data = doc.data();
         return { 
             ...data,
-            id: doc.id, // Use the document ID from Firestore
+            id: doc.id, 
             orderDate: data.orderDate instanceof Timestamp ? data.orderDate.toDate() : new Date(),
         } as Order;
     });
+
+    // Sort by date client-side
+    orderList.sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime());
+
     return orderList;
 }
 
