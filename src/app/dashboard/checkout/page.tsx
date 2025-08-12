@@ -35,6 +35,10 @@ export default function CheckoutPage() {
                         <p>উপরোক্ত শর্তসমূহে রাজি থাকলে অর্ডার কনফার্ম করুন</p>
                     </div>
 
+                    <div className="text-center text-red-600 font-bold text-lg my-4">
+                        <p>পাঁচটি ডেলিভারি চার্জ অগ্রিম দিতে সক্ষম না হলে আপনি 300 টাকা পেমেন্ট করে ক্যাশ অন ডেলিভারি সার্ভিস একটিভ করতে পারেন</p>
+                    </div>
+
                     <div className="flex justify-center">
                         <Button
                             className="bg-teal-500 hover:bg-teal-600 text-white text-lg px-8 py-6"
