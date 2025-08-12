@@ -1,3 +1,4 @@
+
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import type { Product } from '@/lib/types';
@@ -8,6 +9,27 @@ type ProductCardProps = {
 };
 
 export default function ProductCard({ product }: ProductCardProps) {
+  const handleDownload = async () => {
+    try {
+      const response = await fetch(product.image);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      // Extract filename from URL or generate one
+      const filename = product.image.split('/').pop()?.split('?')[0] || `${product.name.replace(/\s+/g, '_')}.png`;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode?.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error downloading image:', error);
+      // Optionally, show a toast notification for the error
+    }
+  };
+
+
   return (
     <div className="bg-white rounded-lg shadow-sm overflow-hidden transition-shadow duration-300 hover:shadow-xl flex flex-col">
       <div className="relative aspect-[4/3] w-full">
@@ -31,7 +53,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <Button className="w-full">
             অর্ডার করুন
           </Button>
-          <Button variant="outline" size="icon">
+          <Button variant="outline" size="icon" onClick={handleDownload} aria-label="Download Image">
             <Download className="h-5 w-5" />
           </Button>
         </div>
