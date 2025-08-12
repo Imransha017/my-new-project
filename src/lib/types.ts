@@ -59,6 +59,6 @@ export type Order = {
     profit: number;
     courierCharge: number;
     status: 'Pending' | 'Processing' | 'Delivered' | 'Cancelled' | 'Returned';
-    orderDate: any; // Using 'any' for Firestore ServerTimestamp
+    orderDate: Date;
     review?: string;
 };
