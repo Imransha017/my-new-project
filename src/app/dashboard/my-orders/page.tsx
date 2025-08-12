@@ -10,11 +10,15 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { Eye } from 'lucide-react';
+import OrderDetailsModal from '@/components/admin/OrderDetailsModal';
 
 export default function MyOrdersPage() {
   const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -79,12 +83,16 @@ export default function MyOrdersPage() {
   }
 
   return (
+    <>
     <div className="p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-bold tracking-tight mb-2 font-headline">My Orders</h1>
-      <p className="text-muted-foreground mb-6">Here is a list of all your orders and their status.</p>
+      <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">অর্ডার হিস্টরি</h1>
       
       <Card>
-        <CardContent className="mt-6">
+        <CardHeader>
+            <CardTitle>অর্ডার হিস্টরি</CardTitle>
+            <CardDescription>আপনার সকল অর্ডারের তালিকা এখানে দেখুন।</CardDescription>
+        </CardHeader>
+        <CardContent>
           {orders.length === 0 ? (
             <div className="text-center py-12">
                 <p className="text-lg text-muted-foreground">You haven't placed any orders yet.</p>
@@ -93,29 +101,36 @@ export default function MyOrdersPage() {
             <Table>
                 <TableHeader>
                 <TableRow>
-                    <TableHead>Order ID</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead className="text-right">Profit</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>অর্ডার আইডি</TableHead>
+                    <TableHead>কাস্টমার আইডি</TableHead>
+                    <TableHead>তারিখ</TableHead>
+                    <TableHead>কাস্টমারের নাম</TableHead>
+                    <TableHead>মোট টাকা</TableHead>
+                    <TableHead>লাভ</TableHead>
+                    <TableHead>স্ট্যাটাস</TableHead>
+                    <TableHead>বিস্তারিত</TableHead>
                 </TableRow>
                 </TableHeader>
                 <TableBody>
                 {orders.map((order) => (
                     <TableRow key={order.id}>
-                    <TableCell className="font-mono text-xs">{order.id}</TableCell>
+                    <TableCell className="font-mono text-xs">#{order.id}</TableCell>
+                    <TableCell>N/A</TableCell>
                     <TableCell>{format(new Date(order.orderDate), 'PP')}</TableCell>
                     <TableCell>
                         <div className="font-medium">{order.customerName}</div>
-                        <div className="text-sm text-muted-foreground">{order.customerPhone}</div>
                     </TableCell>
-                    <TableCell className="text-right">৳{order.totalAmount.toFixed(0)}</TableCell>
-                    <TableCell className="text-right text-green-600">৳{order.profit.toFixed(0)}</TableCell>
+                    <TableCell>৳{order.totalAmount.toFixed(0)}</TableCell>
+                    <TableCell className="text-green-600">৳{order.profit.toFixed(0)}</TableCell>
                     <TableCell>
                         <Badge variant={getStatusBadgeVariant(order.status)} className={getStatusBadgeClass(order.status)}>
                         {order.status}
                         </Badge>
+                    </TableCell>
+                     <TableCell>
+                        <Button variant="ghost" size="icon" onClick={() => setSelectedOrder(order)}>
+                            <Eye className="h-5 w-5" />
+                        </Button>
                     </TableCell>
                     </TableRow>
                 ))}
@@ -125,5 +140,13 @@ export default function MyOrdersPage() {
         </CardContent>
       </Card>
     </div>
+    {selectedOrder && (
+        <OrderDetailsModal 
+            order={selectedOrder} 
+            isOpen={!!selectedOrder}
+            onClose={() => setSelectedOrder(null)} 
+        />
+    )}
+    </>
   );
 }
