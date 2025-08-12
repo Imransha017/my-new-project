@@ -214,9 +214,10 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
                     <CardHeader>
                         <CardTitle>পণ্যের বিবরণ</CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                        <p className="font-semibold text-lg">{product.name}</p>
-                        <p className="text-muted-foreground">{product.description}</p>
+                    <CardContent className="space-y-4 prose max-w-none">
+                        <h3 className="font-bold text-lg">{product.name}</h3>
+                        <p>{product.description}</p>
+                        
                         <Button variant="outline" onClick={handleCopy}>
                             <Copy className="mr-2 h-4 w-4" />
                             {isCopied ? 'কপি হয়েছে!' : 'কপি করুন'}
