@@ -162,7 +162,7 @@ export default function DashboardProductsPage() {
             const searchedProducts = productsByCategory.filter(product => {
                 return (
                     product.name.toLowerCase().includes(lowercasedFilter) ||
-                    product.id.toLowerCase().includes(lowercasedFilter) ||
+                    (product.id && product.id.toLowerCase().includes(lowercasedFilter)) ||
                     product.category.toLowerCase().includes(lowercasedFilter)
                 );
             });
@@ -219,19 +219,23 @@ export default function DashboardProductsPage() {
                                 <div className="p-2">
                                      <Button
                                         variant="ghost"
-                                        className="w-full justify-start text-lg text-green-600"
+                                        className="w-full justify-start text-lg text-green-600 font-medium"
                                         onClick={() => handleSelectCategory('সকল বিভাগ')}
                                     >
                                         সকল বিভাগ
                                     </Button>
                                     {categories.map((cat) => (
                                         <Collapsible key={cat.value} className="w-full">
-                                            <CollapsibleTrigger asChild>
-                                                <Button variant="ghost" className="w-full justify-between text-lg text-green-600" onClick={() => handleSelectCategory(cat.name)}>
+                                            <div className="flex items-center rounded-md hover:bg-gray-100">
+                                                <Button variant="ghost" className="w-full text-left justify-start flex-grow text-lg text-green-600 font-medium" onClick={() => handleSelectCategory(cat.name)}>
                                                     {cat.name}
-                                                    <ChevronDown className="h-4 w-4" />
                                                 </Button>
-                                            </CollapsibleTrigger>
+                                                <CollapsibleTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="p-2 h-auto w-auto mr-2">
+                                                        <ChevronDown className="h-4 w-4" />
+                                                    </Button>
+                                                </CollapsibleTrigger>
+                                            </div>
                                             <CollapsibleContent>
                                                 <div className="pl-4 py-1 flex flex-col items-start">
                                                     {cat.subCategories.map((subCat) => (
