@@ -1,11 +1,88 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Package, Users, Activity } from "lucide-react";
-import { products, resellers } from "@/lib/placeholder-data";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Package, Users, ShoppingCart, CircleDollarSign } from "lucide-react";
+import { db } from "@/lib/firebase";
+import { collection, getDocs, query, orderBy, limit, Timestamp } from 'firebase/firestore';
+import type { Order, Product, Reseller } from '@/lib/types';
+import { format } from 'date-fns';
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
-export default function AdminDashboardPage() {
-  const totalProducts = products.length;
-  const totalResellers = resellers.length;
+async function getDashboardData() {
+    const productsCollection = collection(db, 'products');
+    const resellersCollection = collection(db, 'resellers');
+    const ordersCollection = collection(db, 'orders');
+
+    const [productSnapshot, resellerSnapshot, orderSnapshot] = await Promise.all([
+        getDocs(productsCollection),
+        getDocs(resellersCollection),
+        getDocs(query(ordersCollection, orderBy('orderDate', 'desc')))
+    ]);
+
+    const totalProducts = productSnapshot.size;
+    const totalResellers = resellerSnapshot.size;
+    const totalOrders = orderSnapshot.size;
+
+    const orders = orderSnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+            ...data,
+            id: doc.id,
+            orderDate: data.orderDate instanceof Timestamp ? data.orderDate.toDate() : new Date(),
+        } as Order;
+    });
+    
+    const totalRevenue = orders.reduce((acc, order) => acc + order.totalAmount, 0);
+    
+    const recentOrders = orders.slice(0, 5);
+
+    return {
+        totalProducts,
+        totalResellers,
+        totalOrders,
+        totalRevenue,
+        recentOrders
+    };
+}
+
+const getStatusBadgeVariant = (status: Order['status']) => {
+    switch (status) {
+      case 'Pending':
+        return 'secondary';
+      case 'Processing':
+        return 'default';
+      case 'Delivered':
+        return 'default';
+      case 'Cancelled':
+        return 'destructive';
+      case 'Returned':
+        return 'destructive';
+      default:
+        return 'outline';
+    }
+  };
+   const getStatusBadgeClass = (status: Order['status']) => {
+    switch (status) {
+      case 'Delivered':
+        return 'bg-green-100 text-green-800';
+      case 'Processing':
+        return 'bg-blue-100 text-blue-800';
+      default:
+        return '';
+    }
+  };
+
+
+export default async function AdminDashboardPage() {
+  const { 
+    totalProducts, 
+    totalResellers,
+    totalOrders,
+    totalRevenue,
+    recentOrders
+  } = await getDashboardData();
   
   return (
     <div className="p-4 sm:p-6 lg:p-8">
@@ -18,7 +95,7 @@ export default function AdminDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalProducts}</div>
-            <p className="text-xs text-muted-foreground">+2 new products this week</p>
+            <p className="text-xs text-muted-foreground">Total products on platform</p>
           </CardContent>
         </Card>
         <Card>
@@ -28,39 +105,77 @@ export default function AdminDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalResellers}</div>
-            <p className="text-xs text-muted-foreground">+3 new resellers this month</p>
+            <p className="text-xs text-muted-foreground">Total registered resellers</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Monthly Revenue</CardTitle>
-            <span className="h-4 w-4 text-muted-foreground">৳</span>
+            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+            <CircleDollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">৳12,450.00</div>
-            <p className="text-xs text-muted-foreground">Estimated from reseller costs</p>
+            <div className="text-2xl font-bold">৳{totalRevenue.toFixed(0)}</div>
+            <p className="text-xs text-muted-foreground">From all completed orders</p>
           </CardContent>
         </Card>
          <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Platform Activity</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
+            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">1,204</div>
-            <p className="text-xs text-muted-foreground">Shares & Clicks today</p>
+            <div className="text-2xl font-bold">{totalOrders}</div>
+            <p className="text-xs text-muted-foreground">Total orders placed</p>
           </CardContent>
         </Card>
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Welcome, Admin!</CardTitle>
+          <CardTitle>Recent Orders</CardTitle>
           <CardDescription>
-            From here you can manage all aspects of Emran Shop BD. Use the navigation on the left to manage products, resellers, and settings.
+            Here are the latest orders from your resellers.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <p>Your platform is growing steadily. Keep up the great work!</p>
+           <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Order ID</TableHead>
+                <TableHead>Reseller</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Customer Name</TableHead>
+                <TableHead>Total Amount</TableHead>
+                <TableHead>Profit</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {recentOrders.map((order) => (
+                <TableRow key={order.id}>
+                  <TableCell className="font-mono text-xs">{order.id.slice(0, 8)}...</TableCell>
+                  <TableCell>
+                     <div className="font-medium">{order.resellerName}</div>
+                  </TableCell>
+                  <TableCell>{format(new Date(order.orderDate), 'PP')}</TableCell>
+                  <TableCell>
+                    <div className="font-medium">{order.customerName}</div>
+                  </TableCell>
+                  <TableCell>৳{order.totalAmount.toFixed(0)}</TableCell>
+                  <TableCell className="text-green-600">৳{order.profit.toFixed(0)}</TableCell>
+                  <TableCell>
+                    <Badge variant={getStatusBadgeVariant(order.status)} className={getStatusBadgeClass(order.status)}>
+                      {order.status}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <div className="flex justify-end mt-4">
+            <Button asChild variant="outline">
+                <Link href="/admin/orders">View All Orders</Link>
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>
