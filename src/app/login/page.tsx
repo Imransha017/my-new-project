@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -10,65 +10,64 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { Reseller } from '@/lib/types';
-import { resellers as initialResellers } from '@/lib/placeholder-data';
 import { useAuth } from '@/hooks/use-auth';
-
-const RESELLERS_STORAGE_KEY = 'resellers';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth, db } from '@/lib/firebase';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
-    const [resellers, setResellers] = useState<Reseller[]>([]);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const router = useRouter();
-    const auth = useAuth();
+    const authHook = useAuth();
 
-    useEffect(() => {
-        try {
-            const storedResellers = localStorage.getItem(RESELLERS_STORAGE_KEY);
-            if (storedResellers) {
-                setResellers(JSON.parse(storedResellers));
-            } else {
-                setResellers(initialResellers);
-            }
-        } catch (error) {
-            console.error("Could not access localStorage. Using initial data.");
-            setResellers(initialResellers);
-        }
-    }, []);
-
-    const handleLogin = (e: React.FormEvent) => {
+    const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
+        setIsSubmitting(true);
 
-        if (email === 'emransha952@gmail.com') {
-            if (password === 'Imran017') {
-                sessionStorage.setItem('admin_authenticated', 'true');
-                router.push('/admin');
-                return;
-            } else {
-                setError('Incorrect password for admin. Please try again.');
-                return;
-            }
+        if (email === 'emransha952@gmail.com' && password === 'Imran017') {
+            sessionStorage.setItem('admin_authenticated', 'true');
+            router.push('/admin');
+            setIsSubmitting(false);
+            return;
         }
 
-        const reseller = resellers.find((r) => r.email === email);
+        try {
+            const userCredential = await signInWithEmailAndPassword(auth, email, password);
+            const user = userCredential.user;
 
-        if (reseller) {
-            if (reseller.password === password) {
-                if (reseller.status === 'approved') {
-                    auth.login(reseller);
-                    router.push('/dashboard');
-                } else if (reseller.status === 'pending') {
-                    setError('Your account is pending approval from the admin.');
-                } else {
-                    setError('Your account has been suspended. Please contact support.');
-                }
-            } else {
-                setError('Incorrect password. Please try again.');
+            const q = query(collection(db, 'resellers'), where('uid', '==', user.uid));
+            const querySnapshot = await getDocs(q);
+
+            if (querySnapshot.empty) {
+                setError('No reseller account found for this user.');
+                setIsSubmitting(false);
+                return;
             }
-        } else {
-            setError('No account found with this email.');
+
+            const resellerDoc = querySnapshot.docs[0];
+            const resellerData = { id: resellerDoc.id, ...resellerDoc.data() } as Reseller;
+
+            if (resellerData.status === 'approved') {
+                authHook.login(resellerData);
+                router.push('/dashboard');
+            } else if (resellerData.status === 'pending') {
+                setError('Your account is pending approval from the admin.');
+            } else {
+                setError('Your account has been suspended. Please contact support.');
+            }
+        } catch (error: any) {
+            if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+                setError('Invalid email or password. Please try again.');
+            } else {
+                setError('An unexpected error occurred. Please try again later.');
+                console.error('Login error:', error);
+            }
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -111,8 +110,8 @@ export default function LoginPage() {
                                     onChange={(e) => setPassword(e.target.value)}
                                 />
                             </div>
-                            <Button type="submit" className="w-full">
-                                Login
+                            <Button type="submit" className="w-full" disabled={isSubmitting}>
+                                {isSubmitting ? 'Logging in...' : 'Login'}
                             </Button>
                         </form>
                         <div className="mt-4 text-center text-sm">

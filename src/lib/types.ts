@@ -18,7 +18,6 @@ export type Reseller = {
   name: string;
   email: string;
   phoneNumber: string;
-  password?: string;
   memberSince: string;
   status: 'pending' | 'approved' | 'suspended';
 };

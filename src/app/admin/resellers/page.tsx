@@ -4,47 +4,64 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { resellers as initialResellers } from "@/lib/placeholder-data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MoreHorizontal } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import type { Reseller } from '@/lib/types';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { approveReseller, suspendReseller, deleteReseller } from './actions';
+import { useToast } from '@/hooks/use-toast';
 
-const RESELLERS_STORAGE_KEY = 'resellers';
+async function getResellers(): Promise<Reseller[]> {
+  const resellersCol = collection(db, 'resellers');
+  const q = query(resellersCol, orderBy('name'));
+  const resellerSnapshot = await getDocs(q);
+  const resellerList = resellerSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
+  return resellerList;
+}
 
 export default function AdminResellersPage() {
   const [resellers, setResellers] = useState<Reseller[]>([]);
-  const [isClient, setIsClient] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
 
-  useEffect(() => {
-    setIsClient(true);
+  const fetchResellers = async () => {
+    setLoading(true);
     try {
-        const storedResellers = localStorage.getItem(RESELLERS_STORAGE_KEY);
-        if (storedResellers) {
-            setResellers(JSON.parse(storedResellers));
-        } else {
-            setResellers(initialResellers);
-            localStorage.setItem(RESELLERS_STORAGE_KEY, JSON.stringify(initialResellers));
-        }
-    } catch (error) {
-        console.error("Could not access localStorage. Using initial data.");
-        setResellers(initialResellers);
-    }
-  }, []);
-
-  const handleApprove = (id: string) => {
-    const updatedResellers = resellers.map(r => r.id === id ? { ...r, status: 'approved' } : r);
-    setResellers(updatedResellers);
-    try {
-        localStorage.setItem(RESELLERS_STORAGE_KEY, JSON.stringify(updatedResellers));
-    } catch (error) {
-        console.error("Could not save to localStorage.");
+      const resellerList = await getResellers();
+      setResellers(resellerList);
+    } catch (e) {
+      console.error("Failed to fetch resellers: ", e);
+      toast({
+        title: 'Error',
+        description: 'Failed to load resellers.',
+        variant: 'destructive'
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
-  if (!isClient) {
-    return null; // Or a loading spinner
+  useEffect(() => {
+    fetchResellers();
+  }, []);
+
+  const handleAction = async (action: (id: string) => Promise<{ success: boolean, message: string }>, id: string, successMessage: string) => {
+    const result = await action(id);
+    toast({
+      title: result.success ? 'Success' : 'Error',
+      description: result.message,
+      variant: result.success ? 'default' : 'destructive'
+    });
+    if (result.success) {
+      fetchResellers();
+    }
+  };
+
+  if (loading) {
+    return <div className="p-8">Loading resellers...</div>
   }
 
   return (
@@ -80,7 +97,7 @@ export default function AdminResellersPage() {
                   <TableCell className="font-medium">{reseller.name}</TableCell>
                   <TableCell>{reseller.email}</TableCell>
                   <TableCell>{reseller.phoneNumber}</TableCell>
-                  <TableCell>{reseller.memberSince}</TableCell>
+                  <TableCell>{new Date(reseller.memberSince).toLocaleDateString()}</TableCell>
                   <TableCell>
                     <Badge
                       variant={
@@ -104,11 +121,21 @@ export default function AdminResellersPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
                         {reseller.status === 'pending' && (
-                          <DropdownMenuItem onClick={() => handleApprove(reseller.id)}>Approve</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleAction(approveReseller, reseller.id, 'Reseller approved.')}>Approve</DropdownMenuItem>
                         )}
-                        <DropdownMenuItem>View Profile</DropdownMenuItem>
-                        <DropdownMenuItem>Suspend Account</DropdownMenuItem>
-                        <DropdownMenuItem className="text-red-600">Delete</DropdownMenuItem>
+                        {reseller.status === 'approved' && (
+                          <DropdownMenuItem onClick={() => handleAction(suspendReseller, reseller.id, 'Reseller suspended.')}>Suspend</DropdownMenuItem>
+                        )}
+                         {reseller.status === 'suspended' && (
+                          <DropdownMenuItem onClick={() => handleAction(approveReseller, reseller.id, 'Reseller re-approved.')}>Re-approve</DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem 
+                          className="text-red-600 focus:text-red-600"
+                          onClick={() => handleAction(deleteReseller, reseller.id, 'Reseller deleted.')}
+                        >
+                          Delete
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

@@ -6,18 +6,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Logo from '@/components/shared/Logo';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import type { Reseller } from '@/lib/types';
-import { resellers as initialResellers } from '@/lib/placeholder-data';
+import { addDoc, collection } from 'firebase/firestore';
+import { db, auth } from '@/lib/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 
-const RESELLERS_STORAGE_KEY = 'resellers';
 
 export default function SignupPage() {
   const { toast } = useToast();
   const router = useRouter();
-  const [resellers, setResellers] = useState<Reseller[]>([]);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -25,24 +24,11 @@ export default function SignupPage() {
     password: '',
     confirmPassword: ''
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    try {
-      const storedResellers = localStorage.getItem(RESELLERS_STORAGE_KEY);
-      if (storedResellers) {
-        setResellers(JSON.parse(storedResellers));
-      } else {
-        setResellers(initialResellers);
-        localStorage.setItem(RESELLERS_STORAGE_KEY, JSON.stringify(initialResellers));
-      }
-    } catch (error) {
-        console.error("Could not access localStorage. Using initial data.");
-        setResellers(initialResellers);
-    }
-  }, []);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSubmitting(true);
 
     if (formData.password !== formData.confirmPassword) {
         toast({
@@ -50,36 +36,52 @@ export default function SignupPage() {
             description: 'Passwords do not match.',
             variant: 'destructive'
         });
+        setIsSubmitting(false);
         return;
     }
 
-    const newReseller: Reseller = {
-      id: `res_${Date.now()}`,
-      name: formData.name,
-      email: formData.email,
-      phoneNumber: formData.phoneNumber,
-      password: formData.password,
-      memberSince: new Date().toISOString().split('T')[0],
-      status: 'pending',
-    };
-
-    const updatedResellers = [...resellers, newReseller];
     try {
-        localStorage.setItem(RESELLERS_STORAGE_KEY, JSON.stringify(updatedResellers));
-    } catch (error) {
-        console.error("Could not save to localStorage.");
-    }
-    
-    console.log('New reseller signup:', formData);
+        const userCredential = await createUserWithEmailAndPassword(auth, formData.email, formData.password);
+        const user = userCredential.user;
 
-    toast({
-      title: 'Signup Successful!',
-      description: 'Your account has been created and is pending admin approval.',
-    });
-    
-    setTimeout(() => {
-        router.push('/login');
-    }, 2000)
+        const resellerData = {
+            name: formData.name,
+            email: formData.email,
+            phoneNumber: formData.phoneNumber,
+            memberSince: new Date().toISOString(),
+            status: 'pending' as const,
+            uid: user.uid,
+        };
+
+        await addDoc(collection(db, 'resellers'), resellerData);
+        
+        toast({
+            title: 'Signup Successful!',
+            description: 'Your account has been created and is pending admin approval.',
+        });
+        
+        setTimeout(() => {
+            router.push('/login');
+        }, 2000);
+
+    } catch (error: any) {
+        let errorMessage = 'An unknown error occurred.';
+        if (error.code === 'auth/email-already-in-use') {
+            errorMessage = 'This email is already in use by another account.';
+        } else if (error.code === 'auth/weak-password') {
+            errorMessage = 'The password is too weak. Please choose a stronger password.';
+        } else {
+            console.error('Signup error:', error);
+        }
+
+        toast({
+            title: 'Signup Failed',
+            description: errorMessage,
+            variant: 'destructive'
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -120,8 +122,8 @@ export default function SignupPage() {
                 <Label htmlFor="confirmPassword">Confirm Password</Label>
                 <Input id="confirmPassword" type="password" required onChange={handleChange} value={formData.confirmPassword} />
               </div>
-              <Button type="submit" className="w-full">
-                Create Account
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                {isSubmitting ? 'Creating Account...' : 'Create Account'}
               </Button>
             </form>
             <div className="mt-4 text-center text-sm">
