@@ -20,9 +20,10 @@ export default function SignupPage() {
   const [resellers, setResellers] = useState<Reseller[]>([]);
   const [formData, setFormData] = useState({
     name: '',
-    storeName: '',
     email: '',
+    phoneNumber: '',
     password: '',
+    confirmPassword: ''
   });
 
   useEffect(() => {
@@ -43,11 +44,20 @@ export default function SignupPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (formData.password !== formData.confirmPassword) {
+        toast({
+            title: 'Error',
+            description: 'Passwords do not match.',
+            variant: 'destructive'
+        });
+        return;
+    }
+
     const newReseller: Reseller = {
       id: `res_${Date.now()}`,
       name: formData.name,
-      storeName: formData.storeName,
       email: formData.email,
+      phoneNumber: formData.phoneNumber,
       password: formData.password,
       memberSince: new Date().toISOString().split('T')[0],
       status: 'pending',
@@ -94,17 +104,21 @@ export default function SignupPage() {
                 <Label htmlFor="name">Full Name</Label>
                 <Input id="name" placeholder="John Doe" required onChange={handleChange} value={formData.name} />
               </div>
-               <div className="space-y-2">
-                <Label htmlFor="storeName">Store Name</Label>
-                <Input id="storeName" placeholder="John's Deals" required onChange={handleChange} value={formData.storeName} />
-              </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input id="email" type="email" placeholder="m@example.com" required onChange={handleChange} value={formData.email} />
               </div>
               <div className="space-y-2">
+                <Label htmlFor="phoneNumber">Phone Number</Label>
+                <Input id="phoneNumber" type="tel" placeholder="+8801XXXXXXXXX" required onChange={handleChange} value={formData.phoneNumber} />
+              </div>
+              <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
                 <Input id="password" type="password" required onChange={handleChange} value={formData.password} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <Input id="confirmPassword" type="password" required onChange={handleChange} value={formData.confirmPassword} />
               </div>
               <Button type="submit" className="w-full">
                 Create Account

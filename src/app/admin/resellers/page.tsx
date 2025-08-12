@@ -61,8 +61,8 @@ export default function AdminResellersPage() {
               <TableRow>
                 <TableHead className="w-[80px]">Avatar</TableHead>
                 <TableHead>Name</TableHead>
-                <TableHead>Store Name</TableHead>
                 <TableHead>Email</TableHead>
+                <TableHead>Phone Number</TableHead>
                 <TableHead>Member Since</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="w-[50px]">Actions</TableHead>
@@ -78,8 +78,8 @@ export default function AdminResellersPage() {
                     </Avatar>
                   </TableCell>
                   <TableCell className="font-medium">{reseller.name}</TableCell>
-                  <TableCell>{reseller.storeName}</TableCell>
                   <TableCell>{reseller.email}</TableCell>
+                  <TableCell>{reseller.phoneNumber}</TableCell>
                   <TableCell>{reseller.memberSince}</TableCell>
                   <TableCell>
                     <Badge
