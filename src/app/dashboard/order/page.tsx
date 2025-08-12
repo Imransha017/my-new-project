@@ -27,9 +27,16 @@ export default function OrderPage() {
     const [selectedDistrict, setSelectedDistrict] = useState<string>('');
     const [upazilas, setUpazilas] = useState<string[]>([]);
 
+    const [customerPhone, setCustomerPhone] = useState('');
+    const [customerName, setCustomerName] = useState('');
+    const [selectedUpazila, setSelectedUpazila] = useState<string>('');
+    const [customerAddress, setCustomerAddress] = useState('');
+    const [advanceCharge, setAdvanceCharge] = useState('no');
+
 
     const handleDistrictChange = (district: string) => {
         setSelectedDistrict(district);
+        setSelectedUpazila('');
         setUpazilas(districtUpazilas[district as keyof typeof districtUpazilas] || []);
         if (district === 'ঢাকা') {
             setCourierCharge(70);
@@ -45,8 +52,14 @@ export default function OrderPage() {
     const finalTotal = total + courierCharge;
 
     const handleConfirmOrder = () => {
-        // Handle form validation here
-        // ...
+        if (!customerPhone || !customerName || !selectedDistrict || !selectedUpazila || !customerAddress || !advanceCharge) {
+            toast({
+                title: 'ত্রুটি',
+                description: 'অনুগ্রহ করে সকল প্রয়োজনীয় তথ্য পূরণ করুন।',
+                variant: 'destructive',
+            });
+            return;
+        }
 
         toast({
             title: 'অর্ডার কনফার্ম হয়েছে!',
@@ -119,17 +132,17 @@ export default function OrderPage() {
                         <CardContent className="space-y-6">
                             <div className="space-y-2">
                                 <Label htmlFor="phone" className="font-semibold">কাস্টমারের মোবাইল নং (১১ সংখ্যা) <span className="text-red-500">*</span></Label>
-                                <Input id="phone" placeholder="01XXXXXXXXX" required />
+                                <Input id="phone" placeholder="01XXXXXXXXX" required value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} />
                                 <p className="text-xs text-red-500">কাস্টমারের বিকল্প ফোন নম্বর থাকলে ডেলিভারি এড্রেস বক্সে নিচে লিখে দিবেন।</p>
                             </div>
                              <div className="space-y-2">
                                 <Label htmlFor="name" className="font-semibold">কাস্টমারের নাম <span className="text-red-500">*</span></Label>
-                                <Input id="name" placeholder="আপনার কাস্টমারের নাম লিখুন" required />
+                                <Input id="name" placeholder="আপনার কাস্টমারের নাম লিখুন" required value={customerName} onChange={e => setCustomerName(e.target.value)}/>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="district" className="font-semibold">কাস্টমারের জেলা <span className="text-red-500">*</span></Label>
-                                    <Select onValueChange={handleDistrictChange}>
+                                    <Select onValueChange={handleDistrictChange} value={selectedDistrict}>
                                         <SelectTrigger id="district">
                                             <SelectValue placeholder="একটি জেলা নির্বাচন করুন" />
                                         </SelectTrigger>
@@ -142,7 +155,7 @@ export default function OrderPage() {
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="area" className="font-semibold">কাস্টমারের থানা/এরিয়া <span className="text-red-500">*</span></Label>
-                                    <Select disabled={!selectedDistrict}>
+                                    <Select disabled={!selectedDistrict} onValueChange={setSelectedUpazila} value={selectedUpazila}>
                                         <SelectTrigger id="area">
                                             <SelectValue placeholder={selectedDistrict ? "একটি থানা নির্বাচন করুন" : "প্রথমে জেলা নির্বাচন করুন"} />
                                         </SelectTrigger>
@@ -156,7 +169,7 @@ export default function OrderPage() {
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="address" className="font-semibold">ডেলিভারির ঠিকানা <span className="text-red-500">*</span></Label>
-                                <Textarea id="address" placeholder="কাস্টমারের সম্পূর্ণ ঠিকানা লিখুন..." required />
+                                <Textarea id="address" placeholder="কাস্টমারের সম্পূর্ণ ঠিকানা লিখুন..." required value={customerAddress} onChange={e => setCustomerAddress(e.target.value)} />
                                 <p className="text-xs text-red-500">কাস্টমার ঠিকানা স্পষ্ট এবং সঠিক করে লিখুন, অস্পষ্ট ঠিকানা দিলে ডেলিভারি লেট হয়।</p>
                             </div>
                              <div className="space-y-2">
@@ -166,7 +179,7 @@ export default function OrderPage() {
                             </div>
                             <div className="space-y-2">
                                 <Label className="font-semibold">চার্জ অগ্রিম নিয়েছেন? <span className="text-red-500">*</span></Label>
-                                <RadioGroup defaultValue="no" className="flex items-center gap-4">
+                                <RadioGroup value={advanceCharge} onValueChange={setAdvanceCharge} className="flex items-center gap-4">
                                     <div className="flex items-center space-x-2">
                                         <RadioGroupItem value="yes" id="yes" />
                                         <Label htmlFor="yes">হ্যাঁ</Label>
@@ -191,4 +204,5 @@ export default function OrderPage() {
             </div>
         </div>
     );
-}
+
+    
