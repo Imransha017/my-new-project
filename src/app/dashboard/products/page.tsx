@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, ChevronDown } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Separator } from '@/components/ui/separator';
 
 async function getProducts(): Promise<Product[]> {
   const productsCol = collection(db, 'products');
@@ -181,7 +180,7 @@ export default function DashboardProductsPage() {
                                 <div className="p-2">
                                      <Button
                                         variant="ghost"
-                                        className="w-full justify-start"
+                                        className="w-full justify-start text-lg text-green-600"
                                         onClick={() => handleSelectCategory('সকল বিভাগ')}
                                     >
                                         সকল বিভাগ
@@ -189,7 +188,7 @@ export default function DashboardProductsPage() {
                                     {categories.map((cat) => (
                                         <Collapsible key={cat.value} className="w-full">
                                             <CollapsibleTrigger asChild>
-                                                <Button variant="ghost" className="w-full justify-between">
+                                                <Button variant="ghost" className="w-full justify-between text-lg text-green-600">
                                                     {cat.name}
                                                     <ChevronDown className="h-4 w-4" />
                                                 </Button>
@@ -225,5 +224,3 @@ export default function DashboardProductsPage() {
         </div>
     );
 }
-
-    
