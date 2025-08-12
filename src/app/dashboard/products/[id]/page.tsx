@@ -10,8 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Download, Heart, Info, ShoppingCart, Star } from 'lucide-react';
+import { Download, Heart, Info, ShoppingCart, Star, Copy } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 async function getProduct(id: string): Promise<Product | null> {
     const productRef = doc(db, 'products', id);
@@ -26,6 +27,7 @@ async function getProduct(id: string): Promise<Product | null> {
 export default function ResellerProductDetailsPage({ params }: { params: { id: string } }) {
     const [product, setProduct] = useState<Product | null>(null);
     const [loading, setLoading] = useState(true);
+    const [isCopied, setIsCopied] = useState(false);
 
     useEffect(() => {
         const fetchProduct = async () => {
@@ -57,6 +59,14 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
         } catch (error) {
           console.error('Error downloading image:', error);
         }
+    };
+    
+    const handleCopy = () => {
+        if (!product) return;
+        const textToCopy = `Product: ${product.name}\nDescription: ${product.description}`;
+        navigator.clipboard.writeText(textToCopy);
+        setIsCopied(true);
+        setTimeout(() => setIsCopied(false), 2000);
     };
 
     if (loading || !product) {
@@ -165,7 +175,22 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
                     </Button>
                 </div>
             </div>
+
+             <div className="mt-8">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>পণ্যের বিবরণ</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <p className="font-semibold text-lg">{product.name}</p>
+                        <p className="text-muted-foreground">{product.description}</p>
+                        <Button variant="outline" onClick={handleCopy}>
+                            <Copy className="mr-2 h-4 w-4" />
+                            {isCopied ? 'কপি হয়েছে!' : 'কপি করুন'}
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
         </div>
     );
 }
-
