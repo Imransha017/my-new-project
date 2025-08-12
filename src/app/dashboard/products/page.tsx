@@ -45,10 +45,13 @@ export default async function DashboardProductsPage() {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">সকল বিভাগ</SelectItem>
-                                <SelectItem value="electronics">Electronics</SelectItem>
-                                <SelectItem value="fashion">Fashion</SelectItem>
-                                <SelectItem value="groceries">Groceries</SelectItem>
-                                <SelectItem value="home-kitchen">Home & Kitchen</SelectItem>
+                                <SelectItem value="mens-clothing">পুরুষদের পোশাক</SelectItem>
+                                <SelectItem value="womens-clothing">নারীদের পোশাক</SelectItem>
+                                <SelectItem value="kids-clothing">শিশুদের পোশাক</SelectItem>
+                                <SelectItem value="couple-collection">কাপল কালেকশন</SelectItem>
+                                <SelectItem value="accessories-gadgets">এক্সেসরিজ ও গ্যাজেটস</SelectItem>
+                                <SelectItem value="home-decor">হোম ডেকর</SelectItem>
+                                <SelectItem value="winter-collection">শীতকালীন পোশাক</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
