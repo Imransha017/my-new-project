@@ -14,6 +14,7 @@ import { Download, Heart, Info, ShoppingCart, Star, Copy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCart } from '@/hooks/use-cart';
+import { useToast } from '@/hooks/use-toast';
 
 async function getProduct(id: string): Promise<Product | null> {
     const productRef = doc(db, 'products', id);
@@ -28,6 +29,7 @@ async function getProduct(id: string): Promise<Product | null> {
 export default function ResellerProductDetailsPage({ params }: { params: { id: string } }) {
     const router = useRouter();
     const { addItem } = useCart();
+    const { toast } = useToast();
     const [product, setProduct] = useState<Product | null>(null);
     const [loading, setLoading] = useState(true);
     const [isCopied, setIsCopied] = useState(false);
@@ -78,6 +80,16 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
 
     const handleAddToCart = () => {
         if (!product) return;
+
+        if (sellPrice < product.resellerPrice) {
+            toast({
+                title: 'ত্রুটি',
+                description: 'বিক্রয় মূল্য অবশ্যই রিসেলার মূল্যের সমান বা তার বেশি হতে হবে।',
+                variant: 'destructive',
+            });
+            return;
+        }
+
         addItem({
             id: product.id,
             name: product.name,
