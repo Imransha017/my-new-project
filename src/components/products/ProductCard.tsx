@@ -1,10 +1,7 @@
 import Image from 'next/image';
-import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import type { Product } from '@/lib/types';
-import { ArrowRight } from 'lucide-react';
+import { Download } from 'lucide-react';
 
 type ProductCardProps = {
   product: Product;
@@ -12,39 +9,33 @@ type ProductCardProps = {
 
 export default function ProductCard({ product }: ProductCardProps) {
   return (
-    <Card className="flex flex-col h-full overflow-hidden transition-shadow duration-300 hover:shadow-xl">
-      <CardHeader className="p-0">
-        <div className="relative aspect-square w-full">
-          <Image
-            src={product.image}
-            alt={product.name}
-            fill
-            className="object-cover"
-            data-ai-hint="product photo"
-          />
-          <Badge variant="secondary" className="absolute top-3 right-3">{product.category}</Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="p-4 flex-grow">
-        <CardTitle className="text-lg font-semibold mb-2 leading-tight h-14">
-          <Link href={`/products/${product.id}`} className="hover:text-primary transition-colors">
-            {product.name}
-          </Link>
-        </CardTitle>
-        <p className="text-sm text-muted-foreground h-16 overflow-hidden">
-          {product.description.substring(0, 80)}...
+    <div className="bg-white rounded-lg shadow-sm overflow-hidden transition-shadow duration-300 hover:shadow-xl flex flex-col">
+      <div className="relative aspect-[4/3] w-full">
+        <Image
+          src={product.image}
+          alt={product.name}
+          fill
+          className="object-cover"
+          data-ai-hint="product photo"
+        />
+      </div>
+      <div className="p-4 flex-grow flex flex-col">
+        <h3 className="text-base font-semibold mb-1 leading-tight flex-grow">
+          {product.name}
+        </h3>
+        <p className="text-sm text-muted-foreground mb-2">SKU: {product.id.substring(0, 8)}</p>
+        <p className="text-xl font-bold text-primary mb-4">
+          ৳{product.price.toFixed(0)}
         </p>
-      </CardContent>
-      <CardFooter className="p-4 pt-0 flex justify-between items-center">
-        <div className="text-xl font-bold text-primary">
-          ${product.price.toFixed(2)}
+        <div className="flex items-center gap-2 mt-auto">
+          <Button className="w-full">
+            অর্ডার করুন
+          </Button>
+          <Button variant="outline" size="icon">
+            <Download className="h-5 w-5" />
+          </Button>
         </div>
-        <Button asChild size="sm" variant="outline">
-          <Link href={`/products/${product.id}`}>
-            View Details <ArrowRight className="ml-1 h-4 w-4" />
-          </Link>
-        </Button>
-      </CardFooter>
-    </Card>
+      </div>
+    </div>
   );
 }
