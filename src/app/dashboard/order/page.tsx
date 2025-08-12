@@ -15,6 +15,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { districtUpazilas } from '@/lib/location-data';
+import { db } from '@/lib/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 
 const districts = Object.keys(districtUpazilas);
@@ -26,6 +28,7 @@ export default function OrderPage() {
     const [courierCharge, setCourierCharge] = useState(120);
     const [selectedDistrict, setSelectedDistrict] = useState<string>('');
     const [upazilas, setUpazilas] = useState<string[]>([]);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const [customerPhone, setCustomerPhone] = useState('');
     const [customerName, setCustomerName] = useState('');
@@ -52,7 +55,7 @@ export default function OrderPage() {
     
     const finalTotal = total + courierCharge;
 
-    const handleConfirmOrder = () => {
+    const handleConfirmOrder = async () => {
         if (!customerPhone || !customerName || !selectedDistrict || !selectedUpazila || !customerAddress || !advanceCharge) {
             toast({
                 title: 'ত্রুটি',
@@ -62,15 +65,55 @@ export default function OrderPage() {
             return;
         }
 
-        toast({
-            title: 'অর্ডার কনফার্ম হয়েছে!',
-            description: 'আপনার অর্ডারটি সফলভাবে জমা দেওয়া হয়েছে।',
-        });
-        clearCart();
-        router.push('/dashboard');
+        if (advanceCharge === 'no') {
+            toast({
+                title: 'ত্রুটি',
+                description: 'অর্ডার কনফার্ম করতে ডেলিভারি চার্জ অগ্রিম নিতে হবে।',
+                variant: 'destructive',
+            });
+            return;
+        }
+        
+        setIsSubmitting(true);
+
+        try {
+            const orderData = {
+                resellerId: 'current_reseller_id', // This should be dynamically set based on logged in user
+                customerName,
+                customerPhone,
+                customerAddress,
+                district: selectedDistrict,
+                upazila: selectedUpazila,
+                otherInfo,
+                items,
+                totalAmount: finalTotal,
+                profit,
+                courierCharge,
+                status: 'Pending',
+                orderDate: serverTimestamp()
+            };
+
+            await addDoc(collection(db, 'orders'), orderData);
+            
+            toast({
+                title: 'অর্ডার কনফার্ম হয়েছে!',
+                description: 'আপনার অর্ডারটি সফলভাবে জমা দেওয়া হয়েছে।',
+            });
+            clearCart();
+            router.push('/dashboard');
+        } catch (error) {
+            console.error("Error adding document: ", error);
+            toast({
+                title: 'ত্রুটি',
+                description: 'অর্ডার জমা দেওয়ার সময় একটি সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+                variant: 'destructive',
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
-    if (items.length === 0) {
+    if (items.length === 0 && !isSubmitting) {
         return (
             <div className="p-8 text-center">
                 <p>আপনার কার্ট খালি। অর্ডার করার জন্য কিছু পণ্য যোগ করুন।</p>
@@ -199,8 +242,8 @@ export default function OrderPage() {
 
                             <div className="pt-6 border-t text-right space-y-2">
                                 <p className="text-lg font-bold">পণ্য ও ডেলিভারি সহ মোট খরচ: <span className="text-primary">৳{finalTotal.toFixed(0)}</span></p>
-                                <Button size="lg" className="bg-green-600 hover:bg-green-700" onClick={handleConfirmOrder}>
-                                    অর্ডার কনফার্ম করুন
+                                <Button size="lg" className="bg-green-600 hover:bg-green-700" onClick={handleConfirmOrder} disabled={isSubmitting}>
+                                    {isSubmitting ? 'অর্ডার জমা হচ্ছে...' : 'অর্ডার কনফার্ম করুন'}
                                 </Button>
                             </div>
                         </CardContent>
@@ -209,6 +252,4 @@ export default function OrderPage() {
             </div>
         </div>
     );
-
-    
-
+}

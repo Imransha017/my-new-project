@@ -30,3 +30,32 @@ export type Sale = {
   profit: number;
   status: 'Completed' | 'Pending' | 'Cancelled';
 };
+
+export interface CartItem {
+  id: string;
+  name: string;
+  image: string;
+  price: number;
+  resellerPrice: number;
+  quantity: number;
+  size: string;
+  sku: string;
+}
+
+export type Order = {
+    id: string;
+    resellerId: string; // Assuming we'll know the reseller
+    customerName: string;
+    customerPhone: string;
+    customerAddress: string;
+    district: string;
+    upazila: string;
+    otherInfo?: string;
+    items: CartItem[];
+    totalAmount: number;
+    profit: number;
+    courierCharge: number;
+    status: 'Pending' | 'Processing' | 'Delivered' | 'Cancelled' | 'Returned';
+    orderDate: any; // Using 'any' for Firestore ServerTimestamp
+    review?: string;
+};
