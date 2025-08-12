@@ -15,9 +15,11 @@ import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Eye, MoreHorizontal } from 'lucide-react';
+import { Eye, MoreHorizontal, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import OrderDetailsModal from '@/components/admin/OrderDetailsModal';
+import { updateCustomerId } from './actions';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription } from '@/components/ui/alert-dialog';
 
 
 async function getOrders(): Promise<Order[]> {
@@ -41,6 +43,9 @@ export default function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [showCustomerIdDialog, setShowCustomerIdDialog] = useState(false);
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [newCustomerId, setNewCustomerId] = useState('');
   const { toast } = useToast();
 
   const fetchOrders = async () => {
@@ -70,11 +75,7 @@ export default function AdminOrdersPage() {
     try {
         const orderRef = doc(db, 'orders', orderId);
         await updateDoc(orderRef, { status: newStatus });
-        setOrders(prevOrders => 
-            prevOrders.map(order => 
-                order.id === orderId ? { ...order, status: newStatus } : order
-            )
-        );
+        fetchOrders();
         toast({
             title: 'Success',
             description: `Order status updated to ${newStatus}.`,
@@ -88,6 +89,34 @@ export default function AdminOrdersPage() {
         });
     }
   };
+
+  const handleOpenCustomerIdDialog = (order: Order) => {
+    setEditingOrder(order);
+    setNewCustomerId(order.customerId || '');
+    setShowCustomerIdDialog(true);
+  }
+
+  const handleCustomerIdSubmit = async () => {
+    if (!editingOrder || !newCustomerId) return;
+    const result = await updateCustomerId(editingOrder.id, newCustomerId);
+    if (result.success) {
+        fetchOrders();
+        toast({
+            title: 'Success',
+            description: 'Customer ID updated successfully.'
+        });
+    } else {
+        toast({
+            title: 'Error',
+            description: result.message,
+            variant: 'destructive'
+        });
+    }
+    setShowCustomerIdDialog(false);
+    setEditingOrder(null);
+    setNewCustomerId('');
+  }
+
 
   if (loading) {
     return <div className="p-8">Loading orders...</div>
@@ -145,6 +174,7 @@ export default function AdminOrdersPage() {
               <TableRow>
                 <TableHead>অর্ডার আইডি</TableHead>
                 <TableHead>রিসেলার</TableHead>
+                <TableHead>কাস্টমার আইডি</TableHead>
                 <TableHead>তারিখ</TableHead>
                 <TableHead>কাস্টমারের নাম</TableHead>
                 <TableHead>মোট টাকা</TableHead>
@@ -161,6 +191,16 @@ export default function AdminOrdersPage() {
                      <div className="font-medium">{order.resellerName}</div>
                      <div className="text-sm text-muted-foreground">{order.resellerEmail}</div>
                      <div className="text-sm text-muted-foreground">{order.resellerPhone}</div>
+                  </TableCell>
+                   <TableCell>
+                    {order.customerId ? (
+                      <span className="font-mono text-xs">{order.customerId}</span>
+                    ) : (
+                      <Button variant="outline" size="sm" onClick={() => handleOpenCustomerIdDialog(order)}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        ID যোগ করুন
+                      </Button>
+                    )}
                   </TableCell>
                   <TableCell>{format(new Date(order.orderDate), 'PP')}</TableCell>
                   <TableCell>
@@ -190,6 +230,8 @@ export default function AdminOrdersPage() {
                           <DropdownMenuItem onSelect={() => handleStatusChange(order.id, 'Delivered')}>Delivered</DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => handleStatusChange(order.id, 'Cancelled')}>Cancelled</DropdownMenuItem>
                            <DropdownMenuItem onSelect={() => handleStatusChange(order.id, 'Returned')}>Returned</DropdownMenuItem>
+                           <DropdownMenuSeparator />
+                           <DropdownMenuItem onSelect={() => handleOpenCustomerIdDialog(order)}>Edit Customer ID</DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <OrderActions orderId={order.id} onOrderDeleted={fetchOrders} />
                       </DropdownMenuContent>
@@ -209,8 +251,25 @@ export default function AdminOrdersPage() {
             onClose={() => setSelectedOrder(null)} 
         />
     )}
+     <AlertDialog open={showCustomerIdDialog} onOpenChange={setShowCustomerIdDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Add/Edit Customer ID</AlertDialogTitle>
+            <AlertDialogDescription>
+              Enter the customer ID for order #{editingOrder?.id.slice(0, 8)}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <Input 
+            value={newCustomerId}
+            onChange={(e) => setNewCustomerId(e.target.value)}
+            placeholder="Enter Customer ID"
+          />
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleCustomerIdSubmit}>Save</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
-
-    

@@ -63,6 +63,7 @@ export type Order = {
     status: 'Pending' | 'Processing' | 'Delivered' | 'Cancelled' | 'Returned';
     orderDate: Timestamp | Date;
     review?: string;
+    customerId?: string;
 };
 
     

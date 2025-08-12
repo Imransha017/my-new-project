@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, query, where, Timestamp, orderBy } from 'firebase/firestore';
 import { useAuth } from '@/hooks/use-auth';
 import type { Order } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -18,7 +18,6 @@ import OrderDetailsModal from '@/components/reseller/OrderDetailsModal';
 async function getResellerOrders(resellerId: string): Promise<Order[]> {
     if (!resellerId) return [];
     
-    // Query for orders belonging to the reseller
     const ordersCol = collection(db, 'orders');
     const q = query(ordersCol, where('resellerId', '==', resellerId));
     
@@ -27,13 +26,12 @@ async function getResellerOrders(resellerId: string): Promise<Order[]> {
     let orderList = orderSnapshot.docs.map(doc => {
         const data = doc.data();
         return { 
-            ...data,
             id: doc.id, 
+            ...data,
             orderDate: data.orderDate instanceof Timestamp ? data.orderDate.toDate() : new Date(),
         } as Order;
     });
 
-    // Sort by date client-side
     orderList.sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime());
 
     return orderList;
@@ -61,7 +59,6 @@ export default function MyOrdersPage() {
                 setOrders(userOrders);
             } catch (error) {
                 console.error("Failed to fetch orders:", error);
-                // Optionally show a toast message here
             } finally {
                 setLoading(false);
             }
@@ -140,7 +137,7 @@ export default function MyOrdersPage() {
                                     orders.map((order) => (
                                         <TableRow key={order.id}>
                                             <TableCell className="font-mono text-xs">{order.id.slice(0,8)}</TableCell>
-                                            <TableCell>N/A</TableCell>
+                                            <TableCell className="font-mono text-xs">{order.customerId || 'N/A'}</TableCell>
                                             <TableCell>{format(new Date(order.orderDate), 'PP')}</TableCell>
                                             <TableCell>{order.customerName}</TableCell>
                                             <TableCell>৳{order.totalAmount.toFixed(0)}</TableCell>

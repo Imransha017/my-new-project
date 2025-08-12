@@ -56,7 +56,7 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
                 <div>
                     <h3 className="font-semibold text-lg mb-2">অর্ডারের সারসংক্ষেপ</h3>
                     <div className="text-sm space-y-1">
-                        <p><span className="font-medium">কাস্টমার আইডি:</span> N/A</p>
+                        <p><span className="font-medium">কাস্টমার আইডি:</span> {order.customerId || 'N/A'}</p>
                         <p><span className="font-medium">অর্ডারের তারিখ:</span> {format(new Date(order.orderDate), 'PPP')}</p>
                         <p><span className="font-medium">স্ট্যাটাস:</span> <span className="text-yellow-600 font-semibold">{order.status === 'Pending' ? 'বিচারাধীন' : order.status}</span></p>
                         <p><span className="font-medium">কুরিয়ার চার্জ:</span> ৳{order.courierCharge.toFixed(0)}</p>
