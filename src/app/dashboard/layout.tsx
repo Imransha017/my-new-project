@@ -16,7 +16,7 @@ import {
 import Logo from '@/components/shared/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { LayoutDashboard, ShoppingBag, Settings, LogOut, Package } from 'lucide-react';
+import { LayoutDashboard, Settings, LogOut, Package } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CartProvider } from '@/hooks/use-cart';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
@@ -24,7 +24,6 @@ import { AuthProvider, useAuth } from '@/hooks/use-auth';
 const menuItems = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/dashboard/products', label: 'Products', icon: Package },
-  { href: '/dashboard/my-orders', label: 'My Orders', icon: ShoppingBag },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
