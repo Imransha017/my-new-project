@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { districtUpazilas } from '@/lib/location-data';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp, doc, setDoc } from 'firebase/firestore';
+import { useAuth } from '@/hooks/use-auth';
 
 
 const districts = Object.keys(districtUpazilas);
@@ -25,6 +26,7 @@ export default function OrderPage() {
     const { items, removeItem, total, clearCart } = useCart();
     const { toast } = useToast();
     const router = useRouter();
+    const { user } = useAuth();
     const [courierCharge, setCourierCharge] = useState(120);
     const [selectedDistrict, setSelectedDistrict] = useState<string>('');
     const [upazilas, setUpazilas] = useState<string[]>([]);
@@ -56,6 +58,15 @@ export default function OrderPage() {
     const finalTotal = total + courierCharge;
 
     const handleConfirmOrder = async () => {
+        if (!user) {
+             toast({
+                title: 'ত্রুটি',
+                description: 'অনুগ্রহ করে আবার লগইন করুন।',
+                variant: 'destructive',
+            });
+            return;
+        }
+
         if (!customerPhone || !customerName || !selectedDistrict || !selectedUpazila || !customerAddress || items.length === 0) {
             toast({
                 title: 'ত্রুটি',
@@ -81,10 +92,10 @@ export default function OrderPage() {
 
             const orderData = {
                 id: orderId,
-                resellerId: 'current_reseller_id', // This should be dynamically set based on logged in user
-                resellerName: 'John Doe', // This should also be dynamic
-                resellerEmail: 'john.doe@example.com', // This should be dynamic
-                resellerPhone: '+1234567890', // This should be dynamic
+                resellerId: user.id,
+                resellerName: user.name,
+                resellerEmail: user.email,
+                resellerPhone: user.phoneNumber,
                 customerName,
                 customerPhone,
                 customerAddress,

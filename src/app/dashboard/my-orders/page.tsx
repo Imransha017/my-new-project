@@ -9,9 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
-
-// In a real app, this would come from an auth context
-const currentResellerId = 'current_reseller_id';
+import { useAuth } from '@/hooks/use-auth';
 
 async function getResellerOrders(resellerId: string): Promise<Order[]> {
   const ordersCol = collection(db, 'orders');
@@ -26,7 +24,6 @@ async function getResellerOrders(resellerId: string): Promise<Order[]> {
     return { 
       id: doc.id, 
       ...data,
-      // Convert Firestore Timestamp to JS Date
       orderDate: data.orderDate instanceof Timestamp ? data.orderDate.toDate() : new Date(),
     } as Order;
   });
@@ -36,18 +33,25 @@ async function getResellerOrders(resellerId: string): Promise<Order[]> {
 export default function ResellerOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
 
   useEffect(() => {
     const fetchOrders = async () => {
+      if (!user) return;
       setLoading(true);
-      const orderList = await getResellerOrders(currentResellerId);
-      setOrders(orderList);
-      setLoading(false);
+      try {
+        const orderList = await getResellerOrders(user.id);
+        setOrders(orderList);
+      } catch (error) {
+        console.error("Error fetching orders:", error);
+      } finally {
+        setLoading(false);
+      }
     };
     fetchOrders();
-  }, []);
+  }, [user]);
 
-  if (loading) {
+  if (loading || !user) {
     return <div className="p-8">Loading your orders...</div>
   }
 

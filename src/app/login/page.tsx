@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { Reseller } from '@/lib/types';
 import { resellers as initialResellers } from '@/lib/placeholder-data';
+import { useAuth } from '@/hooks/use-auth';
 
 const RESELLERS_STORAGE_KEY = 'resellers';
 
@@ -20,6 +21,7 @@ export default function LoginPage() {
     const [error, setError] = useState('');
     const [resellers, setResellers] = useState<Reseller[]>([]);
     const router = useRouter();
+    const auth = useAuth();
 
     useEffect(() => {
         try {
@@ -55,7 +57,7 @@ export default function LoginPage() {
         if (reseller) {
             if (reseller.password === password) {
                 if (reseller.status === 'approved') {
-                    // In a real app, you would set a reseller session
+                    auth.login(reseller);
                     router.push('/dashboard');
                 } else if (reseller.status === 'pending') {
                     setError('Your account is pending approval from the admin.');
