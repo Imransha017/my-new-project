@@ -81,7 +81,14 @@ export default async function DashboardProductsPage() {
                                     <SelectItem value="kids-baby-bag">বেবি ব্যাগ</SelectItem>
                                     <SelectItem value="kids-toys-cradle">খেলনা & দোলনা</SelectItem>
                                 </SelectGroup>
-                                <SelectItem value="couple-collection">কাপল কালেকশন</SelectItem>
+                                <SelectGroup>
+                                    <SelectLabel>কাপল কালেকশন</SelectLabel>
+                                    <SelectItem value="couple-saree">কাপল শাড়ী</SelectItem>
+                                    <SelectItem value="couple-3pc">কাপল থ্রীপিস</SelectItem>
+                                    <SelectItem value="couple-punjabi-combo">পাঞ্জাবি কম্বো</SelectItem>
+                                    <SelectItem value="couple-shirt-combo">শার্ট কম্বো</SelectItem>
+                                    <SelectItem value="couple-saree-combo">শাড়ী কম্বো</SelectItem>
+                                </SelectGroup>
                                 <SelectItem value="accessories-gadgets">এক্সেসরিজ ও গ্যাজেটস</SelectItem>
                                 <SelectItem value="home-decor">হোম ডেকর</SelectItem>
                                 <SelectItem value="winter-collection">শীতকালীন পোশাক</SelectItem>
