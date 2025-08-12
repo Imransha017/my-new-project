@@ -123,6 +123,7 @@ const categories = [
 
 export default function DashboardProductsPage() {
     const [products, setProducts] = useState<Product[]>([]);
+    const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [categoryOpen, setCategoryOpen] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState('সকল বিভাগ');
@@ -131,6 +132,7 @@ export default function DashboardProductsPage() {
         const fetchProducts = async () => {
             const productList = await getProducts();
             setProducts(productList);
+            setFilteredProducts(productList);
             setLoading(false);
         };
         fetchProducts();
@@ -138,6 +140,22 @@ export default function DashboardProductsPage() {
 
     const handleSelectCategory = (categoryName: string) => {
         setSelectedCategory(categoryName);
+        if (categoryName === 'সকল বিভাগ') {
+            setFilteredProducts(products);
+        } else {
+            const allSubCategories = categories.flatMap(c => c.subCategories.map(sc => sc.name));
+            const isSubCategory = allSubCategories.includes(categoryName);
+
+            if (isSubCategory) {
+                 setFilteredProducts(products.filter(p => p.category === categoryName));
+            } else {
+                 const mainCategory = categories.find(c => c.name === categoryName);
+                 if (mainCategory) {
+                    const subCategoryNames = mainCategory.subCategories.map(sc => sc.name);
+                    setFilteredProducts(products.filter(p => subCategoryNames.includes(p.category)));
+                 }
+            }
+        }
         setCategoryOpen(false);
     };
 
@@ -217,7 +235,7 @@ export default function DashboardProductsPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
-                {products.map((product) => (
+                {filteredProducts.map((product) => (
                     <ProductCard key={product.id} product={product} />
                 ))}
             </div>
