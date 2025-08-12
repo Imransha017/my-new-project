@@ -73,7 +73,14 @@ export default async function DashboardProductsPage() {
                                     <SelectItem value="women-hijab-niqab">হিজাব & নিকাব</SelectItem>
                                     <SelectItem value="women-sunnati-dress">সুন্নাতি ড্রেস</SelectItem>
                                 </SelectGroup>
-                                <SelectItem value="kids-clothing">শিশুদের পোশাক</SelectItem>
+                                <SelectGroup>
+                                    <SelectLabel>শিশুদের পোশাক</SelectLabel>
+                                    <SelectItem value="kids-baby-dress">বেবি ড্রেস</SelectItem>
+                                    <SelectItem value="kids-baby-girl">বাচ্চা মেয়ে</SelectItem>
+                                    <SelectItem value="kids-baby-borka">বেবি বোরখা</SelectItem>
+                                    <SelectItem value="kids-baby-bag">বেবি ব্যাগ</SelectItem>
+                                    <SelectItem value="kids-toys-cradle">খেলনা & দোলনা</SelectItem>
+                                </SelectGroup>
                                 <SelectItem value="couple-collection">কাপল কালেকশন</SelectItem>
                                 <SelectItem value="accessories-gadgets">এক্সেসরিজ ও গ্যাজেটস</SelectItem>
                                 <SelectItem value="home-decor">হোম ডেকর</SelectItem>
@@ -92,4 +99,3 @@ export default async function DashboardProductsPage() {
         </div>
     );
 }
-
