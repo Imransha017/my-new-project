@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -66,7 +67,7 @@ export default async function AdminProductsPage() {
                   <TableCell>
                     <Badge variant="outline">{product.category}</Badge>
                   </TableCell>
-                  <TableCell>${product.price.toFixed(2)}</TableCell>
+                  <TableCell>৳{product.price.toFixed(2)}</TableCell>
                   <TableCell>
                     <ProductActions productId={product.id} />
                   </TableCell>

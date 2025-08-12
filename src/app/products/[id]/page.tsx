@@ -1,3 +1,4 @@
+
 import { products } from '@/lib/placeholder-data';
 import type { Product } from '@/lib/types';
 import { notFound } from 'next/navigation';
@@ -50,11 +51,11 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
             <CardContent className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm text-muted-foreground">Retail Price</p>
-                <p className="text-2xl font-bold">${product.price.toFixed(2)}</p>
+                <p className="text-2xl font-bold">৳{product.price.toFixed(2)}</p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Your Price</p>
-                <p className="text-2xl font-bold text-primary">${product.resellerPrice.toFixed(2)}</p>
+                <p className="text-2xl font-bold text-primary">৳{product.resellerPrice.toFixed(2)}</p>
               </div>
               <div className="col-span-2 bg-background p-3 rounded-md flex items-center gap-3">
                 <div className="bg-green-100 dark:bg-green-900 p-2 rounded-full">
@@ -62,7 +63,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Potential Profit</p>
-                  <p className="text-xl font-bold text-green-600 dark:text-green-400">${profitMargin.toFixed(2)} per sale</p>
+                  <p className="text-xl font-bold text-green-600 dark:text-green-400">৳{profitMargin.toFixed(2)} per sale</p>
                 </div>
               </div>
             </CardContent>

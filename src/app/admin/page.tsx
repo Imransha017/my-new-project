@@ -1,5 +1,6 @@
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Package, Users, DollarSign, Activity } from "lucide-react";
+import { Package, Users, Activity } from "lucide-react";
 import { products, resellers } from "@/lib/placeholder-data";
 
 export default function AdminDashboardPage() {
@@ -33,10 +34,10 @@ export default function AdminDashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Monthly Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <span className="h-4 w-4 text-muted-foreground">৳</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$12,450.00</div>
+            <div className="text-2xl font-bold">৳12,450.00</div>
             <p className="text-xs text-muted-foreground">Estimated from reseller costs</p>
           </CardContent>
         </Card>

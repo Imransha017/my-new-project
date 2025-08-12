@@ -1,7 +1,8 @@
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, ShoppingBag, TrendingUp, Users } from "lucide-react";
+import { ShoppingBag, TrendingUp, Users } from "lucide-react";
 import { sales } from "@/lib/placeholder-data";
 
 export default function DashboardPage() {
@@ -15,10 +16,10 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <span className="h-4 w-4 text-muted-foreground">৳</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalSales.toFixed(2)}</div>
+            <div className="text-2xl font-bold">৳{totalSales.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">+20.1% from last month</p>
           </CardContent>
         </Card>
@@ -28,7 +29,7 @@ export default function DashboardPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalProfit.toFixed(2)}</div>
+            <div className="text-2xl font-bold">৳{totalProfit.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">+18.3% from last month</p>
           </CardContent>
         </Card>
@@ -75,9 +76,9 @@ export default function DashboardPage() {
               {sales.slice(0, 5).map((sale) => (
                 <TableRow key={sale.id}>
                   <TableCell className="font-medium">{sale.productName}</TableCell>
-                  <TableCell className="text-right">${sale.salePrice.toFixed(2)}</TableCell>
-                  <TableCell className="text-right">${sale.resellerPrice.toFixed(2)}</TableCell>
-                  <TableCell className="text-right text-green-600 font-medium">${sale.profit.toFixed(2)}</TableCell>
+                  <TableCell className="text-right">৳{sale.salePrice.toFixed(2)}</TableCell>
+                  <TableCell className="text-right">৳{sale.resellerPrice.toFixed(2)}</TableCell>
+                  <TableCell className="text-right text-green-600 font-medium">৳{sale.profit.toFixed(2)}</TableCell>
                   <TableCell>{sale.date}</TableCell>
                   <TableCell>
                     <Badge variant={sale.status === 'Completed' ? 'default' : sale.status === 'Pending' ? 'secondary' : 'destructive'}
