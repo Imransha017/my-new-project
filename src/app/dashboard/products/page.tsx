@@ -1,14 +1,16 @@
 
+'use client';
 
-'use server';
-
+import { useState } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import type { Product } from '@/lib/types';
 import ProductCard from "@/components/products/ProductCard";
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
-import { Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Search, ChevronDown } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Separator } from '@/components/ui/separator';
 
 async function getProducts(): Promise<Product[]> {
   const productsCol = collection(db, 'products');
@@ -18,8 +20,135 @@ async function getProducts(): Promise<Product[]> {
   return productList;
 }
 
-export default async function DashboardProductsPage() {
-    const products = await getProducts();
+const categories = [
+    {
+        name: 'পুরুষদের পোশাক',
+        value: 'men-clothing',
+        subCategories: [
+            { name: 'এমব্রো. পাঞ্জাবি', value: 'men-embro-punjabi' },
+            { name: 'প্রিন্ট পাঞ্জাবি', value: 'men-print-punjabi' },
+            { name: 'লং কম্বো', value: 'men-long-combo' },
+            { name: 'শর্ট কম্বো', value: 'men-short-combo' },
+            { name: 'স্টাইলিস শার্ট', value: 'men-stylish-shirt' },
+            { name: 'পলো শার্ট', value: 'men-polo-shirt' },
+            { name: 'টি-শার্ট', value: 'men-t-shirt' },
+            { name: 'লং-স্লীভ টিশার্ট', value: 'men-long-sleeve-tshirt' },
+            { name: 'ট্রাউজার', value: 'men-trouser' },
+            { name: 'প্যান্ট', value: 'men-pant' },
+            { name: 'জুতা', value: 'men-shoes' },
+        ]
+    },
+    {
+        name: 'নারীদের পোশাক',
+        value: 'women-clothing',
+        subCategories: [
+            { name: 'রেডিমেড থ্রিপিস', value: 'women-readymade-3pc' },
+            { name: 'আনস্টিচ থ্রিপিস', value: 'women-unstitched-3pc' },
+            { name: 'গাউন & কুর্তি', value: 'women-gown-kurti' },
+            { name: 'লেহেঙ্গা & পার্টি', value: 'women-lehenga-party' },
+            { name: 'ওয়েস্টার্ন ড্রেস', value: 'women-western-dress' },
+            { name: 'লেডিস টি-শার্ট', value: 'women-t-shirt' },
+            { name: 'ইনার & নাইটি', value: 'women-inner-nighty' },
+            { name: 'শাড়ি (হ্যান্ডপ্রিন্ট, ইন্ডিয়ান, তাঁতের)', value: 'women-saree' },
+            { name: 'বোরকা', value: 'women-borka' },
+            { name: 'হিজাব & নিকাব', value: 'women-hijab-niqab' },
+            { name: 'সুন্নাতি ড্রেস', value: 'women-sunnati-dress' },
+        ]
+    },
+    {
+        name: 'শিশুদের পোশাক',
+        value: 'kids-clothing',
+        subCategories: [
+            { name: 'বেবি ড্রেস', value: 'kids-baby-dress' },
+            { name: 'বাচ্চা মেয়ে', value: 'kids-baby-girl' },
+            { name: 'বেবি বোরখা', value: 'kids-baby-borka' },
+            { name: 'বেবি ব্যাগ', value: 'kids-baby-bag' },
+            { name: 'খেলনা & দোলনা', value: 'kids-toys-cradle' },
+        ]
+    },
+    {
+        name: 'কাপল কালেকশন',
+        value: 'couple-collection',
+        subCategories: [
+            { name: 'কাপল শাড়ী', value: 'couple-saree' },
+            { name: 'কাপল থ্রীপিস', value: 'couple-3pc' },
+            { name: 'পাঞ্জাবি কম্বো', value: 'couple-punjabi-combo' },
+            { name: 'শার্ট কম্বো', value: 'couple-shirt-combo' },
+            { name: 'শাড়ী কম্বো', value: 'couple-saree-combo' },
+        ]
+    },
+    {
+        name: 'এক্সেসরিজ ও গ্যাজেটস',
+        value: 'accessories-gadgets',
+        subCategories: [
+            { name: 'ঘড়ি', value: 'acc-watch' },
+            { name: 'ঘড়ি কম্বো', value: 'acc-watch-combo' },
+            { name: 'গিফট আইটেম', value: 'acc-gift-item' },
+            { name: 'ব্যাগ (মেয়েদের, ছেলেদের)', value: 'acc-bag' },
+            { name: 'ক্লিপ & ব্যান্ড', value: 'acc-clip-band' },
+            { name: 'বিউটি কেয়ার', value: 'acc-beauty-care' },
+            { name: 'ন্যাচারাল কেয়ার', value: 'acc-natural-care' },
+            { name: 'ফ্যান', value: 'acc-fan' },
+            { name: 'হেডফোন', value: 'acc-headphone' },
+            { name: 'স্মার্ট-ওয়াচ', value: 'acc-smart-watch' },
+            { name: 'পাওয়ার-ব্যাংক', value: 'acc-power-bank' },
+            { name: 'ক্যামেরা', value: 'acc-camera' },
+            { name: 'স্পিকার', value: 'acc-speaker' },
+        ]
+    },
+    {
+        name: 'হোম ডেকর',
+        value: 'home-decor',
+        subCategories: [
+            { name: 'বেডশীট', value: 'decor-bedsheet' },
+            { name: 'ডাইনিং শিট', value: 'decor-dining-sheet' },
+            { name: 'পর্দা', value: 'decor-curtain' },
+            { name: 'গৃহ সজ্জা', value: 'decor-home-decoration' },
+        ]
+    },
+    {
+        name: 'শীতকালীন পোশাক',
+        value: 'winter-clothing',
+        subCategories: [
+            { name: 'জেন্টস হুডি', value: 'winter-gents-hoodie' },
+            { name: 'জেন্টস জ্যাকেট', value: 'winter-gents-jacket' },
+            { name: 'লেডিস হুডি', value: 'winter-ladies-hoodie' },
+            { name: 'লেডিস জ্যাকেট', value: 'winter-ladies-jacket' },
+            { name: 'সুয়েটার', value: 'winter-sweater' },
+            { name: 'সুইটশার্ট', value: 'winter-sweatshirt' },
+            { name: 'হুডি কম্বো', value: 'winter-hoodie-combo' },
+            { name: 'বেবি উইন্টার', value: 'winter-baby-winter' },
+        ]
+    },
+];
+
+export default function DashboardProductsPage() {
+    const [products, setProducts] = useState<Product[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [categoryOpen, setCategoryOpen] = useState(false);
+    const [selectedCategory, setSelectedCategory] = useState('সকল বিভাগ');
+
+    React.useEffect(() => {
+        const fetchProducts = async () => {
+            const productList = await getProducts();
+            setProducts(productList);
+            setLoading(false);
+        };
+        fetchProducts();
+    }, []);
+
+    const handleSelectCategory = (categoryName: string) => {
+        setSelectedCategory(categoryName);
+        setCategoryOpen(false);
+    };
+
+    if (loading) {
+        return (
+            <div className="p-4 sm:p-6 lg:p-8">
+                <p>Loading products...</p>
+            </div>
+        )
+    }
 
     return (
         <div className="p-4 sm:p-6 lg:p-8 bg-slate-50 min-h-full">
@@ -38,93 +167,52 @@ export default async function DashboardProductsPage() {
                             className="pl-10 h-11"
                         />
                     </div>
-                    <div>
-                        <Select>
-                            <SelectTrigger className="h-11">
-                                <SelectValue placeholder="সকল বিভাগ" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">সকল বিভাগ</SelectItem>
-                                <SelectGroup>
-                                    <SelectLabel>পুরুষদের পোশাক</SelectLabel>
-                                    <SelectItem value="men-embro-punjabi">এমব্রো. পাঞ্জাবি</SelectItem>
-                                    <SelectItem value="men-print-punjabi">প্রিন্ট পাঞ্জাবি</SelectItem>
-                                    <SelectItem value="men-long-combo">লং কম্বো</SelectItem>
-                                    <SelectItem value="men-short-combo">শর্ট কম্বো</SelectItem>
-                                    <SelectItem value="men-stylish-shirt">স্টাইলিস শার্ট</SelectItem>
-                                    <SelectItem value="men-polo-shirt">পলো শার্ট</SelectItem>
-                                    <SelectItem value="men-t-shirt">টি-শার্ট</SelectItem>
-                                    <SelectItem value="men-long-sleeve-tshirt">লং-স্লীভ টিশার্ট</SelectItem>
-                                    <SelectItem value="men-trouser">ট্রাউজার</SelectItem>
-                                    <SelectItem value="men-pant">প্যান্ট</SelectItem>
-                                    <SelectItem value="men-shoes">জুতা</SelectItem>
-                                </SelectGroup>
-                                <SelectGroup>
-                                    <SelectLabel>নারীদের পোশাক</SelectLabel>
-                                    <SelectItem value="women-readymade-3pc">রেডিমেড থ্রিপিস</SelectItem>
-                                    <SelectItem value="women-unstitched-3pc">আনস্টিচ থ্রিপিস</SelectItem>
-                                    <SelectItem value="women-gown-kurti">গাউন & কুর্তি</SelectItem>
-                                    <SelectItem value="women-lehenga-party">লেহেঙ্গা & পার্টি</SelectItem>
-                                    <SelectItem value="women-western-dress">ওয়েস্টার্ন ড্রেস</SelectItem>
-                                    <SelectItem value="women-t-shirt">লেডিস টি-শার্ট</SelectItem>
-                                    <SelectItem value="women-inner-nighty">ইনার & নাইটি</SelectItem>
-                                    <SelectItem value="women-saree">শাড়ি (হ্যান্ডপ্রিন্ট, ইন্ডিয়ান, তাঁতের)</SelectItem>
-                                    <SelectItem value="women-borka">বোরকা</SelectItem>
-                                    <SelectItem value="women-hijab-niqab">হিজাব & নিকাব</SelectItem>
-                                    <SelectItem value="women-sunnati-dress">সুন্নাতি ড্রেস</SelectItem>
-                                </SelectGroup>
-                                <SelectGroup>
-                                    <SelectLabel>শিশুদের পোশাক</SelectLabel>
-                                    <SelectItem value="kids-baby-dress">বেবি ড্রেস</SelectItem>
-                                    <SelectItem value="kids-baby-girl">বাচ্চা মেয়ে</SelectItem>
-                                    <SelectItem value="kids-baby-borka">বেবি বোরখা</SelectItem>
-                                    <SelectItem value="kids-baby-bag">বেবি ব্যাগ</SelectItem>
-                                    <SelectItem value="kids-toys-cradle">খেলনা & দোলনা</SelectItem>
-                                </SelectGroup>
-                                <SelectGroup>
-                                    <SelectLabel>কাপল কালেকশন</SelectLabel>
-                                    <SelectItem value="couple-saree">কাপল শাড়ী</SelectItem>
-                                    <SelectItem value="couple-3pc">কাপল থ্রীপিস</SelectItem>
-                                    <SelectItem value="couple-punjabi-combo">পাঞ্জাবি কম্বো</SelectItem>
-                                    <SelectItem value="couple-shirt-combo">শার্ট কম্বো</SelectItem>
-                                    <SelectItem value="couple-saree-combo">শাড়ী কম্বো</SelectItem>
-                                </SelectGroup>
-                                <SelectGroup>
-                                    <SelectLabel>এক্সেসরিজ ও গ্যাজেটস</SelectLabel>
-                                    <SelectItem value="acc-watch">ঘড়ি</SelectItem>
-                                    <SelectItem value="acc-watch-combo">ঘড়ি কম্বো</SelectItem>
-                                    <SelectItem value="acc-gift-item">গিফট আইটেম</SelectItem>
-                                    <SelectItem value="acc-bag">ব্যাগ (মেয়েদের, ছেলেদের)</SelectItem>
-                                    <SelectItem value="acc-clip-band">ক্লিপ & ব্যান্ড</SelectItem>
-                                    <SelectItem value="acc-beauty-care">বিউটি কেয়ার</SelectItem>
-                                    <SelectItem value="acc-natural-care">ন্যাচারাল কেয়ার</SelectItem>
-                                    <SelectItem value="acc-fan">ফ্যান</SelectItem>
-                                    <SelectItem value="acc-headphone">হেডফোন</SelectItem>
-                                    <SelectItem value="acc-smart-watch">স্মার্ট-ওয়াচ</SelectItem>
-                                    <SelectItem value="acc-power-bank">পাওয়ার-ব্যাংক</SelectItem>
-                                    <SelectItem value="acc-camera">ক্যামেরা</SelectItem>
-                                    <SelectItem value="acc-speaker">স্পিকার</SelectItem>
-                                </SelectGroup>
-                                <SelectGroup>
-                                    <SelectLabel>হোম ডেকর</SelectLabel>
-                                    <SelectItem value="decor-bedsheet">বেডশীট</SelectItem>
-                                    <SelectItem value="decor-dining-sheet">ডাইনিং শিট</SelectItem>
-                                    <SelectItem value="decor-curtain">পর্দা</SelectItem>
-                                    <SelectItem value="decor-home-decoration">গৃহ সজ্জা</SelectItem>
-                                </SelectGroup>
-                                <SelectGroup>
-                                    <SelectLabel>শীতকালীন পোশাক</SelectLabel>
-                                    <SelectItem value="winter-gents-hoodie">জেন্টস হুডি</SelectItem>
-                                    <SelectItem value="winter-gents-jacket">জেন্টস জ্যাকেট</SelectItem>
-                                    <SelectItem value="winter-ladies-hoodie">লেডিস হুডি</SelectItem>
-                                    <SelectItem value="winter-ladies-jacket">লেডিস জ্যাকেট</SelectItem>
-                                    <SelectItem value="winter-sweater">সুয়েটার</SelectItem>
-                                    <SelectItem value="winter-sweatshirt">সুইটশার্ট</SelectItem>
-                                    <SelectItem value="winter-hoodie-combo">হুডি কম্বো</SelectItem>
-                                    <SelectItem value="winter-baby-winter">বেবি উইন্টার</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                    <div className="relative">
+                        <Button 
+                            variant="outline" 
+                            className="w-full h-11 justify-between" 
+                            onClick={() => setCategoryOpen(!categoryOpen)}
+                        >
+                            <span>{selectedCategory}</span>
+                            <ChevronDown className={`h-4 w-4 transition-transform ${categoryOpen ? 'rotate-180' : ''}`} />
+                        </Button>
+                        {categoryOpen && (
+                            <div className="absolute z-10 top-full mt-1 w-full bg-white border rounded-md shadow-lg max-h-96 overflow-y-auto">
+                                <div className="p-2">
+                                     <Button
+                                        variant="ghost"
+                                        className="w-full justify-start"
+                                        onClick={() => handleSelectCategory('সকল বিভাগ')}
+                                    >
+                                        সকল বিভাগ
+                                    </Button>
+                                    {categories.map((cat) => (
+                                        <Collapsible key={cat.value} className="w-full">
+                                            <CollapsibleTrigger asChild>
+                                                <Button variant="ghost" className="w-full justify-between">
+                                                    {cat.name}
+                                                    <ChevronDown className="h-4 w-4" />
+                                                </Button>
+                                            </CollapsibleTrigger>
+                                            <CollapsibleContent>
+                                                <div className="pl-4 py-1 flex flex-col items-start">
+                                                    {cat.subCategories.map((subCat) => (
+                                                         <Button 
+                                                            key={subCat.value} 
+                                                            variant="ghost" 
+                                                            className="w-full justify-start font-normal"
+                                                            onClick={() => handleSelectCategory(subCat.name)}
+                                                        >
+                                                            {subCat.name}
+                                                        </Button>
+                                                    ))}
+                                                </div>
+                                            </CollapsibleContent>
+                                        </Collapsible>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -137,3 +225,5 @@ export default async function DashboardProductsPage() {
         </div>
     );
 }
+
+    
