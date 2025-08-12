@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Save } from 'lucide-react';
 import type { Product } from '@/lib/types';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
+import { categories } from '@/lib/category-data';
 
 
 function SaveButton({ isEdit }: { isEdit: boolean }) {
@@ -62,7 +64,23 @@ export default function ProductForm({ product, formAction }: { product?: Product
             </div>
              <div className="space-y-2">
                 <Label htmlFor="category">Category</Label>
-                <Input id="category" name="category" placeholder="Electronics" defaultValue={product?.category} required/>
+                <Select name="category" defaultValue={product?.category} required>
+                    <SelectTrigger id="category">
+                        <SelectValue placeholder="Select a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {categories.map((category) => (
+                            <SelectGroup key={category.value}>
+                                <SelectLabel>{category.name}</SelectLabel>
+                                {category.subCategories.map((subCategory) => (
+                                    <SelectItem key={subCategory.value} value={subCategory.name}>
+                                        {subCategory.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        ))}
+                    </SelectContent>
+                </Select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="description">Product Description</Label>

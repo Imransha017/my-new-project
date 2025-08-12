@@ -1,0 +1,102 @@
+
+export const categories = [
+    {
+        name: 'পুরুষদের পোশাক',
+        value: 'men-clothing',
+        subCategories: [
+            { name: 'এমব্রো. পাঞ্জাবি', value: 'men-embro-punjabi' },
+            { name: 'প্রিন্ট পাঞ্জাবি', value: 'men-print-punjabi' },
+            { name: 'লং কম্বো', value: 'men-long-combo' },
+            { name: 'শর্ট কম্বো', value: 'men-short-combo' },
+            { name: 'স্টাইলিস শার্ট', value: 'men-stylish-shirt' },
+            { name: 'পলো শার্ট', value: 'men-polo-shirt' },
+            { name: 'টি-শার্ট', value: 'men-t-shirt' },
+            { name: 'লং-স্লীভ টিশার্ট', value: 'men-long-sleeve-tshirt' },
+            { name: 'ট্রাউজার', value: 'men-trouser' },
+            { name: 'প্যান্ট', value: 'men-pant' },
+            { name: 'জুতা', value: 'men-shoes' },
+        ]
+    },
+    {
+        name: 'নারীদের পোশাক',
+        value: 'women-clothing',
+        subCategories: [
+            { name: 'রেডিমেড থ্রিপিস', value: 'women-readymade-3pc' },
+            { name: 'আনস্টিচ থ্রিপিস', value: 'women-unstitched-3pc' },
+            { name: 'গাউন & কুর্তি', value: 'women-gown-kurti' },
+            { name: 'লেহেঙ্গা & পার্টি', value: 'women-lehenga-party' },
+            { name: 'ওয়েস্টার্ন ড্রেস', value: 'women-western-dress' },
+            { name: 'লেডিস টি-শার্ট', value: 'women-t-shirt' },
+            { name: 'ইনার & নাইটি', value: 'women-inner-nighty' },
+            { name: 'শাড়ি (হ্যান্ডপ্রিন্ট, ইন্ডিয়ান, তাঁতের)', value: 'women-saree' },
+            { name: 'বোরকা', value: 'women-borka' },
+            { name: 'হিজাব & নিকাব', value: 'women-hijab-niqab' },
+            { name: 'সুন্নাতি ড্রেস', value: 'women-sunnati-dress' },
+        ]
+    },
+    {
+        name: 'শিশুদের পোশাক',
+        value: 'kids-clothing',
+        subCategories: [
+            { name: 'বেবি ড্রেস', value: 'kids-baby-dress' },
+            { name: 'বাচ্চা মেয়ে', value: 'kids-baby-girl' },
+            { name: 'বেবি বোরখা', value: 'kids-baby-borka' },
+            { name: 'বেবি ব্যাগ', value: 'kids-baby-bag' },
+            { name: 'খেলনা & দোলনা', value: 'kids-toys-cradle' },
+        ]
+    },
+    {
+        name: 'কাপল কালেকশন',
+        value: 'couple-collection',
+        subCategories: [
+            { name: 'কাপল শাড়ী', value: 'couple-saree' },
+            { name: 'কাপল থ্রীপিস', value: 'couple-3pc' },
+            { name: 'পাঞ্জাবি কম্বো', value: 'couple-punjabi-combo' },
+            { name: 'শার্ট কম্বো', value: 'couple-shirt-combo' },
+            { name: 'শাড়ী কম্বো', value: 'couple-saree-combo' },
+        ]
+    },
+    {
+        name: 'এক্সেসরিজ ও গ্যাজেটস',
+        value: 'accessories-gadgets',
+        subCategories: [
+            { name: 'ঘড়ি', value: 'acc-watch' },
+            { name: 'ঘড়ি কম্বো', value: 'acc-watch-combo' },
+            { name: 'গিফট আইটেম', value: 'acc-gift-item' },
+            { name: 'ব্যাগ (মেয়েদের, ছেলেদের)', value: 'acc-bag' },
+            { name: 'ক্লিপ & ব্যান্ড', value: 'acc-clip-band' },
+            { name: 'বিউটি কেয়ার', value: 'acc-beauty-care' },
+            { name: 'ন্যাচারাল কেয়ার', value: 'acc-natural-care' },
+            { name: 'ফ্যান', value: 'acc-fan' },
+            { name: 'হেডফোন', value: 'acc-headphone' },
+            { name: 'স্মার্ট-ওয়াচ', value: 'acc-smart-watch' },
+            { name: 'পাওয়ার-ব্যাংক', value: 'acc-power-bank' },
+            { name: 'ক্যামেরা', value: 'acc-camera' },
+            { name: 'স্পিকার', value: 'acc-speaker' },
+        ]
+    },
+    {
+        name: 'হোম ডেকর',
+        value: 'home-decor',
+        subCategories: [
+            { name: 'বেডশীট', value: 'decor-bedsheet' },
+            { name: 'ডাইনিং শিট', value: 'decor-dining-sheet' },
+            { name: 'পর্দা', value: 'decor-curtain' },
+            { name: 'গৃহ সজ্জা', value: 'decor-home-decoration' },
+        ]
+    },
+    {
+        name: 'শীতকালীন পোশাক',
+        value: 'winter-clothing',
+        subCategories: [
+            { name: 'জেন্টস হুডি', value: 'winter-gents-hoodie' },
+            { name: 'জেন্টস জ্যাকেট', value: 'winter-gents-jacket' },
+            { name: 'লেডিস হুডি', value: 'winter-ladies-hoodie' },
+            { name: 'লেডিস জ্যাকেট', value: 'winter-ladies-jacket' },
+            { name: 'সুয়েটার', value: 'winter-sweater' },
+            { name: 'সুইটশার্ট', value: 'winter-sweatshirt' },
+            { name: 'হুডি কম্বো', value: 'winter-hoodie-combo' },
+            { name: 'বেবি উইন্টার', value: 'winter-baby-winter' },
+        ]
+    },
+];
