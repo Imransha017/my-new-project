@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
-import { notFound } from 'next/navigation';
+import { notFound, useRouter } from 'next/navigation';
 import type { Product } from '@/lib/types';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Download, Heart, Info, ShoppingCart, Star, Copy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCart } from '@/hooks/use-cart';
 
 async function getProduct(id: string): Promise<Product | null> {
     const productRef = doc(db, 'products', id);
@@ -25,9 +26,14 @@ async function getProduct(id: string): Promise<Product | null> {
 
 
 export default function ResellerProductDetailsPage({ params }: { params: { id: string } }) {
+    const router = useRouter();
+    const { addItem } = useCart();
     const [product, setProduct] = useState<Product | null>(null);
     const [loading, setLoading] = useState(true);
     const [isCopied, setIsCopied] = useState(false);
+    const [quantity, setQuantity] = useState(1);
+    const [selectedSize, setSelectedSize] = useState('No Size');
+    const [sellPrice, setSellPrice] = useState(0);
 
     useEffect(() => {
         const fetchProduct = async () => {
@@ -37,6 +43,7 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
                 notFound();
             }
             setProduct(productData);
+            setSellPrice(productData?.price || 0);
             setLoading(false);
         };
         fetchProduct();
@@ -67,6 +74,19 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
         navigator.clipboard.writeText(textToCopy);
         setIsCopied(true);
         setTimeout(() => setIsCopied(false), 2000);
+    };
+
+    const handleAddToCart = () => {
+        if (!product) return;
+        addItem({
+            id: product.id,
+            name: product.name,
+            image: product.image,
+            quantity,
+            size: selectedSize,
+            price: sellPrice,
+        });
+        router.push('/dashboard/cart');
     };
 
     if (loading || !product) {
@@ -131,21 +151,21 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
 
                     <div>
                         <Label className="text-md font-semibold mb-2 block">সাইজ:</Label>
-                        <RadioGroup defaultValue="no-size" className="flex items-center gap-4">
+                        <RadioGroup value={selectedSize} onValueChange={setSelectedSize} className="flex items-center gap-4">
                             <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="no-size" id="no-size" />
+                                <RadioGroupItem value="No Size" id="no-size" />
                                 <Label htmlFor="no-size">No Size</Label>
                             </div>
                             <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="m" id="m" />
+                                <RadioGroupItem value="M" id="m" />
                                 <Label htmlFor="m">M</Label>
                             </div>
                             <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="l" id="l" />
+                                <RadioGroupItem value="L" id="l" />
                                 <Label htmlFor="l">L</Label>
                             </div>
                              <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="xl" id="xl" />
+                                <RadioGroupItem value="XL" id="xl" />
                                 <Label htmlFor="xl">XL</Label>
                             </div>
                         </RadioGroup>
@@ -154,13 +174,13 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <Label htmlFor="quantity" className="font-semibold">পরিমাণ/পিস</Label>
-                            <Input id="quantity" type="number" defaultValue="1" className="mt-1" />
+                            <Input id="quantity" type="number" value={quantity} onChange={e => setQuantity(Math.max(1, parseInt(e.target.value) || 1))} className="mt-1" />
                         </div>
                         <div>
                             <Label htmlFor="sell-price" className="font-semibold">বিক্রয়-মূল্য</Label>
                             <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">৳</span>
-                                <Input id="sell-price" type="number" placeholder="0" className="mt-1 pl-7" />
+                                <Input id="sell-price" type="number" value={sellPrice} onChange={e => setSellPrice(parseFloat(e.target.value) || 0)} placeholder="0" className="mt-1 pl-7" />
                             </div>
                         </div>
                     </div>
@@ -169,7 +189,7 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
                         বিক্রয় মূল্যের জায়গায় শুধু প্রোডাক্ট এর প্রাইজ লিখুন, কুরিয়ার চার্জের অপশন পরবর্তী পেইজে পাবেন।
                     </div>
 
-                    <Button size="lg" className="w-full bg-green-600 hover:bg-green-700 text-lg">
+                    <Button size="lg" className="w-full bg-green-600 hover:bg-green-700 text-lg" onClick={handleAddToCart}>
                         <ShoppingCart className="mr-2 h-5 w-5" />
                         অর্ডার তালিকায় অ্যাড করুন
                     </Button>
