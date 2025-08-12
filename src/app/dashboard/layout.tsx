@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CartProvider } from '@/hooks/use-cart';
-import { AuthProvider, useAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/hooks/use-auth';
 
 const menuItems = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -92,12 +92,10 @@ export default function DashboardLayout({
 }) {
 
   return (
-    <AuthProvider>
       <CartProvider>
         <ResellerDashboardLayout>
           {children}
         </ResellerDashboardLayout>
       </CartProvider>
-    </AuthProvider>
   );
 }
