@@ -105,7 +105,13 @@ export default async function DashboardProductsPage() {
                                     <SelectItem value="acc-camera">ক্যামেরা</SelectItem>
                                     <SelectItem value="acc-speaker">স্পিকার</SelectItem>
                                 </SelectGroup>
-                                <SelectItem value="home-decor">হোম ডেকর</SelectItem>
+                                <SelectGroup>
+                                    <SelectLabel>হোম ডেকর</SelectLabel>
+                                    <SelectItem value="decor-bedsheet">বেডশীট</SelectItem>
+                                    <SelectItem value="decor-dining-sheet">ডাইনিং শিট</SelectItem>
+                                    <SelectItem value="decor-curtain">পর্দা</SelectItem>
+                                    <SelectItem value="decor-home-decoration">গৃহ সজ্জা</SelectItem>
+                                </SelectGroup>
                                 <SelectItem value="winter-collection">শীতকালীন পোশাক</SelectItem>
                             </SelectContent>
                         </Select>
