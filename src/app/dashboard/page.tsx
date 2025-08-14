@@ -226,7 +226,8 @@ export default function DashboardPage() {
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
-                  tickFormatter={(value) => value.slice(0, 6)}
+                  tickFormatter={(value) => value}
+                  interval={0}
                 />
                  <YAxis
                   stroke="#888888"
@@ -252,5 +253,3 @@ export default function DashboardPage() {
   );
 }
 
-
-    
