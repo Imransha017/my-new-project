@@ -1,11 +1,64 @@
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Users, UserPlus, ShoppingCart, List, RefreshCw, Undo, XCircle, Truck, DollarSign, BarChart, Landmark, Hourglass, CheckCircle, Ticket } from "lucide-react";
-import { db } from "@/lib/firebase";
-import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
-import type { Order, Reseller } from '@/lib/types';
+'use client';
 
-async function getDashboardData() {
+import * as React from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Users, UserPlus, ShoppingCart, List, RefreshCw, Undo, XCircle, Truck, DollarSign, BarChart, Landmark, Hourglass, CheckCircle, Ticket, Calendar as CalendarIcon } from "lucide-react";
+import { db } from "@/lib/firebase";
+import { collection, getDocs, query, Timestamp } from 'firebase/firestore';
+import type { Order, Reseller } from '@/lib/types';
+import { Line, LineChart, CartesianGrid, XAxis, YAxis, Legend } from "recharts";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartConfig,
+  ChartLegend,
+  ChartLegendContent,
+} from "@/components/ui/chart";
+import { DateRange } from "react-day-picker";
+import { format, subDays, startOfDay, eachDayOfInterval, startOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+
+interface StatData {
+    totalResellers: number;
+    pendingResellers: number;
+    totalOrders: number;
+    pendingOrders: number;
+    processingOrders: number;
+    deliveredOrders: number;
+    returnedOrders: number;
+    cancelledOrders: number;
+    totalDeliveredAmount: number;
+    totalCancelCharge: number;
+    totalProfit: number;
+    totalWithdrawalCount: number;
+    totalWithdrawalAmount: number;
+    pendingWithdrawal: number;
+    completedWithdrawal: number;
+    openSupportTickets: number;
+}
+interface ChartData {
+    date: string;
+    Pending: number;
+    Processing: number;
+    Delivered: number;
+    Returned: number;
+    Cancelled: number;
+}
+interface DashboardData {
+    stats: StatData;
+    chartData: ChartData[];
+}
+
+type ChartView = 'daily' | 'monthly';
+
+async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<DashboardData> {
     const resellersCollection = collection(db, 'resellers');
     const ordersCollection = collection(db, 'orders');
 
@@ -24,47 +77,95 @@ async function getDashboardData() {
         } as Order;
     });
 
-    const totalResellers = resellers.length;
-    const pendingResellers = resellers.filter(r => r.status === 'pending').length;
-
-    const totalOrders = orders.length;
-    const pendingOrders = orders.filter(o => o.status === 'Pending').length;
-    const processingOrders = orders.filter(o => o.status === 'Processing').length;
     const deliveredOrdersList = orders.filter(o => o.status === 'Delivered');
-    const deliveredOrders = deliveredOrdersList.length;
-    const returnedOrders = orders.filter(o => o.status === 'Returned').length;
-    const cancelledOrders = orders.filter(o => o.status === 'Cancelled').length;
 
-    const totalDeliveredAmount = deliveredOrdersList.reduce((sum, order) => sum + order.totalAmount, 0);
-    const totalProfit = deliveredOrdersList.reduce((sum, order) => sum + order.profit, 0);
-    
-    // Placeholder values as per image
-    const totalCancelCharge = 0;
-    const totalWithdrawalCount = 0;
-    const totalWithdrawalAmount = 0;
-    const pendingWithdrawal = 0;
-    const completedWithdrawal = 0;
-    const openSupportTickets = 0;
-
-
-    return {
-        totalResellers,
-        pendingResellers,
-        totalOrders,
-        pendingOrders,
-        processingOrders,
-        deliveredOrders,
-        returnedOrders,
-        cancelledOrders,
-        totalDeliveredAmount,
-        totalCancelCharge,
-        totalProfit,
-        totalWithdrawalCount,
-        totalWithdrawalAmount,
-        pendingWithdrawal,
-        completedWithdrawal,
-        openSupportTickets,
+    const stats: StatData = {
+        totalResellers: resellers.length,
+        pendingResellers: resellers.filter(r => r.status === 'pending').length,
+        totalOrders: orders.length,
+        pendingOrders: orders.filter(o => o.status === 'Pending').length,
+        processingOrders: orders.filter(o => o.status === 'Processing').length,
+        deliveredOrders: deliveredOrdersList.length,
+        returnedOrders: orders.filter(o => o.status === 'Returned').length,
+        cancelledOrders: orders.filter(o => o.status === 'Cancelled').length,
+        totalDeliveredAmount: deliveredOrdersList.reduce((sum, order) => sum + order.totalAmount, 0),
+        totalProfit: deliveredOrdersList.reduce((sum, order) => sum + order.profit, 0),
+        totalCancelCharge: 0,
+        totalWithdrawalCount: 0,
+        totalWithdrawalAmount: 0,
+        pendingWithdrawal: 0,
+        completedWithdrawal: 0,
+        openSupportTickets: 0,
     };
+    
+    let chartData: ChartData[] = [];
+
+    if (view === 'daily') {
+        const filteredOrders = dateRange.from && dateRange.to 
+            ? orders.filter(order => {
+                const orderDate = startOfDay(order.orderDate);
+                return orderDate >= startOfDay(dateRange.from!) && orderDate <= startOfDay(dateRange.to!);
+            })
+            : orders;
+
+        const dateInterval = dateRange.from && dateRange.to
+            ? eachDayOfInterval({ start: dateRange.from, end: dateRange.to })
+            : Array.from({ length: 30 }, (_, i) => subDays(new Date(), i)).reverse();
+
+        const dataByDay = dateInterval.reduce((acc, dt) => {
+            const dateStr = format(startOfDay(dt), 'yyyy-MM-dd');
+            acc[dateStr] = { Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
+            return acc;
+        }, {} as Record<string, Omit<ChartData, 'date'>>);
+        
+        filteredOrders.forEach(order => {
+            if (order.orderDate) {
+                const dateStr = format(startOfDay(order.orderDate), 'yyyy-MM-dd');
+                if (dateStr in dataByDay) {
+                    const dayData = dataByDay[dateStr];
+                    if (order.status) {
+                        dayData[order.status] = (dayData[order.status] || 0) + 1;
+                    }
+                }
+            }
+        });
+
+        chartData = Object.entries(dataByDay).map(([date, data]) => ({
+          date: format(new Date(date), 'MMM d'),
+          ...data,
+        }));
+    } else { // Monthly view
+        const today = new Date();
+        const last12MonthsInterval = eachMonthOfInterval({
+            start: subMonths(today, 11),
+            end: today
+        });
+        
+        const dataByMonth = last12MonthsInterval.reduce((acc, dt) => {
+            const monthStr = format(startOfMonth(dt), 'yyyy-MM');
+            acc[monthStr] = { Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
+            return acc;
+        }, {} as Record<string, Omit<ChartData, 'date'>>);
+
+        orders.forEach(order => {
+            if (order.orderDate) {
+                const monthStr = format(startOfMonth(order.orderDate), 'yyyy-MM');
+                if (monthStr in dataByMonth) {
+                    const monthData = dataByMonth[monthStr];
+                    if (order.status) {
+                        monthData[order.status] = (monthData[order.status] || 0) + 1;
+                    }
+                }
+            }
+        });
+
+        chartData = Object.entries(dataByMonth).map(([date, data]) => ({
+            date: format(new Date(date), 'MMM yyyy'),
+            ...data,
+        }));
+    }
+
+    return { stats, chartData };
 }
 
 const StatCard = ({ title, value, icon: Icon, isHighlighted = false }: { title: string, value: string | number, icon: React.ElementType, isHighlighted?: boolean }) => (
@@ -79,54 +180,166 @@ const StatCard = ({ title, value, icon: Icon, isHighlighted = false }: { title: 
     </Card>
 );
 
-export default async function AdminDashboardPage() {
+const chartConfig = {
+  Pending: { label: "Pending", color: "hsl(var(--chart-2))" },
+  Processing: { label: "Processing", color: "hsl(var(--chart-3))" },
+  Delivered: { label: "Delivered", color: "hsl(var(--chart-4))" },
+  Returned: { label: "Returned", color: "hsl(var(--chart-5))" },
+  Cancelled: { label: "Cancelled", color: "hsl(var(--destructive))" },
+} satisfies ChartConfig;
+
+
+export default function AdminDashboardPage() {
+    const [dashboardData, setDashboardData] = React.useState<DashboardData | null>(null);
+    const [loading, setLoading] = React.useState(true);
+    const [chartView, setChartView] = React.useState<ChartView>('daily');
+    const [date, setDate] = React.useState<DateRange | undefined>({
+        from: subDays(new Date(), 29),
+        to: new Date(),
+    });
+
+    React.useEffect(() => {
+        if (chartView === 'monthly' || (date?.from && date?.to)) {
+            setLoading(true);
+            const fetchDate = chartView === 'daily' ? date! : { from: subMonths(new Date(), 12), to: new Date() };
+            getDashboardData(fetchDate, chartView).then(data => {
+                setDashboardData(data);
+                setLoading(false);
+            });
+        }
+    }, [date, chartView]);
+
+  if (!dashboardData) {
+      return <div className="p-8">Loading dashboard...</div>;
+  }
+
   const { 
-    totalResellers,
-    pendingResellers,
-    totalOrders,
-    pendingOrders,
-    processingOrders,
-    deliveredOrders,
-    returnedOrders,
-    cancelledOrders,
-    totalDeliveredAmount,
-    totalCancelCharge,
-    totalProfit,
-    totalWithdrawalCount,
-    totalWithdrawalAmount,
-    pendingWithdrawal,
-    completedWithdrawal,
-    openSupportTickets,
-  } = await getDashboardData();
+    stats,
+    chartData,
+  } = dashboardData;
   
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-bold tracking-tight mb-2 font-headline">অ্যাডমিন ড্যাশবোর্ড</h1>
-      <p className="text-muted-foreground mb-6">আপনার প্ল্যাটফর্মের কার্যক্রমের সারসংক্ষেপ।</p>
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+      <div>
+          <h1 className="text-3xl font-bold tracking-tight font-headline">অ্যাডমিন ড্যাশবোর্ড</h1>
+          <p className="text-muted-foreground">আপনার প্ল্যাটফর্মের কার্যক্রমের সারসংক্ষেপ।</p>
+      </div>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-        <StatCard title="মোট রিসেলার" value={totalResellers} icon={Users} />
-        <StatCard title="রিসেলার পেন্ডিং" value={pendingResellers} icon={UserPlus} />
-        <StatCard title="মোট অর্ডার" value={totalOrders} icon={ShoppingCart} />
-        <StatCard title="মোট ডেলিভারি" value={deliveredOrders} icon={Truck} />
-        <StatCard title="মোট ক্যানসেল" value={cancelledOrders} icon={XCircle} />
+        <StatCard title="মোট রিসেলার" value={stats.totalResellers} icon={Users} />
+        <StatCard title="রিসেলার পেন্ডিং" value={stats.pendingResellers} icon={UserPlus} />
+        <StatCard title="মোট অর্ডার" value={stats.totalOrders} icon={ShoppingCart} />
+        <StatCard title="মোট ডেলিভারি" value={stats.deliveredOrders} icon={Truck} />
+        <StatCard title="মোট ক্যানসেল" value={stats.cancelledOrders} icon={XCircle} />
 
-        <StatCard title="মোট প্রসেসিং" value={processingOrders} icon={RefreshCw} />
-        <StatCard title="মোট রিটার্ন" value={returnedOrders} icon={Undo} />
-        <StatCard title="মোট পেন্ডিং অর্ডার" value={pendingOrders} icon={List} isHighlighted={true} />
-        <StatCard title="মোট ডেলিভারি টাকা" value={`৳${totalDeliveredAmount.toFixed(2)}`} icon={DollarSign} />
-        <StatCard title="মোট ক্যানসেল চার্জ" value={`৳${totalCancelCharge.toFixed(2)}`} icon={DollarSign} />
+        <StatCard title="মোট প্রসেসিং" value={stats.processingOrders} icon={RefreshCw} />
+        <StatCard title="মোট রিটার্ন" value={stats.returnedOrders} icon={Undo} />
+        <StatCard title="মোট পেন্ডিং অর্ডার" value={stats.pendingOrders} icon={List} isHighlighted={true} />
+        <StatCard title="মোট ডেলিভারি টাকা" value={`৳${stats.totalDeliveredAmount.toFixed(2)}`} icon={DollarSign} />
+        <StatCard title="মোট ক্যানসেল চার্জ" value={`৳${stats.totalCancelCharge.toFixed(2)}`} icon={DollarSign} />
 
-        <StatCard title="মোট লাভ" value={`৳${totalProfit.toFixed(2)}`} icon={BarChart} />
-        <StatCard title="মোট উইথড্র সংখ্যা" value={totalWithdrawalCount} icon={Landmark} />
-        <StatCard title="মোট উইথড্র টাকা" value={`৳${totalWithdrawalAmount.toFixed(2)}`} icon={Landmark} />
-        <StatCard title="পেন্ডিং উইথড্র" value={pendingWithdrawal} icon={Hourglass} />
-        <StatCard title="কমপ্লিট উইথড্র" value={completedWithdrawal} icon={CheckCircle} />
+        <StatCard title="মোট লাভ" value={`৳${stats.totalProfit.toFixed(2)}`} icon={BarChart} />
+        <StatCard title="মোট উইথড্র সংখ্যা" value={stats.totalWithdrawalCount} icon={Landmark} />
+        <StatCard title="মোট উইথড্র টাকা" value={`৳${stats.totalWithdrawalAmount.toFixed(2)}`} icon={Landmark} />
+        <StatCard title="পেন্ডিং উইথড্র" value={stats.pendingWithdrawal} icon={Hourglass} />
+        <StatCard title="কমপ্লিট উইথড্র" value={stats.completedWithdrawal} icon={CheckCircle} />
         
         <div className="lg:col-span-1">
-            <StatCard title="খোলা সাপোর্ট টিকেট" value={openSupportTickets} icon={Ticket} />
+            <StatCard title="খোলা সাপোর্ট টিকেট" value={stats.openSupportTickets} icon={Ticket} />
         </div>
       </div>
+
+       <Card>
+          <CardHeader>
+             <Tabs defaultValue="daily" onValueChange={(value) => setChartView(value as ChartView)}>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle>অর্ডার ট্রেন্ড</CardTitle>
+                    <CardDescription>আপনার নির্বাচিত সময়সীমার মধ্যে অর্ডারের একটি চিত্র।</CardDescription>
+                  </div>
+                  <div className="flex items-center gap-4">
+                     <TabsList>
+                        <TabsTrigger value="daily">দৈনিক</TabsTrigger>
+                        <TabsTrigger value="monthly">মাসিক</TabsTrigger>
+                    </TabsList>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                        <Button
+                            id="date"
+                            variant={"outline"}
+                            className={cn(
+                            "w-[300px] justify-start text-left font-normal",
+                            !date && "text-muted-foreground",
+                            chartView === 'monthly' && 'opacity-50 cursor-not-allowed'
+                            )}
+                            disabled={chartView === 'monthly'}
+                        >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {date?.from ? (
+                            date.to ? (
+                                <>
+                                {format(date.from, "LLL dd, y")} -{" "}
+                                {format(date.to, "LLL dd, y")}
+                                </>
+                            ) : (
+                                format(date.from, "LLL dd, y")
+                            )
+                            ) : (
+                            <span>একটি তারিখ নির্বাচন করুন</span>
+                            )}
+                        </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="end">
+                        <Calendar
+                            initialFocus
+                            mode="range"
+                            defaultMonth={date?.from}
+                            selected={date}
+                            onSelect={setDate}
+                            numberOfMonths={2}
+                        />
+                        </PopoverContent>
+                    </Popover>
+                  </div>
+                </div>
+            </Tabs>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+                <div className="h-[250px] w-full flex items-center justify-center">Loading chart data...</div>
+            ) : (
+                <ChartContainer config={chartConfig} className="h-[250px] w-full">
+                <LineChart accessibilityLayer data={chartData}>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                        dataKey="date"
+                        tickLine={false}
+                        axisLine={false}
+                        tickMargin={8}
+                        tickFormatter={(value) => value}
+                    />
+                    <YAxis
+                        stroke="#888888"
+                        fontSize={12}
+                        tickLine={false}
+                        axisLine={false}
+                        allowDecimals={false}
+                    />
+                    <ChartTooltip
+                        cursor={false}
+                        content={<ChartTooltipContent />}
+                    />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Line dataKey="Pending" type="monotone" stroke="var(--color-Pending)" strokeWidth={2} dot={false} />
+                    <Line dataKey="Processing" type="monotone" stroke="var(--color-Processing)" strokeWidth={2} dot={false} />
+                    <Line dataKey="Delivered" type="monotone" stroke="var(--color-Delivered)" strokeWidth={2} dot={false} />
+                    <Line dataKey="Returned" type="monotone" stroke="var(--color-Returned)" strokeWidth={2} dot={false} />
+                    <Line dataKey="Cancelled" type="monotone" stroke="var(--color-Cancelled)" strokeWidth={2} dot={false} />
+                </LineChart>
+                </ChartContainer>
+            )}
+          </CardContent>
+        </Card>
     </div>
   );
 }
