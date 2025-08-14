@@ -19,11 +19,12 @@ import {
   ChartLegendContent,
 } from "@/components/ui/chart"
 import { DateRange } from "react-day-picker"
-import { format, subDays, startOfDay, eachDayOfInterval } from 'date-fns';
+import { format, subDays, startOfDay, eachDayOfInterval, startOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 
 interface ChartData {
@@ -48,7 +49,9 @@ interface DashboardData {
     chartData: ChartData[];
 }
 
-async function getResellerDashboardData(resellerId: string, dateRange: DateRange): Promise<DashboardData> {
+type ChartView = 'daily' | 'monthly';
+
+async function getResellerDashboardData(resellerId: string, dateRange: DateRange, view: ChartView): Promise<DashboardData> {
     if (!resellerId) {
         return {
             totalOrders: 0,
@@ -65,8 +68,6 @@ async function getResellerDashboardData(resellerId: string, dateRange: DateRange
     }
 
     const ordersCollection = collection(db, 'orders');
-    // Fetch all orders for the reseller first, then filter by date client-side
-    // as Firestore requires an index for range filters on different fields.
     const ordersQuery = query(ordersCollection, where('resellerId', '==', resellerId));
     const orderSnapshot = await getDocs(ordersQuery);
     
@@ -80,44 +81,79 @@ async function getResellerDashboardData(resellerId: string, dateRange: DateRange
 
     const deliveredOrdersList = orders.filter(order => order.status === 'Delivered');
     const currentBalance = deliveredOrdersList.reduce((acc, order) => acc + order.profit, 0);
-
-    // Prepare data for the chart within the selected date range
-    const filteredOrders = dateRange.from && dateRange.to 
-        ? orders.filter(order => {
-            const orderDate = startOfDay(order.orderDate);
-            return orderDate >= startOfDay(dateRange.from!) && orderDate <= startOfDay(dateRange.to!);
-        })
-        : orders;
-
-    const dateInterval = dateRange.from && dateRange.to
-        ? eachDayOfInterval({ start: dateRange.from, end: dateRange.to })
-        : Array.from({ length: 30 }, (_, i) => subDays(new Date(), i)).reverse();
-
-    const dataByDay = dateInterval.reduce((acc, dt) => {
-        const dateStr = format(startOfDay(dt), 'yyyy-MM-dd');
-        acc[dateStr] = { profit: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
-        return acc;
-    }, {} as Record<string, Omit<ChartData, 'date'>>);
     
-    filteredOrders.forEach(order => {
-        if (order.orderDate) {
-            const dateStr = format(startOfDay(order.orderDate), 'yyyy-MM-dd');
-            if (dateStr in dataByDay) {
-                const dayData = dataByDay[dateStr];
-                if (order.status) {
-                    dayData[order.status] = (dayData[order.status] || 0) + 1;
-                }
-                if (order.status === 'Delivered') {
-                    dayData.profit += order.profit;
+    let chartData: ChartData[] = [];
+
+    if (view === 'daily') {
+        const filteredOrders = dateRange.from && dateRange.to 
+            ? orders.filter(order => {
+                const orderDate = startOfDay(order.orderDate);
+                return orderDate >= startOfDay(dateRange.from!) && orderDate <= startOfDay(dateRange.to!);
+            })
+            : orders;
+
+        const dateInterval = dateRange.from && dateRange.to
+            ? eachDayOfInterval({ start: dateRange.from, end: dateRange.to })
+            : Array.from({ length: 30 }, (_, i) => subDays(new Date(), i)).reverse();
+
+        const dataByDay = dateInterval.reduce((acc, dt) => {
+            const dateStr = format(startOfDay(dt), 'yyyy-MM-dd');
+            acc[dateStr] = { profit: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
+            return acc;
+        }, {} as Record<string, Omit<ChartData, 'date'>>);
+        
+        filteredOrders.forEach(order => {
+            if (order.orderDate) {
+                const dateStr = format(startOfDay(order.orderDate), 'yyyy-MM-dd');
+                if (dateStr in dataByDay) {
+                    const dayData = dataByDay[dateStr];
+                    if (order.status) {
+                        dayData[order.status] = (dayData[order.status] || 0) + 1;
+                    }
+                    if (order.status === 'Delivered') {
+                        dayData.profit += order.profit;
+                    }
                 }
             }
-        }
-    });
+        });
 
-    const chartData = Object.entries(dataByDay).map(([date, data]) => ({
-      date: format(new Date(date), 'MMM d'),
-      ...data,
-    }));
+        chartData = Object.entries(dataByDay).map(([date, data]) => ({
+          date: format(new Date(date), 'MMM d'),
+          ...data,
+        }));
+    } else { // Monthly view
+        const today = new Date();
+        const last12MonthsInterval = eachMonthOfInterval({
+            start: subMonths(today, 11),
+            end: today
+        });
+        
+        const dataByMonth = last12MonthsInterval.reduce((acc, dt) => {
+            const monthStr = format(startOfMonth(dt), 'yyyy-MM');
+            acc[monthStr] = { profit: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
+            return acc;
+        }, {} as Record<string, Omit<ChartData, 'date'>>);
+
+        orders.forEach(order => {
+            if (order.orderDate) {
+                const monthStr = format(startOfMonth(order.orderDate), 'yyyy-MM');
+                if (monthStr in dataByMonth) {
+                    const monthData = dataByMonth[monthStr];
+                    if (order.status) {
+                        monthData[order.status] = (monthData[order.status] || 0) + 1;
+                    }
+                    if (order.status === 'Delivered') {
+                        monthData.profit += order.profit;
+                    }
+                }
+            }
+        });
+
+        chartData = Object.entries(dataByMonth).map(([date, data]) => ({
+            date: format(new Date(date), 'MMM yyyy'),
+            ...data,
+        }));
+    }
 
 
     const dashboardData: DashboardData = {
@@ -149,24 +185,27 @@ export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [chartView, setChartView] = useState<ChartView>('daily');
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: subDays(new Date(), 29),
     to: new Date(),
   });
 
   useEffect(() => {
-    if (!authLoading && user && date?.from && date?.to) {
+    if (!authLoading && user && (chartView === 'monthly' || (date?.from && date?.to))) {
         setLoading(true);
-        getResellerDashboardData(user.id, date).then(data => {
+        // Ensure date is defined for daily view before fetching
+        const fetchDate = chartView === 'daily' ? date! : { from: subMonths(new Date(), 12), to: new Date() };
+        getResellerDashboardData(user.id, fetchDate, chartView).then(data => {
             setDashboardData(data);
             setLoading(false);
         });
     } else if (!authLoading && !user) {
         setLoading(false);
     }
-  }, [user, authLoading, date]);
+  }, [user, authLoading, date, chartView]);
 
-  if (loading || authLoading || !dashboardData) {
+  if (authLoading || !dashboardData) {
       return <div className="p-8">Loading dashboard...</div>
   }
 
@@ -236,48 +275,58 @@ export default function DashboardPage() {
 
        <Card>
           <CardHeader>
-            <div className="flex justify-between items-start">
-              <div>
-                <CardTitle>অর্ডারের অবস্থা</CardTitle>
-                <CardDescription>আপনার নির্বাচিত সময়সীমার মধ্যে অর্ডারের একটি চিত্র।</CardDescription>
-              </div>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    id="date"
-                    variant={"outline"}
-                    className={cn(
-                      "w-[300px] justify-start text-left font-normal",
-                      !date && "text-muted-foreground"
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date?.from ? (
-                      date.to ? (
-                        <>
-                          {format(date.from, "LLL dd, y")} -{" "}
-                          {format(date.to, "LLL dd, y")}
-                        </>
-                      ) : (
-                        format(date.from, "LLL dd, y")
-                      )
-                    ) : (
-                      <span>একটি তারিখ নির্বাচন করুন</span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="end">
-                  <Calendar
-                    initialFocus
-                    mode="range"
-                    defaultMonth={date?.from}
-                    selected={date}
-                    onSelect={setDate}
-                    numberOfMonths={2}
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
+             <Tabs defaultValue="daily" onValueChange={(value) => setChartView(value as ChartView)}>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle>অর্ডারের অবস্থা</CardTitle>
+                    <CardDescription>আপনার নির্বাচিত সময়সীমার মধ্যে অর্ডারের একটি চিত্র।</CardDescription>
+                  </div>
+                  <div className="flex items-center gap-4">
+                     <TabsList>
+                        <TabsTrigger value="daily">দৈনিক</TabsTrigger>
+                        <TabsTrigger value="monthly">মাসিক</TabsTrigger>
+                    </TabsList>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                        <Button
+                            id="date"
+                            variant={"outline"}
+                            className={cn(
+                            "w-[300px] justify-start text-left font-normal",
+                            !date && "text-muted-foreground",
+                            chartView === 'monthly' && 'opacity-50 cursor-not-allowed'
+                            )}
+                            disabled={chartView === 'monthly'}
+                        >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {date?.from ? (
+                            date.to ? (
+                                <>
+                                {format(date.from, "LLL dd, y")} -{" "}
+                                {format(date.to, "LLL dd, y")}
+                                </>
+                            ) : (
+                                format(date.from, "LLL dd, y")
+                            )
+                            ) : (
+                            <span>একটি তারিখ নির্বাচন করুন</span>
+                            )}
+                        </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="end">
+                        <Calendar
+                            initialFocus
+                            mode="range"
+                            defaultMonth={date?.from}
+                            selected={date}
+                            onSelect={setDate}
+                            numberOfMonths={2}
+                        />
+                        </PopoverContent>
+                    </Popover>
+                  </div>
+                </div>
+            </Tabs>
           </CardHeader>
           <CardContent>
             {loading ? (
