@@ -45,6 +45,7 @@ interface StatData {
 }
 interface ChartData {
     date: string;
+    Orders: number;
     Pending: number;
     Processing: number;
     Delivered: number;
@@ -114,7 +115,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
 
         const dataByDay = dateInterval.reduce((acc, dt) => {
             const dateStr = format(startOfDay(dt), 'yyyy-MM-dd');
-            acc[dateStr] = { Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
+            acc[dateStr] = { Orders: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
             return acc;
         }, {} as Record<string, Omit<ChartData, 'date'>>);
         
@@ -123,6 +124,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
                 const dateStr = format(startOfDay(order.orderDate), 'yyyy-MM-dd');
                 if (dateStr in dataByDay) {
                     const dayData = dataByDay[dateStr];
+                    dayData.Orders += 1;
                     if (order.status) {
                         dayData[order.status] = (dayData[order.status] || 0) + 1;
                     }
@@ -143,7 +145,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
         
         const dataByMonth = last12MonthsInterval.reduce((acc, dt) => {
             const monthStr = format(startOfMonth(dt), 'yyyy-MM');
-            acc[monthStr] = { Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
+            acc[monthStr] = { Orders: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
             return acc;
         }, {} as Record<string, Omit<ChartData, 'date'>>);
 
@@ -152,6 +154,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
                 const monthStr = format(startOfMonth(order.orderDate), 'yyyy-MM');
                 if (monthStr in dataByMonth) {
                     const monthData = dataByMonth[monthStr];
+                    monthData.Orders += 1;
                     if (order.status) {
                         monthData[order.status] = (monthData[order.status] || 0) + 1;
                     }
@@ -181,6 +184,7 @@ const StatCard = ({ title, value, icon: Icon, isHighlighted = false }: { title: 
 );
 
 const chartConfig = {
+  Orders: { label: "Orders", color: "hsl(var(--chart-1))" },
   Pending: { label: "Pending", color: "hsl(var(--chart-2))" },
   Processing: { label: "Processing", color: "hsl(var(--chart-3))" },
   Delivered: { label: "Delivered", color: "hsl(var(--chart-4))" },
@@ -330,6 +334,7 @@ export default function AdminDashboardPage() {
                         content={<ChartTooltipContent />}
                     />
                     <ChartLegend content={<ChartLegendContent />} />
+                    <Line dataKey="Orders" type="monotone" stroke="var(--color-Orders)" strokeWidth={2} dot={false} />
                     <Line dataKey="Pending" type="monotone" stroke="var(--color-Pending)" strokeWidth={2} dot={false} />
                     <Line dataKey="Processing" type="monotone" stroke="var(--color-Processing)" strokeWidth={2} dot={false} />
                     <Line dataKey="Delivered" type="monotone" stroke="var(--color-Delivered)" strokeWidth={2} dot={false} />
