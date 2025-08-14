@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
 import { db } from "@/lib/firebase";
 import type { Order } from '@/lib/types';
-import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import {
   ChartContainer,
   ChartTooltip,
@@ -21,6 +21,11 @@ import { format, subDays, startOfDay } from 'date-fns';
 interface ChartData {
     date: string;
     profit: number;
+    Pending: number;
+    Processing: number;
+    Delivered: number;
+    Returned: number;
+    Cancelled: number;
 }
 interface DashboardData {
     totalOrders: number;
@@ -72,23 +77,29 @@ async function getResellerDashboardData(resellerId: string): Promise<DashboardDa
         return format(startOfDay(d), 'yyyy-MM-dd');
     }).reverse();
 
-    const profitByDay = last30Days.reduce((acc, date) => {
-        acc[date] = 0;
+    const dataByDay = last30Days.reduce((acc, date) => {
+        acc[date] = { profit: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
         return acc;
-    }, {} as Record<string, number>);
+    }, {} as Record<string, Omit<ChartData, 'date'>>);
 
-    deliveredOrdersList.forEach(order => {
+    orders.forEach(order => {
         if (order.orderDate) {
             const dateStr = format(startOfDay(order.orderDate), 'yyyy-MM-dd');
-            if (dateStr in profitByDay) {
-                profitByDay[dateStr] += order.profit;
+            if (dateStr in dataByDay) {
+                const dayData = dataByDay[dateStr];
+                if (order.status) {
+                    dayData[order.status] = (dayData[order.status] || 0) + 1;
+                }
+                if (order.status === 'Delivered') {
+                    dayData.profit += order.profit;
+                }
             }
         }
     });
 
-    const chartData = Object.entries(profitByDay).map(([date, profit]) => ({
+    const chartData = Object.entries(dataByDay).map(([date, data]) => ({
       date: format(new Date(date), 'MMM d'),
-      profit: profit,
+      ...data,
     }));
 
 
@@ -109,10 +120,12 @@ async function getResellerDashboardData(resellerId: string): Promise<DashboardDa
 }
 
 const chartConfig = {
-  profit: {
-    label: "Profit",
-    color: "hsl(var(--chart-1))",
-  },
+  profit: { label: "Profit", color: "hsl(var(--chart-1))" },
+  Pending: { label: "Pending", color: "hsl(var(--chart-2))" },
+  Processing: { label: "Processing", color: "hsl(var(--chart-3))" },
+  Delivered: { label: "Delivered", color: "hsl(var(--chart-4))" },
+  Returned: { label: "Returned", color: "hsl(var(--chart-5))" },
+  Cancelled: { label: "Cancelled", color: "hsl(var(--destructive))" },
 } satisfies ChartConfig
 
 export default function DashboardPage() {
@@ -201,41 +214,43 @@ export default function DashboardPage() {
 
        <Card>
           <CardHeader>
-            <CardTitle>বিগত ৩০ দিনের লাভ</CardTitle>
-            <CardDescription>বিগত ৩০ দিনে আপনার অর্জিত লাভের একটি চিত্র।</CardDescription>
+            <CardTitle>বিগত ৩০ দিনের অর্ডারের অবস্থা</CardTitle>
+            <CardDescription>বিগত ৩০ দিনে আপনার বিভিন্ন স্ট্যাটাসের অর্ডারের একটি চিত্র।</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="h-[250px] w-full">
-              <LineChart accessibilityLayer data={chartData}>
+              <BarChart accessibilityLayer data={chartData}>
                 <CartesianGrid vertical={false} />
                 <XAxis
                   dataKey="date"
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
+                  tickFormatter={(value) => value.slice(0, 6)}
                 />
                  <YAxis
                   stroke="#888888"
                   fontSize={12}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={(value) => `৳${value}`}
+                  allowDecimals={false}
                 />
                 <ChartTooltip
                   cursor={false}
-                  content={<ChartTooltipContent hideLabel />}
+                  content={<ChartTooltipContent />}
                 />
-                <Line
-                  dataKey="profit"
-                  type="monotone"
-                  stroke="var(--color-profit)"
-                  strokeWidth={2}
-                  dot={false}
-                />
-              </LineChart>
+                <Bar dataKey="Pending" fill="var(--color-Pending)" radius={4} />
+                <Bar dataKey="Processing" fill="var(--color-Processing)" radius={4} />
+                <Bar dataKey="Delivered" fill="var(--color-Delivered)" radius={4} />
+                <Bar dataKey="Returned" fill="var(--color-Returned)" radius={4} />
+                <Bar dataKey="Cancelled" fill="var(--color-Cancelled)" radius={4} />
+              </BarChart>
             </ChartContainer>
           </CardContent>
         </Card>
     </div>
   );
 }
+
+
+    
