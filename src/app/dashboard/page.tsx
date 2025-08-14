@@ -2,15 +2,12 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { ShoppingBag, TrendingUp, Users, Package, CircleDollarSign } from "lucide-react";
+import { ShoppingBag, TrendingUp, Package, CircleDollarSign } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useEffect, useState } from "react";
-import { collection, getDocs, query, where, orderBy, limit, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
 import { db } from "@/lib/firebase";
-import type { Order, Product } from '@/lib/types';
-import { format } from "date-fns";
+import type { Order } from '@/lib/types';
 
 async function getResellerDashboardData(resellerId: string) {
     if (!resellerId) {
@@ -19,7 +16,6 @@ async function getResellerDashboardData(resellerId: string) {
             totalProfit: 0,
             totalOrders: 0,
             totalProducts: 0,
-            recentOrders: [],
         };
     }
 
@@ -45,54 +41,20 @@ async function getResellerDashboardData(resellerId: string) {
         } as Order;
     });
 
-    // Sort orders by date descending
-    orders.sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime());
-
     const completedOrders = orders.filter(order => order.status === 'Delivered');
 
     const totalRevenue = completedOrders.reduce((acc, order) => acc + order.totalAmount, 0);
     const totalProfit = completedOrders.reduce((acc, order) => acc + order.profit, 0);
     const totalOrders = orders.length;
     const totalProducts = productSnapshot.size;
-    const recentOrders = orders.slice(0, 5);
     
     return {
         totalRevenue,
         totalProfit,
         totalOrders,
         totalProducts,
-        recentOrders
     };
 }
-
-const getStatusBadgeVariant = (status: Order['status']) => {
-    switch (status) {
-        case 'Pending':
-            return 'secondary';
-        case 'Processing':
-            return 'default';
-        case 'Delivered':
-            return 'default';
-        case 'Cancelled':
-            return 'destructive';
-        case 'Returned':
-            return 'destructive';
-        default:
-            return 'outline';
-    }
-};
-
-const getStatusBadgeClass = (status: Order['status']) => {
-    switch (status) {
-      case 'Delivered':
-        return 'bg-green-100 text-green-800';
-      case 'Processing':
-        return 'bg-blue-100 text-blue-800';
-      default:
-        return '';
-    }
-  };
-
 
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
@@ -101,7 +63,6 @@ export default function DashboardPage() {
       totalProfit: 0,
       totalOrders: 0,
       totalProducts: 0,
-      recentOrders: [] as Order[],
   });
   const [loading, setLoading] = useState(true);
 
@@ -120,7 +81,7 @@ export default function DashboardPage() {
       return <div className="p-8">Loading dashboard...</div>
   }
 
-  const { totalRevenue, totalProfit, totalOrders, totalProducts, recentOrders } = dashboardData;
+  const { totalRevenue, totalProfit, totalOrders, totalProducts } = dashboardData;
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
@@ -167,50 +128,6 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Orders</CardTitle>
-          <CardDescription>An overview of your most recent orders.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Order ID</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Customer Name</TableHead>
-                <TableHead className="text-right">Total Amount</TableHead>
-                <TableHead className="text-right">Your Profit</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recentOrders.length > 0 ? (
-                 recentOrders.map((order) => (
-                    <TableRow key={order.id}>
-                      <TableCell className="font-mono text-xs">{order.id.slice(0, 8)}...</TableCell>
-                      <TableCell>{format(new Date(order.orderDate), 'PP')}</TableCell>
-                      <TableCell className="font-medium">{order.customerName}</TableCell>
-                      <TableCell className="text-right">৳{order.totalAmount.toFixed(0)}</TableCell>
-                      <TableCell className="text-right text-green-600 font-medium">৳{order.profit.toFixed(0)}</TableCell>
-                      <TableCell>
-                        <Badge variant={getStatusBadgeVariant(order.status)} className={getStatusBadgeClass(order.status)}>
-                            {order.status === 'Pending' ? 'বিচারাধীন' : order.status}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))
-              ) : (
-                <TableRow>
-                    <TableCell colSpan={6} className="text-center h-24">You haven&apos;t placed any orders yet.</TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
     </div>
   );
 }
-
