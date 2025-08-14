@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 
 interface StatData {
@@ -235,12 +235,12 @@ export default function AdminDashboardPage() {
         <StatCard title="মোট প্রসেসিং" value={stats.processingOrders} icon={RefreshCw} />
         <StatCard title="মোট রিটার্ন" value={stats.returnedOrders} icon={Undo} />
         <StatCard title="মোট পেন্ডিং অর্ডার" value={stats.pendingOrders} icon={List} isHighlighted={true} />
-        <StatCard title="মোট ডেলিভারি টাকা" value={`৳${stats.totalDeliveredAmount.toFixed(2)}`} icon={DollarSign} />
-        <StatCard title="মোট ক্যানসেল চার্জ" value={`৳${stats.totalCancelCharge.toFixed(2)}`} icon={DollarSign} />
+        <StatCard title="মোট ডেলিভারি টাকা" value={`৳${stats.totalDeliveredAmount.toFixed(0)}`} icon={DollarSign} />
+        <StatCard title="মোট ক্যানসেল চার্জ" value={`৳${stats.totalCancelCharge.toFixed(0)}`} icon={DollarSign} />
 
-        <StatCard title="মোট লাভ" value={`৳${stats.totalProfit.toFixed(2)}`} icon={BarChart} />
+        <StatCard title="মোট লাভ" value={`৳${stats.totalProfit.toFixed(0)}`} icon={BarChart} />
         <StatCard title="মোট উইথড্র সংখ্যা" value={stats.totalWithdrawalCount} icon={Landmark} />
-        <StatCard title="মোট উইথড্র টাকা" value={`৳${stats.totalWithdrawalAmount.toFixed(2)}`} icon={Landmark} />
+        <StatCard title="মোট উইথড্র টাকা" value={`৳${stats.totalWithdrawalAmount.toFixed(0)}`} icon={Landmark} />
         <StatCard title="পেন্ডিং উইথড্র" value={stats.pendingWithdrawal} icon={Hourglass} />
         <StatCard title="কমপ্লিট উইথড্র" value={stats.completedWithdrawal} icon={CheckCircle} />
         
