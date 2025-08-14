@@ -9,12 +9,14 @@ import { useEffect, useState } from "react";
 import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
 import { db } from "@/lib/firebase";
 import type { Order } from '@/lib/types';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import { Line, LineChart, CartesianGrid, XAxis, YAxis, Legend } from "recharts"
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   ChartConfig,
+  ChartLegend,
+  ChartLegendContent,
 } from "@/components/ui/chart"
 import { DateRange } from "react-day-picker"
 import { format, subDays, startOfDay, eachDayOfInterval } from 'date-fns';
@@ -282,32 +284,33 @@ export default function DashboardPage() {
                 <div className="h-[250px] w-full flex items-center justify-center">Loading chart data...</div>
             ) : (
                 <ChartContainer config={chartConfig} className="h-[250px] w-full">
-                <BarChart accessibilityLayer data={chartData}>
+                <LineChart accessibilityLayer data={chartData}>
                     <CartesianGrid vertical={false} />
                     <XAxis
-                    dataKey="date"
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                    tickFormatter={(value) => value}
+                        dataKey="date"
+                        tickLine={false}
+                        axisLine={false}
+                        tickMargin={8}
+                        tickFormatter={(value) => value}
                     />
                     <YAxis
-                    stroke="#888888"
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                    allowDecimals={false}
+                        stroke="#888888"
+                        fontSize={12}
+                        tickLine={false}
+                        axisLine={false}
+                        allowDecimals={false}
                     />
                     <ChartTooltip
-                    cursor={false}
-                    content={<ChartTooltipContent />}
+                        cursor={false}
+                        content={<ChartTooltipContent />}
                     />
-                    <Bar dataKey="Pending" fill="var(--color-Pending)" radius={4} />
-                    <Bar dataKey="Processing" fill="var(--color-Processing)" radius={4} />
-                    <Bar dataKey="Delivered" fill="var(--color-Delivered)" radius={4} />
-                    <Bar dataKey="Returned" fill="var(--color-Returned)" radius={4} />
-                    <Bar dataKey="Cancelled" fill="var(--color-Cancelled)" radius={4} />
-                </BarChart>
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Line dataKey="Pending" type="monotone" stroke="var(--color-Pending)" strokeWidth={2} dot={false} />
+                    <Line dataKey="Processing" type="monotone" stroke="var(--color-Processing)" strokeWidth={2} dot={false} />
+                    <Line dataKey="Delivered" type="monotone" stroke="var(--color-Delivered)" strokeWidth={2} dot={false} />
+                    <Line dataKey="Returned" type="monotone" stroke="var(--color-Returned)" strokeWidth={2} dot={false} />
+                    <Line dataKey="Cancelled" type="monotone" stroke="var(--color-Cancelled)" strokeWidth={2} dot={false} />
+                </LineChart>
                 </ChartContainer>
             )}
           </CardContent>
@@ -315,5 +318,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    
