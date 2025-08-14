@@ -8,7 +8,20 @@ import { useEffect, useState } from "react";
 import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
 import { db } from "@/lib/firebase";
 import type { Order } from '@/lib/types';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartConfig,
+} from "@/components/ui/chart"
+import { format, subDays, startOfDay } from 'date-fns';
 
+
+interface ChartData {
+    date: string;
+    profit: number;
+}
 interface DashboardData {
     totalOrders: number;
     deliveredOrders: number;
@@ -19,6 +32,7 @@ interface DashboardData {
     pendingWithdrawal: number;
     currentBalance: number;
     totalWithdrawal: number;
+    chartData: ChartData[];
 }
 
 async function getResellerDashboardData(resellerId: string): Promise<DashboardData> {
@@ -33,6 +47,7 @@ async function getResellerDashboardData(resellerId: string): Promise<DashboardDa
             pendingWithdrawal: 0,
             currentBalance: 0,
             totalWithdrawal: 0,
+            chartData: []
         };
     }
 
@@ -40,10 +55,42 @@ async function getResellerDashboardData(resellerId: string): Promise<DashboardDa
     const ordersQuery = query(ordersCollection, where('resellerId', '==', resellerId));
     const orderSnapshot = await getDocs(ordersQuery);
     
-    const orders = orderSnapshot.docs.map(doc => doc.data() as Order);
+    const orders = orderSnapshot.docs.map(doc => {
+         const data = doc.data();
+        return {
+            ...data,
+            orderDate: data.orderDate instanceof Timestamp ? data.orderDate.toDate() : new Date(data.orderDate),
+        } as Order;
+    });
 
     const deliveredOrdersList = orders.filter(order => order.status === 'Delivered');
     const currentBalance = deliveredOrdersList.reduce((acc, order) => acc + order.profit, 0);
+
+    // Prepare data for the chart
+    const last30Days = Array.from({ length: 30 }, (_, i) => {
+        const d = subDays(new Date(), i);
+        return format(startOfDay(d), 'yyyy-MM-dd');
+    }).reverse();
+
+    const profitByDay = last30Days.reduce((acc, date) => {
+        acc[date] = 0;
+        return acc;
+    }, {} as Record<string, number>);
+
+    deliveredOrdersList.forEach(order => {
+        if (order.orderDate) {
+            const dateStr = format(startOfDay(order.orderDate), 'yyyy-MM-dd');
+            if (dateStr in profitByDay) {
+                profitByDay[dateStr] += order.profit;
+            }
+        }
+    });
+
+    const chartData = Object.entries(profitByDay).map(([date, profit]) => ({
+      date: format(new Date(date), 'MMM d'),
+      profit: profit,
+    }));
+
 
     const dashboardData: DashboardData = {
         totalOrders: orders.length,
@@ -55,10 +102,18 @@ async function getResellerDashboardData(resellerId: string): Promise<DashboardDa
         pendingWithdrawal: 0, // Placeholder for now
         currentBalance: currentBalance, // Sum of profit from delivered orders
         totalWithdrawal: 0, // Placeholder for now
+        chartData
     };
     
     return dashboardData;
 }
+
+const chartConfig = {
+  profit: {
+    label: "Profit",
+    color: "hsl(var(--chart-1))",
+  },
+} satisfies ChartConfig
 
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
@@ -89,7 +144,8 @@ export default function DashboardPage() {
       cancelledOrders,
       pendingWithdrawal,
       currentBalance,
-      totalWithdrawal
+      totalWithdrawal,
+      chartData,
   } = dashboardData;
 
   const summaryCards = [
@@ -129,7 +185,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
         {statCards.map((card, index) => (
             <Card key={index}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -142,6 +198,44 @@ export default function DashboardPage() {
             </Card>
         ))}
       </div>
+
+       <Card>
+          <CardHeader>
+            <CardTitle>বিগত ৩০ দিনের লাভ</CardTitle>
+            <CardDescription>বিগত ৩০ দিনে আপনার অর্জিত লাভের একটি চিত্র।</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer config={chartConfig} className="h-[250px] w-full">
+              <LineChart accessibilityLayer data={chartData}>
+                <CartesianGrid vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                />
+                 <YAxis
+                  stroke="#888888"
+                  fontSize={12}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(value) => `৳${value}`}
+                />
+                <ChartTooltip
+                  cursor={false}
+                  content={<ChartTooltipContent hideLabel />}
+                />
+                <Line
+                  dataKey="profit"
+                  type="monotone"
+                  stroke="var(--color-profit)"
+                  strokeWidth={2}
+                  dot={false}
+                />
+              </LineChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
     </div>
   );
 }
