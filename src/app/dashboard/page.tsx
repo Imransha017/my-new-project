@@ -1,8 +1,9 @@
 
 'use client';
 
+import * as React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { DollarSign, Landmark, ShoppingCart, Truck, List, RefreshCw, Undo, XCircle, Hourglass } from "lucide-react";
+import { DollarSign, Landmark, ShoppingCart, Truck, List, RefreshCw, Undo, XCircle, Hourglass, Calendar as CalendarIcon } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useEffect, useState } from "react";
 import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
@@ -15,7 +16,12 @@ import {
   ChartTooltipContent,
   ChartConfig,
 } from "@/components/ui/chart"
-import { format, subDays, startOfDay } from 'date-fns';
+import { DateRange } from "react-day-picker"
+import { format, subDays, startOfDay, eachDayOfInterval } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
 
 
 interface ChartData {
@@ -40,7 +46,7 @@ interface DashboardData {
     chartData: ChartData[];
 }
 
-async function getResellerDashboardData(resellerId: string): Promise<DashboardData> {
+async function getResellerDashboardData(resellerId: string, dateRange: DateRange): Promise<DashboardData> {
     if (!resellerId) {
         return {
             totalOrders: 0,
@@ -57,6 +63,8 @@ async function getResellerDashboardData(resellerId: string): Promise<DashboardDa
     }
 
     const ordersCollection = collection(db, 'orders');
+    // Fetch all orders for the reseller first, then filter by date client-side
+    // as Firestore requires an index for range filters on different fields.
     const ordersQuery = query(ordersCollection, where('resellerId', '==', resellerId));
     const orderSnapshot = await getDocs(ordersQuery);
     
@@ -71,18 +79,25 @@ async function getResellerDashboardData(resellerId: string): Promise<DashboardDa
     const deliveredOrdersList = orders.filter(order => order.status === 'Delivered');
     const currentBalance = deliveredOrdersList.reduce((acc, order) => acc + order.profit, 0);
 
-    // Prepare data for the chart
-    const last30Days = Array.from({ length: 30 }, (_, i) => {
-        const d = subDays(new Date(), i);
-        return format(startOfDay(d), 'yyyy-MM-dd');
-    }).reverse();
+    // Prepare data for the chart within the selected date range
+    const filteredOrders = dateRange.from && dateRange.to 
+        ? orders.filter(order => {
+            const orderDate = startOfDay(order.orderDate);
+            return orderDate >= startOfDay(dateRange.from!) && orderDate <= startOfDay(dateRange.to!);
+        })
+        : orders;
 
-    const dataByDay = last30Days.reduce((acc, date) => {
-        acc[date] = { profit: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
+    const dateInterval = dateRange.from && dateRange.to
+        ? eachDayOfInterval({ start: dateRange.from, end: dateRange.to })
+        : Array.from({ length: 30 }, (_, i) => subDays(new Date(), i)).reverse();
+
+    const dataByDay = dateInterval.reduce((acc, dt) => {
+        const dateStr = format(startOfDay(dt), 'yyyy-MM-dd');
+        acc[dateStr] = { profit: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
         return acc;
     }, {} as Record<string, Omit<ChartData, 'date'>>);
-
-    orders.forEach(order => {
+    
+    filteredOrders.forEach(order => {
         if (order.orderDate) {
             const dateStr = format(startOfDay(order.orderDate), 'yyyy-MM-dd');
             if (dateStr in dataByDay) {
@@ -132,17 +147,22 @@ export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [date, setDate] = React.useState<DateRange | undefined>({
+    from: subDays(new Date(), 29),
+    to: new Date(),
+  });
 
   useEffect(() => {
-    if (!authLoading && user) {
-        getResellerDashboardData(user.id).then(data => {
+    if (!authLoading && user && date?.from && date?.to) {
+        setLoading(true);
+        getResellerDashboardData(user.id, date).then(data => {
             setDashboardData(data);
             setLoading(false);
         });
     } else if (!authLoading && !user) {
         setLoading(false);
     }
-  }, [user, authLoading]);
+  }, [user, authLoading, date]);
 
   if (loading || authLoading || !dashboardData) {
       return <div className="p-8">Loading dashboard...</div>
@@ -214,42 +234,86 @@ export default function DashboardPage() {
 
        <Card>
           <CardHeader>
-            <CardTitle>বিগত ৩০ দিনের অর্ডারের অবস্থা</CardTitle>
-            <CardDescription>বিগত ৩০ দিনে আপনার বিভিন্ন স্ট্যাটাসের অর্ডারের একটি চিত্র।</CardDescription>
+            <div className="flex justify-between items-start">
+              <div>
+                <CardTitle>অর্ডারের অবস্থা</CardTitle>
+                <CardDescription>আপনার নির্বাচিত সময়সীমার মধ্যে অর্ডারের একটি চিত্র।</CardDescription>
+              </div>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    id="date"
+                    variant={"outline"}
+                    className={cn(
+                      "w-[300px] justify-start text-left font-normal",
+                      !date && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {date?.from ? (
+                      date.to ? (
+                        <>
+                          {format(date.from, "LLL dd, y")} -{" "}
+                          {format(date.to, "LLL dd, y")}
+                        </>
+                      ) : (
+                        format(date.from, "LLL dd, y")
+                      )
+                    ) : (
+                      <span>একটি তারিখ নির্বাচন করুন</span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="end">
+                  <Calendar
+                    initialFocus
+                    mode="range"
+                    defaultMonth={date?.from}
+                    selected={date}
+                    onSelect={setDate}
+                    numberOfMonths={2}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={chartConfig} className="h-[250px] w-full">
-              <BarChart accessibilityLayer data={chartData}>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={8}
-                  tickFormatter={(value) => value}
-                  interval={0}
-                />
-                 <YAxis
-                  stroke="#888888"
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={false}
-                  allowDecimals={false}
-                />
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent />}
-                />
-                <Bar dataKey="Pending" fill="var(--color-Pending)" radius={4} />
-                <Bar dataKey="Processing" fill="var(--color-Processing)" radius={4} />
-                <Bar dataKey="Delivered" fill="var(--color-Delivered)" radius={4} />
-                <Bar dataKey="Returned" fill="var(--color-Returned)" radius={4} />
-                <Bar dataKey="Cancelled" fill="var(--color-Cancelled)" radius={4} />
-              </BarChart>
-            </ChartContainer>
+            {loading ? (
+                <div className="h-[250px] w-full flex items-center justify-center">Loading chart data...</div>
+            ) : (
+                <ChartContainer config={chartConfig} className="h-[250px] w-full">
+                <BarChart accessibilityLayer data={chartData}>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                    dataKey="date"
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                    tickFormatter={(value) => value}
+                    />
+                    <YAxis
+                    stroke="#888888"
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                    allowDecimals={false}
+                    />
+                    <ChartTooltip
+                    cursor={false}
+                    content={<ChartTooltipContent />}
+                    />
+                    <Bar dataKey="Pending" fill="var(--color-Pending)" radius={4} />
+                    <Bar dataKey="Processing" fill="var(--color-Processing)" radius={4} />
+                    <Bar dataKey="Delivered" fill="var(--color-Delivered)" radius={4} />
+                    <Bar dataKey="Returned" fill="var(--color-Returned)" radius={4} />
+                    <Bar dataKey="Cancelled" fill="var(--color-Cancelled)" radius={4} />
+                </BarChart>
+                </ChartContainer>
+            )}
           </CardContent>
         </Card>
     </div>
   );
 }
 
+    
