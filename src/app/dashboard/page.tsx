@@ -17,6 +17,8 @@ interface DashboardData {
     returnedOrders: number;
     cancelledOrders: number;
     pendingWithdrawal: number;
+    currentBalance: number;
+    totalWithdrawal: number;
 }
 
 async function getResellerDashboardData(resellerId: string): Promise<DashboardData> {
@@ -29,6 +31,8 @@ async function getResellerDashboardData(resellerId: string): Promise<DashboardDa
             returnedOrders: 0,
             cancelledOrders: 0,
             pendingWithdrawal: 0,
+            currentBalance: 0,
+            totalWithdrawal: 0,
         };
     }
 
@@ -38,14 +42,19 @@ async function getResellerDashboardData(resellerId: string): Promise<DashboardDa
     
     const orders = orderSnapshot.docs.map(doc => doc.data() as Order);
 
+    const deliveredOrdersList = orders.filter(order => order.status === 'Delivered');
+    const currentBalance = deliveredOrdersList.reduce((acc, order) => acc + order.profit, 0);
+
     const dashboardData: DashboardData = {
         totalOrders: orders.length,
-        deliveredOrders: orders.filter(order => order.status === 'Delivered').length,
+        deliveredOrders: deliveredOrdersList.length,
         pendingOrders: orders.filter(order => order.status === 'Pending').length,
         processingOrders: orders.filter(order => order.status === 'Processing').length,
         returnedOrders: orders.filter(order => order.status === 'Returned').length,
         cancelledOrders: orders.filter(order => order.status === 'Cancelled').length,
         pendingWithdrawal: 0, // Placeholder for now
+        currentBalance: currentBalance, // Sum of profit from delivered orders
+        totalWithdrawal: 0, // Placeholder for now
     };
     
     return dashboardData;
@@ -78,8 +87,15 @@ export default function DashboardPage() {
       processingOrders,
       returnedOrders,
       cancelledOrders,
-      pendingWithdrawal 
+      pendingWithdrawal,
+      currentBalance,
+      totalWithdrawal
   } = dashboardData;
+
+  const summaryCards = [
+      { title: 'বর্তমান ব্যালেন্স', value: `৳${currentBalance.toFixed(2)}`, description: 'উত্তোলনের জন্য উপলব্ধ', icon: DollarSign, color: 'bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-300' },
+      { title: 'মোট উইথড্র', value: `৳${totalWithdrawal.toFixed(2)}`, description: 'এখন পর্যন্ত সফল উত্তোলন', icon: Landmark, color: 'bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300' },
+  ];
 
   const statCards = [
       { title: 'মোট অর্ডার', value: totalOrders, icon: ShoppingCart },
@@ -96,6 +112,23 @@ export default function DashboardPage() {
       <h1 className="text-3xl font-bold tracking-tight mb-2 font-headline">ড্যাশবোর্ড</h1>
       <p className="text-muted-foreground mb-6">আপনার রিসেলিং কার্যক্রমের সংক্ষিপ্ত বিবরণ।</p>
       
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2 mb-6">
+        {summaryCards.map((card, index) => (
+            <Card key={index} className={card.color}>
+                <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
+                    <div>
+                        <CardTitle className="text-lg font-bold">{card.title}</CardTitle>
+                        <p className="text-xs text-muted-foreground">{card.description}</p>
+                    </div>
+                    <card.icon className="h-6 w-6" />
+                </CardHeader>
+                <CardContent>
+                    <div className="text-3xl font-bold">{card.value}</div>
+                </CardContent>
+            </Card>
+        ))}
+      </div>
+
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {statCards.map((card, index) => (
             <Card key={index}>
