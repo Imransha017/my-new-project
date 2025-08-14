@@ -30,12 +30,13 @@ async function getDashboardData() {
     const totalOrders = orders.length;
     const pendingOrders = orders.filter(o => o.status === 'Pending').length;
     const processingOrders = orders.filter(o => o.status === 'Processing').length;
-    const deliveredOrders = orders.filter(o => o.status === 'Delivered').length;
+    const deliveredOrdersList = orders.filter(o => o.status === 'Delivered');
+    const deliveredOrders = deliveredOrdersList.length;
     const returnedOrders = orders.filter(o => o.status === 'Returned').length;
     const cancelledOrders = orders.filter(o => o.status === 'Cancelled').length;
 
-    const totalDeliveredAmount = deliveredOrders.reduce((sum, order) => sum + order.totalAmount, 0);
-    const totalProfit = deliveredOrders.reduce((sum, order) => sum + order.profit, 0);
+    const totalDeliveredAmount = deliveredOrdersList.reduce((sum, order) => sum + order.totalAmount, 0);
+    const totalProfit = deliveredOrdersList.reduce((sum, order) => sum + order.profit, 0);
     
     // Placeholder values as per image
     const totalCancelCharge = 0;
