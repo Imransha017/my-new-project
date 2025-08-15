@@ -109,7 +109,7 @@ export default function MyOrdersPage() {
                 <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">অর্ডার হিস্টরি</h1>
                 <Card>
                     <CardHeader>
-                        <CardTitle>অর্ডার হিস্টরি</CardTitle>
+                        <CardTitle>আমার অর্ডার</CardTitle>
                         <CardDescription>আপনার সকল অর্ডারের তালিকা এখানে দেখুন।</CardDescription>
                     </CardHeader>
                     <CardContent>

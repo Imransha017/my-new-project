@@ -13,19 +13,21 @@ import {
   SidebarMenuButton,
   SidebarFooter,
   SidebarTrigger,
+  SidebarMenuBadge,
 } from '@/components/ui/sidebar';
 import Logo from '@/components/shared/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, History } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CartProvider } from '@/hooks/use-cart';
+import { CartProvider, useCart } from '@/hooks/use-cart';
 import { useAuth } from '@/hooks/use-auth';
 
 const menuItems = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/dashboard/products', label: 'Products', icon: Package },
-  { href: '/dashboard/my-orders', label: 'Order History', icon: ShoppingCart },
+  { href: '/dashboard/cart', label: 'Cart List', icon: ShoppingCart, isCart: true },
+  { href: '/dashboard/my-orders', label: 'Order History', icon: History },
   { href: '/dashboard/withdraw-money', label: 'Withdraw Money', icon: Landmark },
   { href: '/dashboard/withdrawal-history', label: 'Withdrawal History', icon: History },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
@@ -34,6 +36,7 @@ const menuItems = [
 function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user } = useAuth();
+  const { items } = useCart();
 
   return (
     <SidebarProvider>
@@ -59,6 +62,7 @@ function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
                     <Link href={item.href}>
                       <item.icon className="h-5 w-5" />
                       <span>{item.label}</span>
+                       {item.isCart && items.length > 0 && <SidebarMenuBadge>{items.length}</SidebarMenuBadge>}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
