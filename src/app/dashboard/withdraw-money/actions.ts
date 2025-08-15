@@ -10,9 +10,6 @@ import { Reseller } from '@/lib/types';
 
 const WithdrawalSchema = z.object({
   amount: z.coerce.number().min(300, 'Minimum withdrawal amount is ৳300.'),
-  paymentMethod: z.string().min(1, 'Payment method is required.'),
-  accountNumber: z.string().min(1, 'Account number is required.'),
-  accountType: z.string().optional(),
 });
 
 async function getCurrentBalance(resellerId: string): Promise<number> {
@@ -48,11 +45,12 @@ export async function handleRequestWithdrawal(user: Reseller, prevState: any, fo
         return { success: false, message: 'User not authenticated.' };
     }
 
+    if (!user.paymentDetails) {
+        return { success: false, message: 'Please set your payment details in your profile first.' };
+    }
+
     const validatedFields = WithdrawalSchema.safeParse({
         amount: formData.get('amount'),
-        paymentMethod: formData.get('paymentMethod'),
-        accountNumber: formData.get('accountNumber'),
-        accountType: formData.get('accountType'),
     });
 
     if (!validatedFields.success) {
@@ -63,7 +61,8 @@ export async function handleRequestWithdrawal(user: Reseller, prevState: any, fo
         };
     }
     
-    const { amount, paymentMethod, accountNumber, accountType } = validatedFields.data;
+    const { amount } = validatedFields.data;
+    const { paymentDetails } = user;
 
     try {
         const currentBalance = await getCurrentBalance(user.id);
@@ -79,15 +78,16 @@ export async function handleRequestWithdrawal(user: Reseller, prevState: any, fo
             amount,
             status: 'pending',
             requestDate: Timestamp.now(),
-            paymentMethod,
+            paymentMethod: paymentDetails.method,
             paymentDetails: {
-                number: accountNumber,
-                ...(accountType && { type: accountType }),
+                number: paymentDetails.number,
+                ...(paymentDetails.type && { type: paymentDetails.type }),
             },
         };
 
         await addDoc(collection(db, 'withdrawals'), withdrawalData);
         revalidatePath('/dashboard/withdraw-money');
+        revalidatePath('/dashboard');
         return { success: true, message: 'Withdrawal request submitted successfully!' };
 
     } catch (error) {

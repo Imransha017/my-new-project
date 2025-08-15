@@ -109,6 +109,10 @@ export default function ProfilePage() {
                                 <Label htmlFor="accountNumber">Account Number</Label>
                                 <Input id="accountNumber" defaultValue={user.paymentDetails.number} disabled />
                             </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="accountType">Account Type</Label>
+                                <Input id="accountType" defaultValue={user.paymentDetails.type} disabled />
+                            </div>
                         </CardContent>
                     </Card>
                 ) : (
@@ -116,7 +120,10 @@ export default function ProfilePage() {
                         <Card>
                             <CardHeader>
                                 <CardTitle>Payment Information</CardTitle>
-                                <CardDescription>Update your payment details for withdrawals.</CardDescription>
+                                <CardDescription>
+                                    Add your payment details for withdrawals. 
+                                    <span className="font-semibold text-destructive"> This can only be done once.</span>
+                                </CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div className="space-y-2">

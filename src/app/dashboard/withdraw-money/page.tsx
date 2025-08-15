@@ -10,13 +10,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Landmark, Loader2, Info } from 'lucide-react';
+import { Landmark, Loader2, Info, AlertTriangle } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import type { Order, Withdrawal } from '@/lib/types';
 import React from 'react';
+import Link from 'next/link';
 
 
 async function getBalance(resellerId: string): Promise<number> {
@@ -44,10 +43,10 @@ async function getBalance(resellerId: string): Promise<number> {
 }
 
 
-function SubmitButton() {
+function SubmitButton({disabled}: {disabled?: boolean}) {
     const { pending } = useFormStatus();
     return (
-        <Button type="submit" disabled={pending} className="w-full">
+        <Button type="submit" disabled={pending || disabled} className="w-full">
             {pending ? (
                 <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -141,42 +140,40 @@ export default function WithdrawMoneyPage() {
                             <CardDescription>আপনার টাকা উত্তোলনের জন্য নিচের ফর্মটি পূরণ করুন।</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
-                            <div className="space-y-2">
-                                <Label htmlFor="amount">টাকার পরিমাণ (সর্বনিম্ন ৳300)</Label>
-                                <Input id="amount" name="amount" type="number" placeholder="300" required/>
-                                {state?.issues?.amount && <p className="text-sm text-red-500">{state.issues.amount[0]}</p>}
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="paymentMethod">পেমেন্ট মাধ্যম</Label>
-                                <Select name="paymentMethod" required>
-                                    <SelectTrigger id="paymentMethod">
-                                        <SelectValue placeholder="একটি মাধ্যম নির্বাচন করুন" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Bkash">বিকাশ</SelectItem>
-                                        <SelectItem value="Nagad">নগদ</SelectItem>
-                                        <SelectItem value="Rocket">রকেট</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                {state?.issues?.paymentMethod && <p className="text-sm text-red-500">{state.issues.paymentMethod[0]}</p>}
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="accountNumber">অ্যাকাউন্ট নম্বর</Label>
-                                <Input id="accountNumber" name="accountNumber" placeholder="আপনার অ্যাকাউন্ট নম্বর দিন" required />
-                                {state?.issues?.accountNumber && <p className="text-sm text-red-500">{state.issues.accountNumber[0]}</p>}
-                            </div>
-                             <div className="space-y-2">
-                                <Label>অ্যাকাউন্টের ধরন</Label>
-                                <RadioGroup name="accountType" defaultValue="personal" className="flex gap-4">
-                                    <div className="flex items-center space-x-2">
-                                        <RadioGroupItem value="personal" id="personal" />
-                                        <Label htmlFor="personal">পার্সোনাল</Label>
+                            {!user.paymentDetails ? (
+                                <div className="border-l-4 border-yellow-500 bg-yellow-50 text-yellow-800 p-4 rounded-md flex items-center gap-4">
+                                    <AlertTriangle className="h-6 w-6" />
+                                    <div>
+                                        <h3 className="font-bold">কোনো পেমেন্ট তথ্য পাওয়া যায়নি</h3>
+                                        <p>টাকা উত্তোলনের আবেদন করার আগে অনুগ্রহ করে আপনার <Link href="/dashboard/profile" className="underline font-semibold">প্রোফাইল</Link> থেকে পেমেন্টের বিবরণ যোগ করুন।</p>
                                     </div>
-                                </RadioGroup>
-                            </div>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="amount">টাকার পরিমাণ (সর্বনিম্ন ৳300)</Label>
+                                        <Input id="amount" name="amount" type="number" placeholder="300" required/>
+                                        {state?.issues?.amount && <p className="text-sm text-red-500">{state.issues.amount[0]}</p>}
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="paymentMethod">পেমেন্ট মাধ্যম</Label>
+                                            <Input id="paymentMethod" name="paymentMethod" value={user.paymentDetails.method} disabled />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="accountNumber">অ্যাকাউন্ট নম্বর</Label>
+                                            <Input id="accountNumber" name="accountNumber" value={user.paymentDetails.number} disabled />
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>অ্যাকাউন্টের ধরন</Label>
+                                         <Input name="accountType" value={user.paymentDetails.type} disabled />
+                                    </div>
+                                </>
+                            )}
                         </CardContent>
                         <CardFooter>
-                            <SubmitButton />
+                            <SubmitButton disabled={!user.paymentDetails} />
                         </CardFooter>
                     </Card>
                 </form>
