@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { handleUpdateProfile, handleChangePassword, handleUpdatePaymentDetails } from './actions';
+import { handleUpdateProfile, handleUpdatePaymentDetails } from './actions';
 import { Loader2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -40,14 +40,9 @@ export default function ProfilePage() {
     const updateProfileAction = handleUpdateProfile.bind(null, user!);
     const [updateState, updateFormAction] = useActionState(updateProfileAction, { success: false, message: '' });
 
-    // Password change form
-    const [passwordState, passwordFormAction] = useActionState(handleChangePassword, { success: false, message: '' });
-    const passwordFormRef = useRef<HTMLFormElement>(null);
-
     // Payment details form
     const paymentDetailsAction = handleUpdatePaymentDetails.bind(null, user!);
     const [paymentState, paymentFormAction] = useActionState(paymentDetailsAction, { success: false, message: '' });
-    const paymentFormRef = useRef<HTMLFormElement>(null);
 
 
     useEffect(() => {
@@ -62,19 +57,6 @@ export default function ProfilePage() {
             }
         }
     }, [updateState, toast, login]);
-    
-    useEffect(() => {
-        if (passwordState.message) {
-            toast({
-                title: passwordState.success ? 'Success' : 'Error',
-                description: passwordState.message,
-                variant: passwordState.success ? 'default' : 'destructive',
-            });
-            if (passwordState.success) {
-                passwordFormRef.current?.reset();
-            }
-        }
-    }, [passwordState, toast]);
 
     useEffect(() => {
         if (paymentState.message) {
@@ -137,35 +119,7 @@ export default function ProfilePage() {
                     </Card>
                 </form>
 
-                 <form action={passwordFormAction} ref={passwordFormRef}>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Change Password</CardTitle>
-                            <CardDescription>Update your account password.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="currentPassword">Current Password</Label>
-                                <Input id="currentPassword" name="currentPassword" type="password" required />
-                                {passwordState?.issues?.currentPassword && <p className="text-sm text-red-500">{passwordState.issues.currentPassword[0]}</p>}
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="newPassword">New Password</Label>
-                                <Input id="newPassword" name="newPassword" type="password" required />
-                                {passwordState?.issues?.newPassword && <p className="text-sm text-red-500">{passwordState.issues.newPassword[0]}</p>}
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                                <Input id="confirmPassword" name="confirmPassword" type="password" required />
-                                 {passwordState?.issues?.confirmPassword && <p className="text-sm text-red-500">{passwordState.issues.confirmPassword[0]}</p>}
-                            </div>
-                        </CardContent>
-                        <CardFooter>
-                             <SubmitButton pendingText="Changing Password...">Change Password</SubmitButton>
-                        </CardFooter>
-                    </Card>
-                </form>
-                 <form action={paymentFormAction} ref={paymentFormRef}>
+                 <form action={paymentFormAction}>
                     <Card>
                         <CardHeader>
                             <CardTitle>Payment Information</CardTitle>
