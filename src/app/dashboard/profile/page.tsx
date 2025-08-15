@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { handleUpdateProfile, handleUpdatePaymentDetails } from './actions';
+import { handleUpdatePaymentDetails } from './actions';
 import { Loader2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -36,27 +36,10 @@ export default function ProfilePage() {
     const { user, login, loading } = useAuth();
     const { toast } = useToast();
 
-    // Profile update form
-    const updateProfileAction = handleUpdateProfile.bind(null, user!);
-    const [updateState, updateFormAction] = useActionState(updateProfileAction, { success: false, message: '' });
-
     // Payment details form
     const paymentDetailsAction = handleUpdatePaymentDetails.bind(null, user!);
     const [paymentState, paymentFormAction] = useActionState(paymentDetailsAction, { success: false, message: '' });
 
-
-    useEffect(() => {
-        if (updateState.message) {
-            toast({
-                title: updateState.success ? 'Success' : 'Error',
-                description: updateState.message,
-                variant: updateState.success ? 'default' : 'destructive',
-            });
-            if(updateState.success && updateState.user) {
-                login(updateState.user);
-            }
-        }
-    }, [updateState, toast, login]);
 
     useEffect(() => {
         if (paymentState.message) {
@@ -90,67 +73,78 @@ export default function ProfilePage() {
             </div>
 
             <div className="grid gap-8 md:grid-cols-2">
-                <form action={updateFormAction}>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Profile Information</CardTitle>
-                            <CardDescription>View and update your personal details.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="name">Full Name</Label>
-                                <Input id="name" name="name" defaultValue={user.name} required />
-                                {updateState?.issues?.name && <p className="text-sm text-red-500">{updateState.issues.name[0]}</p>}
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="email">Email Address</Label>
-                                <Input id="email" type="email" defaultValue={user.email} disabled />
-                                <p className="text-xs text-muted-foreground">Email address cannot be changed.</p>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="phoneNumber">Phone Number</Label>
-                                <Input id="phoneNumber" name="phoneNumber" defaultValue={user.phoneNumber} required />
-                                {updateState?.issues?.phoneNumber && <p className="text-sm text-red-500">{updateState.issues.phoneNumber[0]}</p>}
-                            </div>
-                        </CardContent>
-                        <CardFooter>
-                            <SubmitButton pendingText="Updating...">Update Profile</SubmitButton>
-                        </CardFooter>
-                    </Card>
-                </form>
-
-                 <form action={paymentFormAction}>
-                    <Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Profile Information</CardTitle>
+                        <CardDescription>Your personal details. This information cannot be edited.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="name">Full Name</Label>
+                            <Input id="name" name="name" defaultValue={user.name} disabled />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="email">Email Address</Label>
+                            <Input id="email" type="email" defaultValue={user.email} disabled />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="phoneNumber">Phone Number</Label>
+                            <Input id="phoneNumber" name="phoneNumber" defaultValue={user.phoneNumber} disabled />
+                        </div>
+                    </CardContent>
+                </Card>
+                
+                {user.paymentDetails ? (
+                     <Card>
                         <CardHeader>
                             <CardTitle>Payment Information</CardTitle>
-                            <CardDescription>Update your payment details for withdrawals.</CardDescription>
+                            <CardDescription>Your saved payment details. This information cannot be edited.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="space-y-2">
                                 <Label htmlFor="paymentMethod">Payment Method</Label>
-                                 <Select name="paymentMethod" required defaultValue={user.paymentDetails?.method}>
-                                    <SelectTrigger id="paymentMethod">
-                                        <SelectValue placeholder="Select a method" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Bkash">বিকাশ</SelectItem>
-                                        <SelectItem value="Nagad">নগদ</SelectItem>
-                                        <SelectItem value="Rocket">রকেট</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                {paymentState?.issues?.paymentMethod && <p className="text-sm text-red-500">{paymentState.issues.paymentMethod[0]}</p>}
+                                <Input id="paymentMethod" defaultValue={user.paymentDetails.method} disabled />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="accountNumber">Account Number</Label>
-                                <Input id="accountNumber" name="accountNumber" placeholder="Your account number" defaultValue={user.paymentDetails?.number} required />
-                                {paymentState?.issues?.accountNumber && <p className="text-sm text-red-500">{paymentState.issues.accountNumber[0]}</p>}
+                                <Input id="accountNumber" defaultValue={user.paymentDetails.number} disabled />
                             </div>
                         </CardContent>
-                        <CardFooter>
-                           <SubmitButton pendingText="Saving...">Save Payment Info</SubmitButton>
-                        </CardFooter>
                     </Card>
-                </form>
+                ) : (
+                    <form action={paymentFormAction}>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Payment Information</CardTitle>
+                                <CardDescription>Update your payment details for withdrawals.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="paymentMethod">Payment Method</Label>
+                                    <Select name="paymentMethod" required>
+                                        <SelectTrigger id="paymentMethod">
+                                            <SelectValue placeholder="Select a method" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="Bkash">বিকাশ</SelectItem>
+                                            <SelectItem value="Nagad">নগদ</SelectItem>
+                                            <SelectItem value="Rocket">রকেট</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    {paymentState?.issues?.paymentMethod && <p className="text-sm text-red-500">{paymentState.issues.paymentMethod[0]}</p>}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="accountNumber">Account Number</Label>
+                                    <Input id="accountNumber" name="accountNumber" placeholder="Your account number" required />
+                                    {paymentState?.issues?.accountNumber && <p className="text-sm text-red-500">{paymentState.issues.accountNumber[0]}</p>}
+                                </div>
+                            </CardContent>
+                            <CardFooter>
+                            <SubmitButton pendingText="Saving...">Save Payment Info</SubmitButton>
+                            </CardFooter>
+                        </Card>
+                    </form>
+                )}
             </div>
         </div>
     );
