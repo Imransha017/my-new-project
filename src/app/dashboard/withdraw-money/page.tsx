@@ -16,6 +16,7 @@ import { Landmark, Loader2 } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import type { Order, Withdrawal } from '@/lib/types';
+import React from 'react';
 
 
 async function getBalance(resellerId: string): Promise<number> {
@@ -147,10 +148,6 @@ export default function WithdrawMoneyPage() {
                                         <div className="flex items-center space-x-2">
                                             <RadioGroupItem value="personal" id="personal" />
                                             <Label htmlFor="personal">পার্সোনাল</Label>
-                                        </div>
-                                        <div className="flex items-center space-x-2">
-                                            <RadioGroupItem value="agent" id="agent" />
-                                            <Label htmlFor="agent">এজেন্ট</Label>
                                         </div>
                                     </RadioGroup>
                                 </div>
