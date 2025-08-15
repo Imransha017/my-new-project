@@ -53,7 +53,7 @@ interface OrderChartData {
     Cancelled: number;
 }
 interface WithdrawalChartData {
-    month: string;
+    date: string;
     totalAmount: number;
     completed: number;
     pending: number;
@@ -121,30 +121,25 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
     };
     
     let orderChartData: OrderChartData[] = [];
+    let withdrawalChartData: WithdrawalChartData[] = [];
 
     if (view === 'daily') {
-        const filteredOrders = dateRange.from && dateRange.to 
-            ? orders.filter(order => {
-                const orderDate = startOfDay(order.orderDate);
-                return orderDate >= startOfDay(dateRange.from!) && orderDate <= startOfDay(dateRange.to!);
-            })
-            : orders;
-
         const dateInterval = dateRange.from && dateRange.to
             ? eachDayOfInterval({ start: dateRange.from, end: dateRange.to })
             : Array.from({ length: 30 }, (_, i) => subDays(new Date(), i)).reverse();
 
-        const dataByDay = dateInterval.reduce((acc, dt) => {
+        // Process Orders
+        const orderDataByDay = dateInterval.reduce((acc, dt) => {
             const dateStr = format(startOfDay(dt), 'yyyy-MM-dd');
             acc[dateStr] = { Orders: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
             return acc;
         }, {} as Record<string, Omit<OrderChartData, 'date'>>);
         
-        filteredOrders.forEach(order => {
+        orders.forEach(order => {
             if (order.orderDate) {
                 const dateStr = format(startOfDay(order.orderDate), 'yyyy-MM-dd');
-                if (dateStr in dataByDay) {
-                    const dayData = dataByDay[dateStr];
+                if (dateStr in orderDataByDay) {
+                    const dayData = orderDataByDay[dateStr];
                     dayData.Orders += 1;
                     if (order.status) {
                         dayData[order.status] = (dayData[order.status] || 0) + 1;
@@ -152,19 +147,41 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
                 }
             }
         });
-
-        orderChartData = Object.entries(dataByDay).map(([date, data]) => ({
-          date: format(new Date(date), 'MMM d'),
-          ...data,
+        orderChartData = Object.entries(orderDataByDay).map(([date, data]) => ({
+          date: format(new Date(date), 'MMM d'), ...data,
         }));
+        
+        // Process Withdrawals
+        const withdrawalDataByDay = dateInterval.reduce((acc, dt) => {
+            const dateStr = format(startOfDay(dt), 'yyyy-MM-dd');
+            acc[dateStr] = { totalAmount: 0, completed: 0, pending: 0 };
+            return acc;
+        }, {} as Record<string, Omit<WithdrawalChartData, 'date'>>);
+
+        withdrawals.forEach(withdrawal => {
+             const dateStr = format(startOfDay(withdrawal.requestDate), 'yyyy-MM-dd');
+             if(dateStr in withdrawalDataByDay) {
+                 const dayData = withdrawalDataByDay[dateStr];
+                 if(withdrawal.status === 'completed') {
+                     dayData.totalAmount += withdrawal.amount;
+                     dayData.completed += 1;
+                 }
+                 if(withdrawal.status === 'pending') {
+                     dayData.pending += 1;
+                 }
+             }
+        });
+        withdrawalChartData = Object.entries(withdrawalDataByDay).map(([date, data]) => ({
+            date: format(new Date(date), 'MMM d'), ...data
+        }));
+
+
     } else { // Monthly view
         const today = new Date();
-        const last12MonthsInterval = eachMonthOfInterval({
-            start: subMonths(today, 11),
-            end: today
-        });
+        const last12MonthsInterval = eachMonthOfInterval({ start: subMonths(today, 11), end: today });
         
-        const dataByMonth = last12MonthsInterval.reduce((acc, dt) => {
+        // Process Orders
+        const orderDataByMonth = last12MonthsInterval.reduce((acc, dt) => {
             const monthStr = format(startOfMonth(dt), 'yyyy-MM');
             acc[monthStr] = { Orders: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
             return acc;
@@ -173,8 +190,8 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
         orders.forEach(order => {
             if (order.orderDate) {
                 const monthStr = format(startOfMonth(order.orderDate), 'yyyy-MM');
-                if (monthStr in dataByMonth) {
-                    const monthData = dataByMonth[monthStr];
+                if (monthStr in orderDataByMonth) {
+                    const monthData = orderDataByMonth[monthStr];
                     monthData.Orders += 1;
                     if (order.status) {
                         monthData[order.status] = (monthData[order.status] || 0) + 1;
@@ -182,43 +199,34 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
                 }
             }
         });
+        orderChartData = Object.entries(orderDataByMonth).map(([date, data]) => ({
+            date: format(new Date(date), 'MMM yyyy'), ...data,
+        }));
 
-        orderChartData = Object.entries(dataByMonth).map(([date, data]) => ({
-            date: format(new Date(date), 'MMM yyyy'),
-            ...data,
+        // Process Withdrawals
+        const withdrawalDataByMonth = last12MonthsInterval.reduce((acc, dt) => {
+            const monthStr = format(startOfMonth(dt), 'yyyy-MM');
+            acc[monthStr] = { totalAmount: 0, completed: 0, pending: 0 };
+            return acc;
+        }, {} as Record<string, Omit<WithdrawalChartData, 'date'>>);
+    
+        withdrawals.forEach(withdrawal => {
+            const monthStr = format(startOfMonth(withdrawal.requestDate), 'yyyy-MM');
+            if (monthStr in withdrawalDataByMonth) {
+                const monthData = withdrawalDataByMonth[monthStr];
+                if (withdrawal.status === 'completed') {
+                    monthData.totalAmount += withdrawal.amount;
+                    monthData.completed += 1;
+                }
+                if(withdrawal.status === 'pending') {
+                    monthData.pending +=1;
+                }
+            }
+        });
+        withdrawalChartData = Object.entries(withdrawalDataByMonth).map(([date, data]) => ({
+            date: format(new Date(date), 'MMM yyyy'), ...data,
         }));
     }
-
-    const last12MonthsInterval = eachMonthOfInterval({
-        start: subMonths(new Date(), 11),
-        end: new Date()
-    });
-
-    const withdrawalDataByMonth = last12MonthsInterval.reduce((acc, dt) => {
-        const monthStr = format(startOfMonth(dt), 'yyyy-MM');
-        acc[monthStr] = { totalAmount: 0, completed: 0, pending: 0 };
-        return acc;
-    }, {} as Record<string, Omit<WithdrawalChartData, 'month'>>);
-    
-    withdrawals.forEach(withdrawal => {
-        const monthStr = format(startOfMonth(withdrawal.requestDate), 'yyyy-MM');
-        if (monthStr in withdrawalDataByMonth) {
-            const monthData = withdrawalDataByMonth[monthStr];
-            if (withdrawal.status === 'completed') {
-                monthData.totalAmount += withdrawal.amount;
-                monthData.completed += 1;
-            }
-            if(withdrawal.status === 'pending') {
-                monthData.pending +=1;
-            }
-        }
-    });
-
-    const withdrawalChartData: WithdrawalChartData[] = Object.entries(withdrawalDataByMonth).map(([month, data]) => ({
-        month: format(new Date(month), 'MMM yyyy'),
-        ...data,
-    }));
-
 
     return { stats, orderChartData, withdrawalChartData };
 }
@@ -411,7 +419,7 @@ export default function AdminDashboardPage() {
         <Card>
             <CardHeader>
                 <CardTitle>উইথড্র ট্রেন্ড</CardTitle>
-                <CardDescription>মাসিক ভিত্তিতে উইথড্র পরিসংখ্যান।</CardDescription>
+                <CardDescription>আপনার নির্বাচিত সময়সীমার মধ্যে উইথড্র পরিসংখ্যান।</CardDescription>
             </CardHeader>
             <CardContent>
                 {loading ? (
@@ -421,10 +429,11 @@ export default function AdminDashboardPage() {
                         <LineChart accessibilityLayer data={withdrawalChartData}>
                             <CartesianGrid vertical={false} />
                             <XAxis
-                                dataKey="month"
+                                dataKey="date"
                                 tickLine={false}
                                 axisLine={false}
                                 tickMargin={8}
+                                tickFormatter={(value) => value}
                             />
                             <YAxis 
                                 yAxisId="left" 
@@ -449,9 +458,9 @@ export default function AdminDashboardPage() {
                                 content={<ChartTooltipContent />} 
                             />
                             <ChartLegend content={<ChartLegendContent />} />
-                            <Line yAxisId="left" dataKey="totalAmount" type="monotone" stroke="var(--color-totalAmount)" strokeWidth={2} dot={false} />
-                            <Line yAxisId="right" dataKey="completed" type="monotone" stroke="var(--color-completed)" strokeWidth={2} dot={false} />
-                            <Line yAxisId="right" dataKey="pending" type="monotone" stroke="var(--color-pending)" strokeWidth={2} dot={false} />
+                            <Line yAxisId="left" dataKey="totalAmount" type="monotone" stroke="var(--color-totalAmount)" strokeWidth={2} dot={false} name="Total Amount" />
+                            <Line yAxisId="right" dataKey="completed" type="monotone" stroke="var(--color-completed)" strokeWidth={2} dot={false} name="Completed" />
+                            <Line yAxisId="right" dataKey="pending" type="monotone" stroke="var(--color-pending)" strokeWidth={2} dot={false} name="Pending" />
                         </LineChart>
                     </ChartContainer>
                 )}
