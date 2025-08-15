@@ -58,10 +58,17 @@ interface WithdrawalChartData {
     completed: number;
     pending: number;
 }
+interface FinancialChartData {
+    date: string;
+    profit: number;
+    deliveredAmount: number;
+    cancelCharge: number;
+}
 interface DashboardData {
     stats: StatData;
     orderChartData: OrderChartData[];
     withdrawalChartData: WithdrawalChartData[];
+    financialChartData: FinancialChartData[];
 }
 
 type ChartView = 'daily' | 'monthly';
@@ -122,6 +129,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
     
     let orderChartData: OrderChartData[] = [];
     let withdrawalChartData: WithdrawalChartData[] = [];
+    let financialChartData: FinancialChartData[] = [];
 
     if (view === 'daily') {
         const dateInterval = dateRange.from && dateRange.to
@@ -175,6 +183,28 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
             date: format(new Date(date), 'MMM d'), ...data
         }));
 
+        // Process Financials
+        const financialDataByDay = dateInterval.reduce((acc, dt) => {
+            const dateStr = format(startOfDay(dt), 'yyyy-MM-dd');
+            acc[dateStr] = { profit: 0, deliveredAmount: 0, cancelCharge: 0 };
+            return acc;
+        }, {} as Record<string, Omit<FinancialChartData, 'date'>>);
+
+        orders.forEach(order => {
+            const dateStr = format(startOfDay(order.orderDate), 'yyyy-MM-dd');
+            if (dateStr in financialDataByDay) {
+                const dayData = financialDataByDay[dateStr];
+                if (order.status === 'Delivered') {
+                    dayData.profit += order.profit;
+                    dayData.deliveredAmount += order.totalAmount;
+                }
+                // Add logic for cancel charge if applicable
+            }
+        });
+        financialChartData = Object.entries(financialDataByDay).map(([date, data]) => ({
+            date: format(new Date(date), 'MMM d'), ...data,
+        }));
+
 
     } else { // Monthly view
         const today = new Date();
@@ -226,9 +256,31 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
         withdrawalChartData = Object.entries(withdrawalDataByMonth).map(([date, data]) => ({
             date: format(new Date(date), 'MMM yyyy'), ...data,
         }));
+
+        // Process Financials
+        const financialDataByMonth = last12MonthsInterval.reduce((acc, dt) => {
+            const monthStr = format(startOfMonth(dt), 'yyyy-MM');
+            acc[monthStr] = { profit: 0, deliveredAmount: 0, cancelCharge: 0 };
+            return acc;
+        }, {} as Record<string, Omit<FinancialChartData, 'date'>>);
+
+        orders.forEach(order => {
+            const monthStr = format(startOfMonth(order.orderDate), 'yyyy-MM');
+            if (monthStr in financialDataByMonth) {
+                const monthData = financialDataByMonth[monthStr];
+                if (order.status === 'Delivered') {
+                    monthData.profit += order.profit;
+                    monthData.deliveredAmount += order.totalAmount;
+                }
+                 // Add logic for cancel charge if applicable
+            }
+        });
+        financialChartData = Object.entries(financialDataByMonth).map(([date, data]) => ({
+            date: format(new Date(date), 'MMM yyyy'), ...data,
+        }));
     }
 
-    return { stats, orderChartData, withdrawalChartData };
+    return { stats, orderChartData, withdrawalChartData, financialChartData };
 }
 
 const StatCard = ({ title, value, icon: Icon, isHighlighted = false }: { title: string, value: string | number, icon: React.ElementType, isHighlighted?: boolean }) => (
@@ -258,32 +310,43 @@ const withdrawalChartConfig = {
   pending: { label: "পেন্ডিং", color: "hsl(var(--chart-3))" },
 } satisfies ChartConfig;
 
+const financialChartConfig = {
+  profit: { label: "লাভ", color: "hsl(var(--chart-1))" },
+  deliveredAmount: { label: "ডেলিভারি টাকা", color: "hsl(var(--chart-2))" },
+  cancelCharge: { label: "ক্যানসেল চার্জ", color: "hsl(var(--destructive))" },
+} satisfies ChartConfig;
+
 
 export default function AdminDashboardPage() {
     const [dashboardData, setDashboardData] = React.useState<DashboardData | null>(null);
     const [loading, setLoading] = React.useState(true);
+    const [lastUpdated, setLastUpdated] = React.useState(new Date());
     
+    // State for Order Chart
     const [orderChartView, setOrderChartView] = React.useState<ChartView>('daily');
     const [orderDate, setOrderDate] = React.useState<DateRange | undefined>({
         from: subDays(new Date(), 29),
         to: new Date(),
     });
 
+    // State for Withdrawal Chart
     const [withdrawalChartView, setWithdrawalChartView] = React.useState<ChartView>('daily');
     const [withdrawalDate, setWithdrawalDate] = React.useState<DateRange | undefined>({
         from: subDays(new Date(), 29),
         to: new Date(),
     });
 
-    const [lastUpdated, setLastUpdated] = React.useState(new Date());
+    // State for Financial Chart
+    const [financialChartView, setFinancialChartView] = React.useState<ChartView>('daily');
+    const [financialDate, setFinancialDate] = React.useState<DateRange | undefined>({
+        from: subDays(new Date(), 29),
+        to: new Date(),
+    });
 
-    const fetchData = React.useCallback(async () => {
+    const fetchData = React.useCallback(async (view: ChartView, range: DateRange) => {
         setLoading(true);
-        const currentView = orderChartView; // Could be either, they are synced for now
-        const currentDateRange = currentView === 'daily' ? (orderDate || { from: subDays(new Date(), 29), to: new Date() }) : { from: subMonths(new Date(), 12), to: new Date() };
-
         try {
-            const data = await getDashboardData(currentDateRange, currentView);
+            const data = await getDashboardData(range, view);
             setDashboardData(data);
             setLastUpdated(new Date());
         } catch (err) {
@@ -291,11 +354,22 @@ export default function AdminDashboardPage() {
         } finally {
             setLoading(false);
         }
-    }, [orderChartView, orderDate]);
+    }, []);
+
+     React.useEffect(() => {
+        const currentRange = orderChartView === 'daily' ? (orderDate ?? { from: subDays(new Date(), 29), to: new Date() }) : { from: subMonths(new Date(), 12), to: new Date() };
+        fetchData(orderChartView, currentRange);
+    }, [orderChartView, orderDate, fetchData]);
 
     React.useEffect(() => {
-        fetchData();
-    }, [fetchData]);
+        const currentRange = withdrawalChartView === 'daily' ? (withdrawalDate ?? { from: subDays(new Date(), 29), to: new Date() }) : { from: subMonths(new Date(), 12), to: new Date() };
+        fetchData(withdrawalChartView, currentRange);
+    }, [withdrawalChartView, withdrawalDate, fetchData]);
+
+    React.useEffect(() => {
+        const currentRange = financialChartView === 'daily' ? (financialDate ?? { from: subDays(new Date(), 29), to: new Date() }) : { from: subMonths(new Date(), 12), to: new Date() };
+        fetchData(financialChartView, currentRange);
+    }, [financialChartView, financialDate, fetchData]);
 
 
   if (loading || !dashboardData) {
@@ -306,6 +380,7 @@ export default function AdminDashboardPage() {
     stats,
     orderChartData,
     withdrawalChartData,
+    financialChartData
   } = dashboardData;
   
   return (
@@ -531,6 +606,99 @@ export default function AdminDashboardPage() {
                             <Line yAxisId="left" dataKey="totalAmount" type="monotone" stroke="var(--color-totalAmount)" strokeWidth={2} dot={false} name="Total Amount" />
                             <Line yAxisId="right" dataKey="completed" type="monotone" stroke="var(--color-completed)" strokeWidth={2} dot={false} name="Completed" />
                             <Line yAxisId="right" dataKey="pending" type="monotone" stroke="var(--color-pending)" strokeWidth={2} dot={false} name="Pending" />
+                        </LineChart>
+                    </ChartContainer>
+                )}
+            </CardContent>
+        </Card>
+
+        <Card>
+            <CardHeader>
+               <Tabs defaultValue="daily" onValueChange={(value) => setFinancialChartView(value as ChartView)}>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle>আর্থিক ট্রেন্ড</CardTitle>
+                    <CardDescription>
+                        আপনার নির্বাচিত সময়সীমার মধ্যে আর্থিক পরিসংখ্যান। সর্বশেষ আপডেট: {format(lastUpdated, 'PPpp')}
+                    </CardDescription>
+                  </div>
+                  <div className="flex items-center gap-4">
+                     <TabsList>
+                        <TabsTrigger value="daily">দৈনিক</TabsTrigger>
+                        <TabsTrigger value="monthly">মাসিক</TabsTrigger>
+                    </TabsList>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                        <Button
+                            id="financial-date"
+                            variant={"outline"}
+                            className={cn(
+                            "w-[300px] justify-start text-left font-normal",
+                            !financialDate && "text-muted-foreground",
+                            financialChartView === 'monthly' && 'opacity-50 cursor-not-allowed'
+                            )}
+                            disabled={financialChartView === 'monthly'}
+                        >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {financialDate?.from ? (
+                            financialDate.to ? (
+                                <>
+                                {format(financialDate.from, "LLL dd, y")} -{" "}
+                                {format(financialDate.to, "LLL dd, y")}
+                                </>
+                            ) : (
+                                format(financialDate.from, "LLL dd, y")
+                            )
+                            ) : (
+                            <span>একটি তারিখ নির্বাচন করুন</span>
+                            )}
+                        </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="end">
+                        <Calendar
+                            initialFocus
+                            mode="range"
+                            defaultMonth={financialDate?.from}
+                            selected={financialDate}
+                            onSelect={setFinancialDate}
+                            numberOfMonths={2}
+                        />
+                        </PopoverContent>
+                    </Popover>
+                  </div>
+                </div>
+            </Tabs>
+            </CardHeader>
+            <CardContent>
+                {loading ? (
+                    <div className="h-[250px] w-full flex items-center justify-center">Loading chart data...</div>
+                ) : (
+                    <ChartContainer config={financialChartConfig} className="h-[250px] w-full">
+                        <LineChart accessibilityLayer data={financialChartData}>
+                            <CartesianGrid vertical={false} />
+                            <XAxis
+                                dataKey="date"
+                                tickLine={false}
+                                axisLine={false}
+                                tickMargin={8}
+                                tickFormatter={(value) => value}
+                            />
+                            <YAxis 
+                                stroke="#888888"
+                                fontSize={12}
+                                tickLine={false}
+                                axisLine={false}
+                                allowDecimals={false}
+                                tickFormatter={(value) => `৳${value}`}
+                            />
+                            <ChartTooltip 
+                                cursor={false}
+                                content={<ChartTooltipContent />} 
+                            />
+                            <ChartLegend content={<ChartLegendContent />} />
+                            <Line dataKey="profit" type="monotone" stroke="var(--color-profit)" strokeWidth={2} dot={false} name="লাভ" />
+                            <Line dataKey="deliveredAmount" type="monotone" stroke="var(--color-deliveredAmount)" strokeWidth={2} dot={false} name="ডেলিভারি টাকা" />
+                            <Line dataKey="cancelCharge" type="monotone" stroke="var(--color-cancelCharge)" strokeWidth={2} dot={false} name="ক্যানসেল চার্জ" />
                         </LineChart>
                     </ChartContainer>
                 )}
