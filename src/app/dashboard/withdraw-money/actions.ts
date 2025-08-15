@@ -9,7 +9,7 @@ import type { Order, Withdrawal } from '@/lib/types';
 import { Reseller } from '@/lib/types';
 
 const WithdrawalSchema = z.object({
-  amount: z.coerce.number().min(500, 'Minimum withdrawal amount is ৳500.'),
+  amount: z.coerce.number().min(300, 'Minimum withdrawal amount is ৳300.'),
   paymentMethod: z.string().min(1, 'Payment method is required.'),
   accountNumber: z.string().min(1, 'Account number is required.'),
   accountType: z.string().optional(),

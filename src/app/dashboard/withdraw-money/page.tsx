@@ -24,15 +24,21 @@ async function getBalance(resellerId: string): Promise<number> {
     const withdrawalsCol = collection(db, 'withdrawals');
 
     const deliveredOrdersQuery = query(ordersCol, where('resellerId', '==', resellerId), where('status', '==', 'Delivered'));
-    const completedWithdrawalsQuery = query(withdrawalsCol, where('resellerId', '==', resellerId), where('status', '==', 'completed'));
+    const allWithdrawalsQuery = query(withdrawalsCol, where('resellerId', '==', resellerId));
     
-    const [deliveredOrdersSnapshot, completedWithdrawalsSnapshot] = await Promise.all([
+    const [deliveredOrdersSnapshot, allWithdrawalsSnapshot] = await Promise.all([
         getDocs(deliveredOrdersQuery),
-        getDocs(completedWithdrawalsQuery),
+        getDocs(allWithdrawalsQuery),
     ]);
 
     const totalProfit = deliveredOrdersSnapshot.docs.reduce((sum, doc) => sum + (doc.data() as Order).profit, 0);
-    const totalWithdrawn = completedWithdrawalsSnapshot.docs.reduce((sum, doc) => sum + (doc.data() as Withdrawal).amount, 0);
+    const totalWithdrawn = allWithdrawalsSnapshot.docs.reduce((sum, doc) => {
+        const withdrawal = doc.data() as Withdrawal;
+        if (withdrawal.status === 'completed' || withdrawal.status === 'pending') {
+            return sum + withdrawal.amount;
+        }
+        return sum;
+    }, 0);
 
     return totalProfit - totalWithdrawn;
 }
@@ -82,7 +88,7 @@ export default function WithdrawMoneyPage() {
                 setLoadingBalance(false);
             })
         }
-    }, [user]);
+    }, [user, state]);
 
     if (authLoading || loadingBalance) {
         return <div className="p-8">Loading...</div>
@@ -119,8 +125,8 @@ export default function WithdrawMoneyPage() {
                             </CardHeader>
                             <CardContent className="space-y-6">
                                 <div className="space-y-2">
-                                    <Label htmlFor="amount">টাকার পরিমাণ (সর্বনিম্ন ৳500)</Label>
-                                    <Input id="amount" name="amount" type="number" placeholder="500" required/>
+                                    <Label htmlFor="amount">টাকার পরিমাণ (সর্বনিম্ন ৳300)</Label>
+                                    <Input id="amount" name="amount" type="number" placeholder="300" required/>
                                     {state?.issues?.amount && <p className="text-sm text-red-500">{state.issues.amount[0]}</p>}
                                 </div>
                                 <div className="space-y-2">
