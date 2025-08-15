@@ -104,6 +104,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
     });
 
     const deliveredOrdersList = orders.filter(o => o.status === 'Delivered');
+    const cancelledOrReturnedOrders = orders.filter(o => o.status === 'Cancelled' || o.status === 'Returned');
 
     const completedWithdrawals = withdrawals.filter(w => w.status === 'completed');
     const pendingWithdrawals = withdrawals.filter(w => w.status === 'pending');
@@ -119,7 +120,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
         cancelledOrders: orders.filter(o => o.status === 'Cancelled').length,
         totalDeliveredAmount: deliveredOrdersList.reduce((sum, order) => sum + order.totalAmount, 0),
         totalProfit: deliveredOrdersList.reduce((sum, order) => sum + order.profit, 0),
-        totalCancelCharge: 0,
+        totalCancelCharge: cancelledOrReturnedOrders.reduce((sum, order) => sum + order.courierCharge, 0),
         totalWithdrawalCount: withdrawals.length,
         totalWithdrawalAmount: completedWithdrawals.reduce((sum, w) => sum + w.amount, 0),
         pendingWithdrawalCount: pendingWithdrawals.length,
@@ -198,7 +199,9 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
                     dayData.profit += order.profit;
                     dayData.deliveredAmount += order.totalAmount;
                 }
-                // Add logic for cancel charge if applicable
+                if (order.status === 'Cancelled' || order.status === 'Returned') {
+                    dayData.cancelCharge += order.courierCharge;
+                }
             }
         });
         financialChartData = Object.entries(financialDataByDay).map(([date, data]) => ({
@@ -272,7 +275,9 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
                     monthData.profit += order.profit;
                     monthData.deliveredAmount += order.totalAmount;
                 }
-                 // Add logic for cancel charge if applicable
+                if (order.status === 'Cancelled' || order.status === 'Returned') {
+                    monthData.cancelCharge += order.courierCharge;
+                }
             }
         });
         financialChartData = Object.entries(financialDataByMonth).map(([date, data]) => ({
@@ -707,3 +712,4 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
