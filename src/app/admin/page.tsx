@@ -6,8 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Users, UserPlus, ShoppingCart, List, RefreshCw, Undo, XCircle, Truck, DollarSign, BarChart, Landmark, Hourglass, CheckCircle, Ticket, Calendar as CalendarIcon } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, query, Timestamp } from 'firebase/firestore';
-import type { Order, Reseller } from '@/lib/types';
-import { Line, LineChart, CartesianGrid, XAxis, YAxis, Legend, Bar, BarChart as RechartsBarChart } from "recharts";
+import type { Order, Reseller, Withdrawal } from '@/lib/types';
+import { Line, LineChart, CartesianGrid, XAxis, YAxis, Legend } from "recharts";
 import {
   ChartContainer,
   ChartTooltip,
@@ -39,8 +39,8 @@ interface StatData {
     totalProfit: number;
     totalWithdrawalCount: number;
     totalWithdrawalAmount: number;
-    pendingWithdrawal: number;
-    completedWithdrawal: number;
+    pendingWithdrawalCount: number;
+    completedWithdrawalCount: number;
     openSupportTickets: number;
 }
 interface OrderChartData {
@@ -69,10 +69,12 @@ type ChartView = 'daily' | 'monthly';
 async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<DashboardData> {
     const resellersCollection = collection(db, 'resellers');
     const ordersCollection = collection(db, 'orders');
+    const withdrawalsCollection = collection(db, 'withdrawals');
 
-    const [resellerSnapshot, orderSnapshot] = await Promise.all([
+    const [resellerSnapshot, orderSnapshot, withdrawalSnapshot] = await Promise.all([
         getDocs(resellersCollection),
-        getDocs(query(ordersCollection))
+        getDocs(query(ordersCollection)),
+        getDocs(query(withdrawalsCollection))
     ]);
 
     const resellers = resellerSnapshot.docs.map(doc => doc.data() as Omit<Reseller, 'id'>);
@@ -85,7 +87,19 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
         } as Order;
     });
 
+    const withdrawals = withdrawalSnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+            ...data,
+            id: doc.id,
+            requestDate: data.requestDate instanceof Timestamp ? data.requestDate.toDate() : new Date(),
+        } as Withdrawal;
+    });
+
     const deliveredOrdersList = orders.filter(o => o.status === 'Delivered');
+
+    const completedWithdrawals = withdrawals.filter(w => w.status === 'completed');
+    const pendingWithdrawals = withdrawals.filter(w => w.status === 'pending');
 
     const stats: StatData = {
         totalResellers: resellers.length,
@@ -99,10 +113,10 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
         totalDeliveredAmount: deliveredOrdersList.reduce((sum, order) => sum + order.totalAmount, 0),
         totalProfit: deliveredOrdersList.reduce((sum, order) => sum + order.profit, 0),
         totalCancelCharge: 0,
-        totalWithdrawalCount: 0,
-        totalWithdrawalAmount: 0,
-        pendingWithdrawal: 0,
-        completedWithdrawal: 0,
+        totalWithdrawalCount: withdrawals.length,
+        totalWithdrawalAmount: completedWithdrawals.reduce((sum, w) => sum + w.amount, 0),
+        pendingWithdrawalCount: pendingWithdrawals.length,
+        completedWithdrawalCount: completedWithdrawals.length,
         openSupportTickets: 0,
     };
     
@@ -175,15 +189,34 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
         }));
     }
 
-    // Placeholder data for withdrawal chart
-    const withdrawalChartData: WithdrawalChartData[] = eachMonthOfInterval({
+    const last12MonthsInterval = eachMonthOfInterval({
         start: subMonths(new Date(), 11),
         end: new Date()
-    }).map(month => ({
-        month: format(month, 'MMM yyyy'),
-        totalAmount: Math.floor(Math.random() * 50000) + 10000,
-        completed: Math.floor(Math.random() * 20) + 5,
-        pending: Math.floor(Math.random() * 5) + 1
+    });
+
+    const withdrawalDataByMonth = last12MonthsInterval.reduce((acc, dt) => {
+        const monthStr = format(startOfMonth(dt), 'yyyy-MM');
+        acc[monthStr] = { totalAmount: 0, completed: 0, pending: 0 };
+        return acc;
+    }, {} as Record<string, Omit<WithdrawalChartData, 'month'>>);
+    
+    withdrawals.forEach(withdrawal => {
+        const monthStr = format(startOfMonth(withdrawal.requestDate), 'yyyy-MM');
+        if (monthStr in withdrawalDataByMonth) {
+            const monthData = withdrawalDataByMonth[monthStr];
+            if (withdrawal.status === 'completed') {
+                monthData.totalAmount += withdrawal.amount;
+                monthData.completed += 1;
+            }
+            if(withdrawal.status === 'pending') {
+                monthData.pending +=1;
+            }
+        }
+    });
+
+    const withdrawalChartData: WithdrawalChartData[] = Object.entries(withdrawalDataByMonth).map(([month, data]) => ({
+        month: format(new Date(month), 'MMM yyyy'),
+        ...data,
     }));
 
 
@@ -234,11 +267,14 @@ export default function AdminDashboardPage() {
             getDashboardData(fetchDate, chartView).then(data => {
                 setDashboardData(data);
                 setLoading(false);
+            }).catch(err => {
+                console.error("Failed to load dashboard data:", err);
+                setLoading(false);
             });
         }
     }, [date, chartView]);
 
-  if (!dashboardData) {
+  if (loading || !dashboardData) {
       return <div className="p-8">Loading dashboard...</div>;
   }
 
@@ -271,8 +307,8 @@ export default function AdminDashboardPage() {
         <StatCard title="মোট লাভ" value={`৳${stats.totalProfit.toFixed(0)}`} icon={BarChart} />
         <StatCard title="মোট উইথড্র সংখ্যা" value={stats.totalWithdrawalCount} icon={Landmark} />
         <StatCard title="মোট উইথড্র টাকা" value={`৳${stats.totalWithdrawalAmount.toFixed(0)}`} icon={Landmark} />
-        <StatCard title="পেন্ডিং উইথড্র" value={stats.pendingWithdrawal} icon={Hourglass} />
-        <StatCard title="কমপ্লিট উইথড্র" value={stats.completedWithdrawal} icon={CheckCircle} />
+        <StatCard title="পেন্ডিং উইথড্র" value={stats.pendingWithdrawalCount} icon={Hourglass} />
+        <StatCard title="কমপ্লিট উইথড্র" value={stats.completedWithdrawalCount} icon={CheckCircle} />
         
         <div className="lg:col-span-1">
             <StatCard title="খোলা সাপোর্ট টিকেট" value={stats.openSupportTickets} icon={Ticket} />

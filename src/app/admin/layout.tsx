@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, createContext, useContext, useEffect, ReactNode } from 'react';
@@ -17,13 +18,14 @@ import {
 import Logo from '@/components/shared/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { LayoutDashboard, Package, Users, Settings, LogOut, ShoppingCart } from 'lucide-react';
+import { LayoutDashboard, Package, Users, Settings, LogOut, ShoppingCart, Landmark } from 'lucide-react';
 
 const menuItems = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/products', label: 'Products', icon: Package },
   { href: '/admin/orders', label: 'Orders', icon: ShoppingCart },
   { href: '/admin/resellers', label: 'Resellers', icon: Users },
+  { href: '/admin/withdrawals', label: 'Withdrawals', icon: Landmark },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 

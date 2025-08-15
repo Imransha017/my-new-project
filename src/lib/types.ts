@@ -20,6 +20,7 @@ export type Reseller = {
   phoneNumber: string;
   memberSince: string;
   status: 'pending' | 'approved' | 'suspended';
+  uid: string;
 };
 
 export type Sale = {
@@ -66,4 +67,16 @@ export type Order = {
     customerId?: string;
 };
 
+export type Withdrawal = {
+    id: string;
+    resellerId: string;
+    resellerName: string;
+    resellerEmail: string;
+    amount: number;
+    status: 'pending' | 'completed' | 'rejected';
+    requestDate: Timestamp | Date;
+    completionDate?: Timestamp | Date;
+    paymentMethod: string;
+    paymentDetails: Record<string, string>;
+};
     
