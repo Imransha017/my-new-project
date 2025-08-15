@@ -85,7 +85,10 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
                                           >
                                               <Image src={item.image} alt={item.name} fill className="object-cover" />
                                           </div>
-                                          <span>{item.name}</span>
+                                          <div>
+                                            <span>{item.name}</span>
+                                            <p className="text-xs text-muted-foreground">SKU: {item.sku}</p>
+                                          </div>
                                       </div>
                                   </TableCell>
                                   <TableCell className="text-center">{item.quantity}</TableCell>
