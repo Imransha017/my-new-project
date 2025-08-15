@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -16,7 +17,7 @@ import {
 import Logo from '@/components/shared/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark } from 'lucide-react';
+import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, History } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CartProvider } from '@/hooks/use-cart';
 import { useAuth } from '@/hooks/use-auth';
@@ -26,6 +27,7 @@ const menuItems = [
   { href: '/dashboard/products', label: 'Products', icon: Package },
   { href: '/dashboard/my-orders', label: 'Order History', icon: ShoppingCart },
   { href: '/dashboard/withdraw-money', label: 'Withdraw Money', icon: Landmark },
+  { href: '/dashboard/withdrawal-history', label: 'Withdrawal History', icon: History },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
