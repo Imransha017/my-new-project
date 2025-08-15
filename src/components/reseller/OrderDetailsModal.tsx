@@ -90,7 +90,7 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
                                             <Image src={item.image} alt={item.name} fill className="object-cover" />
                                         </div>
                                         <div>
-                                            <span className="text-xs">{item.name}</span>
+                                            <span className="font-medium">{item.name}</span>
                                             <p className="text-xs text-muted-foreground">SKU: {item.sku}</p>
                                         </div>
                                     </div>
