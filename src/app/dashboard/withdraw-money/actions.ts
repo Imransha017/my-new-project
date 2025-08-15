@@ -20,15 +20,24 @@ async function getCurrentBalance(resellerId: string): Promise<number> {
     const withdrawalsCol = collection(db, 'withdrawals');
 
     const deliveredOrdersQuery = query(ordersCol, where('resellerId', '==', resellerId), where('status', '==', 'Delivered'));
-    const completedWithdrawalsQuery = query(withdrawalsCol, where('resellerId', '==', resellerId), where('status', '==', 'completed'));
+    const allWithdrawalsQuery = query(withdrawalsCol, where('resellerId', '==', resellerId));
     
-    const [deliveredOrdersSnapshot, completedWithdrawalsSnapshot] = await Promise.all([
+    const [deliveredOrdersSnapshot, allWithdrawalsSnapshot] = await Promise.all([
         getDocs(deliveredOrdersQuery),
-        getDocs(completedWithdrawalsQuery),
+        getDocs(allWithdrawalsQuery),
     ]);
 
     const totalProfit = deliveredOrdersSnapshot.docs.reduce((sum, doc) => sum + (doc.data() as Order).profit, 0);
-    const totalWithdrawn = completedWithdrawalsSnapshot.docs.reduce((sum, doc) => sum + (doc.data() as Withdrawal).amount, 0);
+    
+    const totalWithdrawn = allWithdrawalsSnapshot.docs.reduce((sum, doc) => {
+        const withdrawal = doc.data() as Withdrawal;
+        // Consider pending and completed withdrawals as deducted from balance
+        if (withdrawal.status === 'completed' || withdrawal.status === 'pending') {
+            return sum + withdrawal.amount;
+        }
+        return sum;
+    }, 0);
+
 
     return totalProfit - totalWithdrawn;
 }

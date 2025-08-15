@@ -23,15 +23,15 @@ async function getResellersWithBalance(): Promise<ResellerWithBalance[]> {
     const ordersCol = collection(db, 'orders');
     const withdrawalsCol = collection(db, 'withdrawals');
 
-    const [resellerSnapshot, deliveredOrdersSnapshot, completedWithdrawalsSnapshot] = await Promise.all([
+    const [resellerSnapshot, deliveredOrdersSnapshot, allWithdrawalsSnapshot] = await Promise.all([
         getDocs(query(resellersCol, orderBy('name'))),
         getDocs(query(ordersCol, where('status', '==', 'Delivered'))),
-        getDocs(query(withdrawalsCol, where('status', '==', 'completed')))
+        getDocs(query(withdrawalsCol)) // Get all withdrawals
     ]);
 
     const resellers = resellerSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
     const deliveredOrders = deliveredOrdersSnapshot.docs.map(doc => doc.data() as Order);
-    const completedWithdrawals = completedWithdrawalsSnapshot.docs.map(doc => doc.data() as Withdrawal);
+    const allWithdrawals = allWithdrawalsSnapshot.docs.map(doc => doc.data() as Withdrawal);
 
     const profitByReseller = deliveredOrders.reduce((acc, order) => {
         if (!acc[order.resellerId]) {
@@ -41,11 +41,14 @@ async function getResellersWithBalance(): Promise<ResellerWithBalance[]> {
         return acc;
     }, {} as Record<string, number>);
 
-    const withdrawalByReseller = completedWithdrawals.reduce((acc, withdrawal) => {
-        if (!acc[withdrawal.resellerId]) {
-            acc[withdrawal.resellerId] = 0;
+    // Calculate total amount withdrawn or pending for each reseller
+    const withdrawalByReseller = allWithdrawals.reduce((acc, withdrawal) => {
+        if (withdrawal.status === 'completed' || withdrawal.status === 'pending') {
+            if (!acc[withdrawal.resellerId]) {
+                acc[withdrawal.resellerId] = 0;
+            }
+            acc[withdrawal.resellerId] += withdrawal.amount;
         }
-        acc[withdrawal.resellerId] += withdrawal.amount;
         return acc;
     }, {} as Record<string, number>);
 
