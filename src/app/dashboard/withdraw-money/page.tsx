@@ -1,8 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useActionState } from 'react';
+import { useState, useEffect, useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useAuth } from '@/hooks/use-auth';
 import { handleRequestWithdrawal } from './actions';
@@ -133,7 +132,6 @@ export default function WithdrawMoneyPage() {
                                             <SelectItem value="Bkash">বিকাশ</SelectItem>
                                             <SelectItem value="Nagad">নগদ</SelectItem>
                                             <SelectItem value="Rocket">রকেট</SelectItem>
-                                            <SelectItem value="Bank">ব্যাংক</SelectItem>
                                         </SelectContent>
                                     </Select>
                                     {state?.issues?.paymentMethod && <p className="text-sm text-red-500">{state.issues.paymentMethod[0]}</p>}
