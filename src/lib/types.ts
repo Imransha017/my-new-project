@@ -85,4 +85,10 @@ export type Withdrawal = {
     paymentMethod: string;
     paymentDetails: Record<string, string>;
 };
-    
+
+export type Announcement = {
+    id: string;
+    title: string;
+    message: string;
+    date: Timestamp | Date;
+}
