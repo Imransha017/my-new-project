@@ -3,12 +3,12 @@
 
 import * as React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { DollarSign, Landmark, ShoppingCart, Truck, List, RefreshCw, Undo, XCircle, Hourglass, Calendar as CalendarIcon } from "lucide-react";
+import { DollarSign, Landmark, ShoppingCart, Truck, List, RefreshCw, Undo, XCircle, Hourglass, Calendar as CalendarIcon, Megaphone } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useEffect, useState } from "react";
-import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, query, where, Timestamp, orderBy } from 'firebase/firestore';
 import { db } from "@/lib/firebase";
-import type { Order } from '@/lib/types';
+import type { Order, Withdrawal, Announcement } from '@/lib/types';
 import { Line, LineChart, CartesianGrid, XAxis, YAxis, Legend } from "recharts"
 import {
   ChartContainer,
@@ -18,6 +18,13 @@ import {
   ChartLegend,
   ChartLegendContent,
 } from "@/components/ui/chart"
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel"
 import { DateRange } from "react-day-picker"
 import { format, subDays, startOfDay, eachDayOfInterval, startOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -39,7 +46,6 @@ interface ChartData {
 interface DashboardData {
     totalOrders: number;
     deliveredOrders: number;
-
     pendingOrders: number;
     processingOrders: number;
     returnedOrders: number;
@@ -48,9 +54,25 @@ interface DashboardData {
     currentBalance: number;
     totalWithdrawal: number;
     chartData: ChartData[];
+    announcements: Announcement[];
 }
 
 type ChartView = 'daily' | 'monthly';
+
+async function getAnnouncements(): Promise<Announcement[]> {
+    const announcementsCol = collection(db, 'announcements');
+    const q = query(announcementsCol, orderBy('date', 'desc'));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            date: data.date instanceof Timestamp ? data.date.toDate() : new Date(),
+        } as Announcement;
+    });
+}
+
 
 async function getResellerDashboardData(resellerId: string, dateRange: DateRange, view: ChartView): Promise<DashboardData> {
     if (!resellerId) {
@@ -64,13 +86,18 @@ async function getResellerDashboardData(resellerId: string, dateRange: DateRange
             pendingWithdrawal: 0,
             currentBalance: 0,
             totalWithdrawal: 0,
-            chartData: []
+            chartData: [],
+            announcements: [],
         };
     }
 
     const ordersCollection = collection(db, 'orders');
     const ordersQuery = query(ordersCollection, where('resellerId', '==', resellerId));
-    const orderSnapshot = await getDocs(ordersQuery);
+    
+    const [orderSnapshot, announcements] = await Promise.all([
+        getDocs(ordersQuery),
+        getAnnouncements()
+    ]);
     
     const orders = orderSnapshot.docs.map(doc => {
          const data = doc.data();
@@ -167,7 +194,8 @@ async function getResellerDashboardData(resellerId: string, dateRange: DateRange
         pendingWithdrawal: 0, // Placeholder for now
         currentBalance: currentBalance, // Sum of profit from delivered orders
         totalWithdrawal: 0, // Placeholder for now
-        chartData
+        chartData,
+        announcements
     };
     
     return dashboardData;
@@ -223,6 +251,7 @@ export default function DashboardPage() {
       currentBalance,
       totalWithdrawal,
       chartData,
+      announcements,
   } = dashboardData;
 
   const summaryCards = [
@@ -242,6 +271,26 @@ export default function DashboardPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
+      {announcements.length > 0 && (
+          <Carousel className="w-full mb-6 bg-primary/10 rounded-lg" opts={{ loop: true }}>
+              <CarouselContent>
+                  {announcements.map((ann) => (
+                  <CarouselItem key={ann.id}>
+                      <div className="p-4 flex items-center gap-4">
+                        <Megaphone className="h-8 w-8 text-primary" />
+                        <div>
+                            <h3 className="font-bold text-primary">{ann.title}</h3>
+                            <p className="text-sm text-foreground">{ann.message}</p>
+                        </div>
+                      </div>
+                  </CarouselItem>
+                  ))}
+              </CarouselContent>
+              <CarouselPrevious className="left-2" />
+              <CarouselNext className="right-2" />
+          </Carousel>
+      )}
+
       <h1 className="text-3xl font-bold tracking-tight mb-2 font-headline">ড্যাশবোর্ড</h1>
       <p className="text-muted-foreground mb-6">আপনার রিসেলিং কার্যক্রমের সংক্ষিপ্ত বিবরণ।</p>
       
@@ -372,3 +421,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+    

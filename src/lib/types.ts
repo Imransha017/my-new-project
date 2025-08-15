@@ -91,4 +91,19 @@ export type Announcement = {
     title: string;
     message: string;
     date: Timestamp | Date;
+};
+
+export interface DashboardData {
+    totalOrders: number;
+    deliveredOrders: number;
+    pendingOrders: number;
+    processingOrders: number;
+    returnedOrders: number;
+    cancelledOrders: number;
+    pendingWithdrawal: number;
+    currentBalance: number;
+    totalWithdrawal: number;
+    announcements: Announcement[];
 }
+
+    
