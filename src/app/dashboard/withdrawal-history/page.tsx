@@ -30,7 +30,7 @@ async function getResellerWithdrawals(resellerId: string): Promise<Withdrawal[]>
             id: doc.id, 
             ...data,
             requestDate: data.requestDate instanceof Timestamp ? data.requestDate.toDate() : new Date(),
-            completionDate: data.completionDate instanceof Timestamp ? data.completionDate.toDate() : undefined,
+            completionDate: data.completionDate instanceof Timestamp ? data.completionDate.toDate() : (data.completionDate ? new Date(data.completionDate) : undefined),
         } as Withdrawal;
     });
 
