@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -8,29 +9,64 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import type { Reseller } from '@/lib/types';
+import type { Order, Reseller, Withdrawal } from '@/lib/types';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy, where } from 'firebase/firestore';
 import { approveReseller, suspendReseller, deleteReseller } from './actions';
 import { useToast } from '@/hooks/use-toast';
 
-async function getResellers(): Promise<Reseller[]> {
-  const resellersCol = collection(db, 'resellers');
-  const q = query(resellersCol, orderBy('name'));
-  const resellerSnapshot = await getDocs(q);
-  const resellerList = resellerSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
-  return resellerList;
+type ResellerWithBalance = Reseller & { currentBalance: number };
+
+async function getResellersWithBalance(): Promise<ResellerWithBalance[]> {
+    const resellersCol = collection(db, 'resellers');
+    const ordersCol = collection(db, 'orders');
+    const withdrawalsCol = collection(db, 'withdrawals');
+
+    const [resellerSnapshot, deliveredOrdersSnapshot, completedWithdrawalsSnapshot] = await Promise.all([
+        getDocs(query(resellersCol, orderBy('name'))),
+        getDocs(query(ordersCol, where('status', '==', 'Delivered'))),
+        getDocs(query(withdrawalsCol, where('status', '==', 'completed')))
+    ]);
+
+    const resellers = resellerSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
+    const deliveredOrders = deliveredOrdersSnapshot.docs.map(doc => doc.data() as Order);
+    const completedWithdrawals = completedWithdrawalsSnapshot.docs.map(doc => doc.data() as Withdrawal);
+
+    const profitByReseller = deliveredOrders.reduce((acc, order) => {
+        if (!acc[order.resellerId]) {
+            acc[order.resellerId] = 0;
+        }
+        acc[order.resellerId] += order.profit;
+        return acc;
+    }, {} as Record<string, number>);
+
+    const withdrawalByReseller = completedWithdrawals.reduce((acc, withdrawal) => {
+        if (!acc[withdrawal.resellerId]) {
+            acc[withdrawal.resellerId] = 0;
+        }
+        acc[withdrawal.resellerId] += withdrawal.amount;
+        return acc;
+    }, {} as Record<string, number>);
+
+    return resellers.map(reseller => {
+        const totalProfit = profitByReseller[reseller.id] || 0;
+        const totalWithdrawn = withdrawalByReseller[reseller.id] || 0;
+        return {
+            ...reseller,
+            currentBalance: totalProfit - totalWithdrawn
+        };
+    });
 }
 
 export default function AdminResellersPage() {
-  const [resellers, setResellers] = useState<Reseller[]>([]);
+  const [resellers, setResellers] = useState<ResellerWithBalance[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
   const fetchResellers = async () => {
     setLoading(true);
     try {
-      const resellerList = await getResellers();
+      const resellerList = await getResellersWithBalance();
       setResellers(resellerList);
     } catch (e) {
       console.error("Failed to fetch resellers: ", e);
@@ -80,6 +116,7 @@ export default function AdminResellersPage() {
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Phone Number</TableHead>
+                <TableHead>Current Balance</TableHead>
                 <TableHead>Member Since</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="w-[50px]">Actions</TableHead>
@@ -97,6 +134,7 @@ export default function AdminResellersPage() {
                   <TableCell className="font-medium">{reseller.name}</TableCell>
                   <TableCell>{reseller.email}</TableCell>
                   <TableCell>{reseller.phoneNumber}</TableCell>
+                   <TableCell className="font-medium">৳{reseller.currentBalance.toFixed(2)}</TableCell>
                   <TableCell>{new Date(reseller.memberSince).toLocaleDateString()}</TableCell>
                   <TableCell>
                     <Badge
