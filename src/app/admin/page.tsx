@@ -267,6 +267,7 @@ export default function AdminDashboardPage() {
         from: subDays(new Date(), 29),
         to: new Date(),
     });
+    const [lastUpdated, setLastUpdated] = React.useState(new Date());
 
     React.useEffect(() => {
         if (chartView === 'monthly' || (date?.from && date?.to)) {
@@ -274,6 +275,7 @@ export default function AdminDashboardPage() {
             const fetchDate = chartView === 'daily' ? date! : { from: subMonths(new Date(), 12), to: new Date() };
             getDashboardData(fetchDate, chartView).then(data => {
                 setDashboardData(data);
+                setLastUpdated(new Date());
                 setLoading(false);
             }).catch(err => {
                 console.error("Failed to load dashboard data:", err);
@@ -329,7 +331,9 @@ export default function AdminDashboardPage() {
                 <div className="flex justify-between items-start">
                   <div>
                     <CardTitle>অর্ডার ট্রেন্ড</CardTitle>
-                    <CardDescription>আপনার নির্বাচিত সময়সীমার মধ্যে অর্ডারের একটি চিত্র।</CardDescription>
+                    <CardDescription>
+                        আপনার নির্বাচিত সময়সীমার মধ্যে অর্ডারের একটি চিত্র। সর্বশেষ আপডেট: {format(lastUpdated, 'PPpp')}
+                    </CardDescription>
                   </div>
                   <div className="flex items-center gap-4">
                      <TabsList>
@@ -419,7 +423,9 @@ export default function AdminDashboardPage() {
         <Card>
             <CardHeader>
                 <CardTitle>উইথড্র ট্রেন্ড</CardTitle>
-                <CardDescription>আপনার নির্বাচিত সময়সীমার মধ্যে উইথড্র পরিসংখ্যান।</CardDescription>
+                <CardDescription>
+                    আপনার নির্বাচিত সময়সীমার মধ্যে উইথড্র পরিসংখ্যান। সর্বশেষ আপডেট: {format(lastUpdated, 'PPpp')}
+                </CardDescription>
             </CardHeader>
             <CardContent>
                 {loading ? (

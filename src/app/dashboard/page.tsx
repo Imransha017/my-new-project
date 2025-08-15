@@ -39,6 +39,7 @@ interface ChartData {
 interface DashboardData {
     totalOrders: number;
     deliveredOrders: number;
+
     pendingOrders: number;
     processingOrders: number;
     returnedOrders: number;
@@ -190,6 +191,7 @@ export default function DashboardPage() {
     from: subDays(new Date(), 29),
     to: new Date(),
   });
+  const [lastUpdated, setLastUpdated] = useState(new Date());
 
   useEffect(() => {
     if (!authLoading && user && (chartView === 'monthly' || (date?.from && date?.to))) {
@@ -198,6 +200,7 @@ export default function DashboardPage() {
         const fetchDate = chartView === 'daily' ? date! : { from: subMonths(new Date(), 12), to: new Date() };
         getResellerDashboardData(user.id, fetchDate, chartView).then(data => {
             setDashboardData(data);
+            setLastUpdated(new Date());
             setLoading(false);
         });
     } else if (!authLoading && !user) {
@@ -279,7 +282,9 @@ export default function DashboardPage() {
                 <div className="flex justify-between items-start">
                   <div>
                     <CardTitle>অর্ডারের অবস্থা</CardTitle>
-                    <CardDescription>আপনার নির্বাচিত সময়সীমার মধ্যে অর্ডারের একটি চিত্র।</CardDescription>
+                    <CardDescription>
+                        আপনার নির্বাচিত সময়সীমার মধ্যে অর্ডারের একটি চিত্র। সর্বশেষ আপডেট: {format(lastUpdated, 'PPpp')}
+                    </CardDescription>
                   </div>
                   <div className="flex items-center gap-4">
                      <TabsList>
