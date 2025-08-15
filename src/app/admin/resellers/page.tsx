@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Search } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import type { Order, Reseller, Withdrawal } from '@/lib/types';
@@ -14,6 +14,7 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy, where } from 'firebase/firestore';
 import { approveReseller, suspendReseller, deleteReseller } from './actions';
 import { useToast } from '@/hooks/use-toast';
+import { Input } from '@/components/ui/input';
 
 type ResellerWithBalance = Reseller & { currentBalance: number };
 
@@ -60,7 +61,9 @@ async function getResellersWithBalance(): Promise<ResellerWithBalance[]> {
 
 export default function AdminResellersPage() {
   const [resellers, setResellers] = useState<ResellerWithBalance[]>([]);
+  const [filteredResellers, setFilteredResellers] = useState<ResellerWithBalance[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
 
   const fetchResellers = async () => {
@@ -68,6 +71,7 @@ export default function AdminResellersPage() {
     try {
       const resellerList = await getResellersWithBalance();
       setResellers(resellerList);
+      setFilteredResellers(resellerList);
     } catch (e) {
       console.error("Failed to fetch resellers: ", e);
       toast({
@@ -83,6 +87,17 @@ export default function AdminResellersPage() {
   useEffect(() => {
     fetchResellers();
   }, []);
+
+  useEffect(() => {
+    const lowercasedFilter = searchTerm.toLowerCase();
+    const filtered = resellers.filter(reseller =>
+      reseller.id.toLowerCase().includes(lowercasedFilter) ||
+      reseller.name.toLowerCase().includes(lowercasedFilter) ||
+      reseller.email.toLowerCase().includes(lowercasedFilter) ||
+      reseller.phoneNumber.toLowerCase().includes(lowercasedFilter)
+    );
+    setFilteredResellers(filtered);
+  }, [searchTerm, resellers]);
 
   const handleAction = async (action: (id: string) => Promise<{ success: boolean, message: string }>, id: string, successMessage: string) => {
     const result = await action(id);
@@ -105,13 +120,29 @@ export default function AdminResellersPage() {
       <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">Resellers</h1>
       <Card>
         <CardHeader>
-          <CardTitle>Reseller List</CardTitle>
-          <CardDescription>Manage all registered resellers on your platform.</CardDescription>
+          <div className="flex justify-between items-start">
+            <div>
+              <CardTitle>Reseller List</CardTitle>
+              <CardDescription>Manage all registered resellers on your platform.</CardDescription>
+            </div>
+            <div className="w-full max-w-md">
+               <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                  placeholder="Search by Name, Email, Phone, or ID..."
+                  className="pl-10 h-11"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead>Reseller ID</TableHead>
                 <TableHead className="w-[80px]">Avatar</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
@@ -123,8 +154,9 @@ export default function AdminResellersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {resellers.map((reseller) => (
+              {filteredResellers.map((reseller) => (
                 <TableRow key={reseller.id}>
+                  <TableCell className="font-mono text-xs">{reseller.id}</TableCell>
                   <TableCell>
                     <Avatar>
                       <AvatarImage src={`https://i.pravatar.cc/150?u=${reseller.id}`} />
