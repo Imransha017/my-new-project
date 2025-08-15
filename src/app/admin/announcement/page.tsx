@@ -9,12 +9,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { handlePostAnnouncement } from './actions';
-import { Loader2, Megaphone } from 'lucide-react';
+import { handlePostAnnouncement, handleDeleteAnnouncement } from './actions';
+import { Loader2, Megaphone, Trash2 } from 'lucide-react';
 import { collection, getDocs, orderBy, query, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Announcement } from '@/lib/types';
 import { format } from 'date-fns';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+
 
 function SubmitButton() {
     const { pending } = useFormStatus();
@@ -75,9 +77,23 @@ export default function AnnouncementPage() {
             });
             if (state.success) {
                 fetchAnnouncements();
+                 const form = document.querySelector('form');
+                if(form) form.reset();
             }
         }
     }, [state, toast]);
+
+    const onDelete = async (announcementId: string) => {
+        const result = await handleDeleteAnnouncement(announcementId);
+         toast({
+            title: result.success ? 'Success' : 'Error',
+            description: result.message,
+            variant: result.success ? 'default' : 'destructive',
+        });
+        if(result.success) {
+            fetchAnnouncements();
+        }
+    }
 
     return (
         <div className="p-4 sm:p-6 lg:p-8">
@@ -120,8 +136,33 @@ export default function AnnouncementPage() {
                                 announcements.map(ann => (
                                     <Card key={ann.id}>
                                         <CardHeader>
-                                            <CardTitle>{ann.title}</CardTitle>
-                                            <CardDescription>{format(new Date(ann.date), 'PPpp')}</CardDescription>
+                                            <div className="flex justify-between items-start">
+                                                <div>
+                                                    <CardTitle>{ann.title}</CardTitle>
+                                                    <CardDescription>{format(new Date(ann.date), 'PPpp')}</CardDescription>
+                                                </div>
+                                                 <AlertDialog>
+                                                    <AlertDialogTrigger asChild>
+                                                         <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50">
+                                                            <Trash2 className="h-5 w-5" />
+                                                        </Button>
+                                                    </AlertDialogTrigger>
+                                                    <AlertDialogContent>
+                                                        <AlertDialogHeader>
+                                                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                                            <AlertDialogDescription>
+                                                                This action cannot be undone. This will permanently delete this announcement.
+                                                            </AlertDialogDescription>
+                                                        </AlertDialogHeader>
+                                                        <AlertDialogFooter>
+                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                            <AlertDialogAction onClick={() => onDelete(ann.id)} className="bg-destructive hover:bg-destructive/90">
+                                                                Delete
+                                                            </AlertDialogAction>
+                                                        </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                </AlertDialog>
+                                            </div>
                                         </CardHeader>
                                         <CardContent>
                                             <p className="whitespace-pre-wrap">{ann.message}</p>

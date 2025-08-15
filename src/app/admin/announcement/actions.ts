@@ -3,7 +3,7 @@
 
 import { z } from 'zod';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, Timestamp, doc, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 
 const AnnouncementSchema = z.object({
@@ -40,5 +40,20 @@ export async function handlePostAnnouncement(prevState: any, formData: FormData)
     } catch (error) {
         console.error('Error posting announcement: ', error);
         return { success: false, message: 'Failed to post announcement.' };
+    }
+}
+
+
+export async function handleDeleteAnnouncement(announcementId: string) {
+    if (!announcementId) {
+        return { success: false, message: 'Announcement ID is missing.' };
+    }
+    try {
+        await deleteDoc(doc(db, 'announcements', announcementId));
+        revalidatePath('/admin/announcement');
+        return { success: true, message: 'Announcement deleted successfully.' };
+    } catch (error) {
+        console.error('Error deleting announcement: ', error);
+        return { success: false, message: 'Failed to delete announcement.' };
     }
 }
