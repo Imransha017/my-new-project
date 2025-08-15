@@ -30,7 +30,7 @@ export default function CartPage() {
                     ) : (
                         <div className="space-y-6">
                             {items.map(item => (
-                                <div key={item.id} className="flex items-center justify-between gap-4 border-b pb-4">
+                                <div key={`${item.id}-${item.size}`} className="flex items-center justify-between gap-4 border-b pb-4 last:border-b-0">
                                     <div className="flex items-center gap-4">
                                         <div className="relative h-16 w-16 rounded-md overflow-hidden border">
                                             <Image src={item.image} alt={item.name} fill className="object-cover" />
@@ -42,7 +42,7 @@ export default function CartPage() {
                                             <p className="text-sm font-medium">মোট টাকা: ৳{(item.quantity * item.price).toFixed(0)}</p>
                                         </div>
                                     </div>
-                                    <Button variant="ghost" size="icon" onClick={() => removeItem(item.id)}>
+                                    <Button variant="ghost" size="icon" onClick={() => removeItem(item.id, item.size)}>
                                         <Trash2 className="h-5 w-5 text-red-500" />
                                     </Button>
                                 </div>
@@ -52,7 +52,7 @@ export default function CartPage() {
                                 <p className="text-lg font-semibold">সর্বমোট পণ্যের দাম: <span className="text-primary">৳{total.toFixed(0)}</span></p>
                             </div>
 
-                            <div className="bg-red-100 border-l-4 border-red-500 text-red-800 p-4 rounded-md text-sm">
+                            <div className="bg-blue-100 border-l-4 border-blue-500 text-blue-800 p-4 rounded-md text-sm">
                                 আপনি যদি একসাথে একাধিক প্রোডাক্ট একসাথে অর্ডার করতে চান তাহলে কাঙ্ক্ষিত প্রোডাক্ট আবার অর্ডার তালিকায় যুক্ত করুন।
                             </div>
 
@@ -60,10 +60,10 @@ export default function CartPage() {
                                 <Button variant="outline" asChild>
                                     <Link href="/dashboard/products">
                                         <ArrowLeft className="mr-2 h-4 w-4" />
-                                        সিলেক্ট প্রোডাক্ট
+                                        আরও পণ্য দেখুন
                                     </Link>
                                 </Button>
-                                <Button className="bg-orange-500 hover:bg-orange-600" asChild>
+                                <Button className="bg-green-600 hover:bg-green-700" asChild>
                                     <Link href="/dashboard/checkout">
                                         অর্ডার করুন
                                         <ArrowRight className="ml-2 h-4 w-4" />

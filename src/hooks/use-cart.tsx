@@ -17,7 +17,7 @@ export interface CartItem {
 interface CartContextType {
   items: CartItem[];
   addItem: (item: CartItem) => void;
-  removeItem: (itemId: string) => void;
+  removeItem: (itemId: string, size: string) => void;
   clearCart: () => void;
   total: number;
 }
@@ -57,8 +57,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const removeItem = (itemId: string) => {
-    setItems((prevItems) => prevItems.filter((item) => item.id !== itemId));
+  const removeItem = (itemId: string, size: string) => {
+    setItems((prevItems) => prevItems.filter((item) => !(item.id === itemId && item.size === size)));
   };
 
   const clearCart = () => {
