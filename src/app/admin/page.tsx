@@ -262,27 +262,41 @@ const withdrawalChartConfig = {
 export default function AdminDashboardPage() {
     const [dashboardData, setDashboardData] = React.useState<DashboardData | null>(null);
     const [loading, setLoading] = React.useState(true);
-    const [chartView, setChartView] = React.useState<ChartView>('daily');
-    const [date, setDate] = React.useState<DateRange | undefined>({
+    
+    const [orderChartView, setOrderChartView] = React.useState<ChartView>('daily');
+    const [orderDate, setOrderDate] = React.useState<DateRange | undefined>({
         from: subDays(new Date(), 29),
         to: new Date(),
     });
+
+    const [withdrawalChartView, setWithdrawalChartView] = React.useState<ChartView>('daily');
+    const [withdrawalDate, setWithdrawalDate] = React.useState<DateRange | undefined>({
+        from: subDays(new Date(), 29),
+        to: new Date(),
+    });
+
     const [lastUpdated, setLastUpdated] = React.useState(new Date());
 
-    React.useEffect(() => {
-        if (chartView === 'monthly' || (date?.from && date?.to)) {
-            setLoading(true);
-            const fetchDate = chartView === 'daily' ? date! : { from: subMonths(new Date(), 12), to: new Date() };
-            getDashboardData(fetchDate, chartView).then(data => {
-                setDashboardData(data);
-                setLastUpdated(new Date());
-                setLoading(false);
-            }).catch(err => {
-                console.error("Failed to load dashboard data:", err);
-                setLoading(false);
-            });
+    const fetchData = React.useCallback(async () => {
+        setLoading(true);
+        const currentView = orderChartView; // Could be either, they are synced for now
+        const currentDateRange = currentView === 'daily' ? (orderDate || { from: subDays(new Date(), 29), to: new Date() }) : { from: subMonths(new Date(), 12), to: new Date() };
+
+        try {
+            const data = await getDashboardData(currentDateRange, currentView);
+            setDashboardData(data);
+            setLastUpdated(new Date());
+        } catch (err) {
+            console.error("Failed to load dashboard data:", err);
+        } finally {
+            setLoading(false);
         }
-    }, [date, chartView]);
+    }, [orderChartView, orderDate]);
+
+    React.useEffect(() => {
+        fetchData();
+    }, [fetchData]);
+
 
   if (loading || !dashboardData) {
       return <div className="p-8">Loading dashboard...</div>;
@@ -327,7 +341,7 @@ export default function AdminDashboardPage() {
 
        <Card>
           <CardHeader>
-             <Tabs defaultValue="daily" onValueChange={(value) => setChartView(value as ChartView)}>
+             <Tabs defaultValue="daily" onValueChange={(value) => setOrderChartView(value as ChartView)}>
                 <div className="flex justify-between items-start">
                   <div>
                     <CardTitle>অর্ডার ট্রেন্ড</CardTitle>
@@ -347,20 +361,20 @@ export default function AdminDashboardPage() {
                             variant={"outline"}
                             className={cn(
                             "w-[300px] justify-start text-left font-normal",
-                            !date && "text-muted-foreground",
-                            chartView === 'monthly' && 'opacity-50 cursor-not-allowed'
+                            !orderDate && "text-muted-foreground",
+                            orderChartView === 'monthly' && 'opacity-50 cursor-not-allowed'
                             )}
-                            disabled={chartView === 'monthly'}
+                            disabled={orderChartView === 'monthly'}
                         >
                             <CalendarIcon className="mr-2 h-4 w-4" />
-                            {date?.from ? (
-                            date.to ? (
+                            {orderDate?.from ? (
+                            orderDate.to ? (
                                 <>
-                                {format(date.from, "LLL dd, y")} -{" "}
-                                {format(date.to, "LLL dd, y")}
+                                {format(orderDate.from, "LLL dd, y")} -{" "}
+                                {format(orderDate.to, "LLL dd, y")}
                                 </>
                             ) : (
-                                format(date.from, "LLL dd, y")
+                                format(orderDate.from, "LLL dd, y")
                             )
                             ) : (
                             <span>একটি তারিখ নির্বাচন করুন</span>
@@ -371,9 +385,9 @@ export default function AdminDashboardPage() {
                         <Calendar
                             initialFocus
                             mode="range"
-                            defaultMonth={date?.from}
-                            selected={date}
-                            onSelect={setDate}
+                            defaultMonth={orderDate?.from}
+                            selected={orderDate}
+                            onSelect={setOrderDate}
                             numberOfMonths={2}
                         />
                         </PopoverContent>
@@ -422,10 +436,60 @@ export default function AdminDashboardPage() {
 
         <Card>
             <CardHeader>
-                <CardTitle>উইথড্র ট্রেন্ড</CardTitle>
-                <CardDescription>
-                    আপনার নির্বাচিত সময়সীমার মধ্যে উইথড্র পরিসংখ্যান। সর্বশেষ আপডেট: {format(lastUpdated, 'PPpp')}
-                </CardDescription>
+               <Tabs defaultValue="daily" onValueChange={(value) => setWithdrawalChartView(value as ChartView)}>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle>উইথড্র ট্রেন্ড</CardTitle>
+                    <CardDescription>
+                        আপনার নির্বাচিত সময়সীমার মধ্যে উইথড্র পরিসংখ্যান। সর্বশেষ আপডেট: {format(lastUpdated, 'PPpp')}
+                    </CardDescription>
+                  </div>
+                  <div className="flex items-center gap-4">
+                     <TabsList>
+                        <TabsTrigger value="daily">দৈনিক</TabsTrigger>
+                        <TabsTrigger value="monthly">মাসিক</TabsTrigger>
+                    </TabsList>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                        <Button
+                            id="withdrawal-date"
+                            variant={"outline"}
+                            className={cn(
+                            "w-[300px] justify-start text-left font-normal",
+                            !withdrawalDate && "text-muted-foreground",
+                            withdrawalChartView === 'monthly' && 'opacity-50 cursor-not-allowed'
+                            )}
+                            disabled={withdrawalChartView === 'monthly'}
+                        >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {withdrawalDate?.from ? (
+                            withdrawalDate.to ? (
+                                <>
+                                {format(withdrawalDate.from, "LLL dd, y")} -{" "}
+                                {format(withdrawalDate.to, "LLL dd, y")}
+                                </>
+                            ) : (
+                                format(withdrawalDate.from, "LLL dd, y")
+                            )
+                            ) : (
+                            <span>একটি তারিখ নির্বাচন করুন</span>
+                            )}
+                        </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="end">
+                        <Calendar
+                            initialFocus
+                            mode="range"
+                            defaultMonth={withdrawalDate?.from}
+                            selected={withdrawalDate}
+                            onSelect={setWithdrawalDate}
+                            numberOfMonths={2}
+                        />
+                        </PopoverContent>
+                    </Popover>
+                  </div>
+                </div>
+            </Tabs>
             </CardHeader>
             <CardContent>
                 {loading ? (
