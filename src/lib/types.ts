@@ -51,6 +51,12 @@ export interface CartItem {
   sku: string;
 }
 
+export type AdvancePaymentInfo = {
+    method: string;
+    transactionId: string;
+    paymentNumber: string;
+};
+
 export type Order = {
     id: string;
     resellerId: string;
@@ -71,6 +77,7 @@ export type Order = {
     orderDate: Timestamp | Date;
     review?: string;
     customerId?: string;
+    advancePaymentInfo?: AdvancePaymentInfo;
 };
 
 export type Withdrawal = {

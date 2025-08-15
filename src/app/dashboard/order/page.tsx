@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Loader2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -18,6 +18,8 @@ import { districtUpazilas } from '@/lib/location-data';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, updateDoc, doc } from 'firebase/firestore';
 import { useAuth } from '@/hooks/use-auth';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose, DialogFooter } from '@/components/ui/dialog';
+import type { AdvancePaymentInfo } from '@/lib/types';
 
 
 const districts = Object.keys(districtUpazilas);
@@ -31,6 +33,7 @@ export default function OrderPage() {
     const [selectedDistrict, setSelectedDistrict] = useState<string>('');
     const [upazilas, setUpazilas] = useState<string[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [showPaymentModal, setShowPaymentModal] = useState(false);
 
     const [customerPhone, setCustomerPhone] = useState('');
     const [customerName, setCustomerName] = useState('');
@@ -38,6 +41,10 @@ export default function OrderPage() {
     const [customerAddress, setCustomerAddress] = useState('');
     const [otherInfo, setOtherInfo] = useState('');
     const [advanceCharge, setAdvanceCharge] = useState('no');
+
+    const [paymentMethod, setPaymentMethod] = useState('');
+    const [transactionId, setTransactionId] = useState('');
+    const [paymentNumber, setPaymentNumber] = useState('');
 
 
     const handleDistrictChange = (district: string) => {
@@ -57,14 +64,14 @@ export default function OrderPage() {
     
     const finalTotal = total + courierCharge;
 
-    const handleConfirmOrder = async () => {
+    const validateOrderForm = () => {
         if (!user) {
              toast({
                 title: 'ত্রুটি',
                 description: 'অনুগ্রহ করে আবার লগইন করুন।',
                 variant: 'destructive',
             });
-            return;
+            return false;
         }
 
         if (!customerPhone || !customerName || !selectedDistrict || !selectedUpazila || !customerAddress || items.length === 0) {
@@ -73,8 +80,13 @@ export default function OrderPage() {
                 description: 'অনুগ্রহ করে সকল প্রয়োজনীয় তথ্য পূরণ করুন।',
                 variant: 'destructive',
             });
-            return;
+            return false;
         }
+        return true;
+    }
+    
+    const handleOrderSubmit = async (advancePaymentInfo?: AdvancePaymentInfo) => {
+        if (!validateOrderForm()) return;
         
         setIsSubmitting(true);
 
@@ -90,11 +102,11 @@ export default function OrderPage() {
                 sku: item.sku,
             }));
 
-            const orderData = {
-                resellerId: user.id,
-                resellerName: user.name,
-                resellerEmail: user.email,
-                resellerPhone: user.phoneNumber,
+            const orderData: any = {
+                resellerId: user!.id,
+                resellerName: user!.name,
+                resellerEmail: user!.email,
+                resellerPhone: user!.phoneNumber,
                 customerName,
                 customerPhone,
                 customerAddress,
@@ -106,11 +118,14 @@ export default function OrderPage() {
                 profit,
                 courierCharge,
                 status: 'Pending',
-                orderDate: new Date()
+                orderDate: new Date(),
             };
 
+            if (advancePaymentInfo) {
+                orderData.advancePaymentInfo = advancePaymentInfo;
+            }
+
             const docRef = await addDoc(collection(db, 'orders'), orderData);
-            // Use the document ID from Firestore as the order ID
             await updateDoc(doc(db, 'orders', docRef.id), { id: docRef.id });
             
             toast({
@@ -129,8 +144,37 @@ export default function OrderPage() {
             });
         } finally {
             setIsSubmitting(false);
+            setShowPaymentModal(false);
         }
     }
+    
+    const handleConfirmOrderClick = () => {
+        if (!validateOrderForm()) return;
+
+        if (advanceCharge === 'yes') {
+            setShowPaymentModal(true);
+        } else {
+            handleOrderSubmit();
+        }
+    }
+
+    const handlePaymentConfirm = () => {
+        if (!paymentMethod || !transactionId || !paymentNumber) {
+            toast({
+                title: 'ত্রুটি',
+                description: 'অনুগ্রহ করে পেমেন্টের সকল তথ্য পূরণ করুন।',
+                variant: 'destructive',
+            });
+            return;
+        }
+        const paymentInfo: AdvancePaymentInfo = {
+            method: paymentMethod,
+            transactionId: transactionId,
+            paymentNumber: paymentNumber,
+        };
+        handleOrderSubmit(paymentInfo);
+    }
+
 
     if (items.length === 0 && !isSubmitting) {
         return (
@@ -144,6 +188,7 @@ export default function OrderPage() {
     }
 
     return (
+        <>
         <div className="p-4 sm:p-6 lg:p-8 bg-slate-50 min-h-full">
             <h1 className="text-3xl font-bold tracking-tighter font-headline mb-6">রিসেলার ড্যাশবোর্ড</h1>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -167,7 +212,7 @@ export default function OrderPage() {
                                             <p className="text-sm font-medium">মোট টাকা: ৳{(item.quantity * item.price).toFixed(0)}</p>
                                         </div>
                                     </div>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeItem(item.id)}>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeItem(item.id, item.size)}>
                                         <Trash2 className="h-4 w-4 text-red-500" />
                                     </Button>
                                 </div>
@@ -261,7 +306,7 @@ export default function OrderPage() {
 
                             <div className="pt-6 border-t text-right space-y-2">
                                 <p className="text-lg font-bold">পণ্য ও ডেলিভারি সহ মোট খরচ: <span className="text-primary">৳{finalTotal.toFixed(0)}</span></p>
-                                <Button size="lg" className="bg-green-600 hover:bg-green-700" onClick={handleConfirmOrder} disabled={isSubmitting}>
+                                <Button size="lg" className="bg-green-600 hover:bg-green-700" onClick={handleConfirmOrderClick} disabled={isSubmitting}>
                                     {isSubmitting ? 'অর্ডার জমা হচ্ছে...' : 'অর্ডার কনফার্ম করুন'}
                                 </Button>
                             </div>
@@ -270,7 +315,60 @@ export default function OrderPage() {
                 </div>
             </div>
         </div>
+
+        <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle className="text-center text-xl font-bold">ডেলিভারি চার্জ পেমেন্টের তথ্য</DialogTitle>
+                     <DialogClose asChild>
+                        <Button variant="ghost" size="icon" className="absolute right-4 top-4 rounded-full">
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </DialogClose>
+                </DialogHeader>
+                <div className="p-4 text-center">
+                    <p className="font-semibold text-green-600">01759968476 নাম্বারে নগদ/বিকাশ/রকেট টাকা পেমেন্ট করুন</p>
+                    <p className="text-sm text-muted-foreground mt-2">অনুগ্রহ করে নিচের পেমেন্ট তথ্য পূরণ করে আপনার অগ্রিম পেমেন্ট নিশ্চিত করুন।</p>
+                    <p className="text-2xl font-bold text-red-500 my-4">TK. {courierCharge}</p>
+                </div>
+                <div className="px-4 space-y-4">
+                     <div className="space-y-2">
+                        <Label htmlFor="payment-method">পেমেন্ট মাধ্যম</Label>
+                        <Select onValueChange={setPaymentMethod} value={paymentMethod}>
+                            <SelectTrigger id="payment-method">
+                                <SelectValue placeholder="একটি মাধ্যম নির্বাচন করুন" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Bkash">বিকাশ</SelectItem>
+                                <SelectItem value="Nagad">নগদ</SelectItem>
+                                <SelectItem value="Rocket">রকেট</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="transaction-id">ট্রানজেকশন আইডি</Label>
+                        <Input id="transaction-id" value={transactionId} onChange={(e) => setTransactionId(e.target.value)} placeholder="আপনার ট্রানজেকশন আইডি লিখুন" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="payment-number">পেমেন্ট নাম্বার</Label>
+                        <Input id="payment-number" value={paymentNumber} onChange={(e) => setPaymentNumber(e.target.value)} placeholder="যে নাম্বার থেকে পেমেন্ট করেছেন" />
+                    </div>
+                </div>
+                <DialogFooter className="px-4 pt-6 flex-row !justify-between">
+                    <Button type="button" variant="outline" onClick={() => setShowPaymentModal(false)}>
+                        বাতিল করুন
+                    </Button>
+                    <Button type="button" className="bg-teal-500 hover:bg-teal-600" onClick={handlePaymentConfirm} disabled={isSubmitting}>
+                         {isSubmitting ? (
+                            <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                কনফার্ম হচ্ছে...
+                            </>
+                         ) : 'পেমেন্ট কনফার্ম করুন'}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+        </>
     );
 }
-
-    
