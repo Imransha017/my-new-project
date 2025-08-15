@@ -3,14 +3,14 @@
 
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, where, Timestamp, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, where, Timestamp, orderBy, updateDoc, doc } from 'firebase/firestore';
 import { useAuth } from '@/hooks/use-auth';
 import type { Order } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Eye } from 'lucide-react';
+import { Eye, MessageSquare } from 'lucide-react';
 import { format } from 'date-fns';
 import { useRouter } from 'next/navigation';
 import OrderDetailsModal from '@/components/reseller/OrderDetailsModal';
@@ -44,31 +44,41 @@ export default function MyOrdersPage() {
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     const router = useRouter();
 
-    useEffect(() => {
-        const fetchOrders = async () => {
-            if (!user) {
-                 if(!authLoading) {
-                    router.push('/login');
-                 }
-                return;
-            }
-
-            setLoading(true);
-            try {
-                const userOrders = await getResellerOrders(user.id);
-                setOrders(userOrders);
-            } catch (error) {
-                console.error("Failed to fetch orders:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        if (!authLoading) {
-            fetchOrders();
+    const fetchOrders = async () => {
+        if (!user) return;
+        setLoading(true);
+        try {
+            const userOrders = await getResellerOrders(user.id);
+            setOrders(userOrders);
+        } catch (error) {
+            console.error("Failed to fetch orders:", error);
+        } finally {
+            setLoading(false);
         }
+    };
 
+    useEffect(() => {
+        if (!authLoading && user) {
+            fetchOrders();
+        } else if (!authLoading && !user) {
+            router.push('/login');
+        }
     }, [user, authLoading, router]);
+
+    const handleOpenDetails = async (order: Order) => {
+        setSelectedOrder(order);
+        if (order.hasUnreadResellerMessage) {
+            try {
+                await updateDoc(doc(db, 'orders', order.id), {
+                    hasUnreadResellerMessage: false
+                });
+                fetchOrders();
+            } catch (error) {
+                console.error("Error updating unread message status:", error);
+            }
+        }
+    };
+
 
     const getStatusBadgeVariant = (status: Order['status']) => {
         switch (status) {
@@ -148,8 +158,12 @@ export default function MyOrdersPage() {
                                                 </Badge>
                                             </TableCell>
                                             <TableCell>
-                                                <Button variant="ghost" size="icon" onClick={() => setSelectedOrder(order)}>
-                                                    <Eye className="h-5 w-5" />
+                                                <Button variant="ghost" size="icon" onClick={() => handleOpenDetails(order)}>
+                                                     {order.hasUnreadResellerMessage ? (
+                                                        <MessageSquare className="h-5 w-5 text-blue-500" />
+                                                     ) : (
+                                                        <Eye className="h-5 w-5" />
+                                                     )}
                                                 </Button>
                                             </TableCell>
                                         </TableRow>

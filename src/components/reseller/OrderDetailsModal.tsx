@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState } from 'react';
-import type { Order } from '@/lib/types';
+import { useState, useEffect } from 'react';
+import type { Order, Message } from '@/lib/types';
 import {
   Dialog,
   DialogContent,
@@ -14,7 +14,14 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Image from 'next/image';
 import { format } from 'date-fns';
-import { X } from 'lucide-react';
+import { X, User, Shield } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { db } from '@/lib/firebase';
+import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { ScrollArea } from '../ui/scroll-area';
+import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback } from '../ui/avatar';
+
 
 interface OrderDetailsModalProps {
   order: Order;
@@ -24,6 +31,29 @@ interface OrderDetailsModalProps {
 
 export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetailsModalProps) {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [loadingMessages, setLoadingMessages] = useState(true);
+
+  useEffect(() => {
+    if (!order) return;
+
+    setLoadingMessages(true);
+    const messagesRef = collection(db, 'orders', order.id, 'messages');
+    const q = query(messagesRef, orderBy('timestamp', 'asc'));
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const msgs = querySnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+        timestamp: doc.data().timestamp.toDate(),
+      } as Message));
+      setMessages(msgs);
+      setLoadingMessages(false);
+    });
+
+    return () => unsubscribe();
+  }, [order]);
+
 
   if (!order) return null;
   
@@ -43,7 +73,12 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
                 </Button>
             </DialogClose>
         </DialogHeader>
-        <div className="flex-grow overflow-y-auto pr-6 -mr-6">
+        <Tabs defaultValue="details" className="flex-grow flex flex-col overflow-hidden">
+          <TabsList className="shrink-0">
+            <TabsTrigger value="details">Order Details</TabsTrigger>
+            <TabsTrigger value="messages">Messages</TabsTrigger>
+          </TabsList>
+          <TabsContent value="details" className="flex-grow overflow-y-auto pr-6 -mr-6 mt-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
                 <div>
                     <h3 className="font-semibold text-lg mb-2">কাস্টমারের তথ্য</h3>
@@ -104,7 +139,40 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
                     </TableBody>
                 </Table>
             </div>
-        </div>
+          </TabsContent>
+          <TabsContent value="messages" className="flex-grow flex flex-col overflow-hidden mt-4">
+              {loadingMessages ? (
+                <p>Loading messages...</p>
+              ) : messages.length === 0 ? (
+                <div className="flex-grow flex items-center justify-center">
+                  <p className="text-muted-foreground">No messages for this order yet.</p>
+                </div>
+              ) : (
+                <ScrollArea className="flex-grow pr-4">
+                    <div className="space-y-4">
+                        {messages.map((msg) => (
+                            <div key={msg.id} className={cn("flex items-end gap-2", msg.sender === 'admin' ? 'justify-start' : 'justify-end')}>
+                                {msg.sender === 'admin' && (
+                                    <Avatar className="h-8 w-8">
+                                        <AvatarFallback className="bg-primary text-primary-foreground"><Shield className="h-5 w-5"/></AvatarFallback>
+                                    </Avatar>
+                                )}
+                                <div className={cn("max-w-xs md:max-w-md rounded-lg px-4 py-2", msg.sender === 'admin' ? 'bg-secondary' : 'bg-primary text-primary-foreground')}>
+                                    <p className="text-sm">{msg.text}</p>
+                                    <p className="text-xs opacity-70 mt-1 text-right">{format(new Date(msg.timestamp), 'p')}</p>
+                                </div>
+                                {msg.sender === 'reseller' && (
+                                    <Avatar className="h-8 w-8">
+                                        <AvatarFallback><User/></AvatarFallback>
+                                    </Avatar>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </ScrollArea>
+              )}
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
     {selectedImage && (

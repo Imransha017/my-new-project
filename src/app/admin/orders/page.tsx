@@ -15,11 +15,12 @@ import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Eye, MoreHorizontal, PlusCircle } from 'lucide-react';
+import { Eye, MoreHorizontal, PlusCircle, MessageSquare } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import OrderDetailsModal from '@/components/admin/OrderDetailsModal';
 import { updateCustomerId } from './actions';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription } from '@/components/ui/alert-dialog';
+import SendMessageModal from '@/components/admin/SendMessageModal';
 
 
 async function getOrders(): Promise<Order[]> {
@@ -43,6 +44,7 @@ export default function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [messagingOrder, setMessagingOrder] = useState<Order | null>(null);
   const [showCustomerIdDialog, setShowCustomerIdDialog] = useState(false);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [newCustomerId, setNewCustomerId] = useState('');
@@ -232,6 +234,10 @@ export default function AdminOrdersPage() {
                            <DropdownMenuItem onSelect={() => handleStatusChange(order.id, 'Returned')}>Returned</DropdownMenuItem>
                            <DropdownMenuSeparator />
                            <DropdownMenuItem onSelect={() => handleOpenCustomerIdDialog(order)}>Edit Customer ID</DropdownMenuItem>
+                           <DropdownMenuItem onSelect={() => setMessagingOrder(order)}>
+                              <MessageSquare className="mr-2 h-4 w-4" />
+                              Send Message
+                            </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <OrderActions orderId={order.id} onOrderDeleted={fetchOrders} />
                       </DropdownMenuContent>
@@ -270,6 +276,13 @@ export default function AdminOrdersPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {messagingOrder && (
+        <SendMessageModal
+            order={messagingOrder}
+            isOpen={!!messagingOrder}
+            onClose={() => setMessagingOrder(null)}
+        />
+      )}
     </>
   );
 }

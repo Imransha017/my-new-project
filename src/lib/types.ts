@@ -78,6 +78,7 @@ export type Order = {
     review?: string;
     customerId?: string;
     advancePaymentInfo?: AdvancePaymentInfo;
+    hasUnreadResellerMessage?: boolean;
 };
 
 export type Withdrawal = {
@@ -113,4 +114,10 @@ export interface DashboardData {
     announcements: Announcement[];
 }
 
-    
+export type Message = {
+    id: string;
+    text: string;
+    sender: 'admin' | 'reseller';
+    timestamp: Timestamp | Date;
+    read: boolean;
+};

@@ -2,8 +2,9 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { doc, deleteDoc, collection, query, where, getDocs, updateDoc } from 'firebase/firestore';
+import { doc, deleteDoc, collection, query, where, getDocs, updateDoc, addDoc, Timestamp } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 
 export async function handleDeleteOrder(orderId: string) {
     if (!orderId) {
@@ -37,4 +38,41 @@ export async function updateCustomerId(orderId: string, customerId: string) {
         return { success: false, message: `Failed to update Customer ID: ${errorMessage}` };
     }
 }
+
+const messageSchema = z.object({
+  message: z.string().min(1, "Message cannot be empty."),
+});
+
+export async function handleSendMessage(orderId: string, formData: FormData) {
+  const validatedFields = messageSchema.safeParse({
+    message: formData.get('message'),
+  });
+
+  if (!validatedFields.success) {
+    return {
+      success: false,
+      message: validatedFields.error.flatten().fieldErrors.message?.[0] || 'Invalid message.',
+    };
+  }
+
+  try {
+    const messagesRef = collection(db, 'orders', orderId, 'messages');
+    await addDoc(messagesRef, {
+      text: validatedFields.data.message,
+      sender: 'admin',
+      timestamp: Timestamp.now(),
+      read: false,
+    });
+
+    const orderRef = doc(db, 'orders', orderId);
+    await updateDoc(orderRef, { hasUnreadResellerMessage: true });
+
+    revalidatePath('/admin/orders');
+    revalidatePath('/dashboard/my-orders');
     
+    return { success: true, message: 'Message sent successfully!' };
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+    return { success: false, message: `Failed to send message: ${errorMessage}` };
+  }
+}
