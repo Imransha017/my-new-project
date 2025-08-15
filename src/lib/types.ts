@@ -21,6 +21,12 @@ export type Reseller = {
   memberSince: string;
   status: 'pending' | 'approved' | 'suspended';
   uid: string;
+  avatar?: string;
+  paymentDetails?: {
+    method: string;
+    number: string;
+    type: string;
+  };
 };
 
 export type Sale = {

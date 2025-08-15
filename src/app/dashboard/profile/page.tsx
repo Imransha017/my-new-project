@@ -9,40 +9,28 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { handleUpdateProfile, handleChangePassword } from './actions';
+import { handleUpdateProfile, handleChangePassword, handleUpdatePaymentDetails } from './actions';
 import { Loader2 } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
-function UpdateProfileButton() {
+function SubmitButton({ children, pendingText }: { children: React.ReactNode, pendingText: string }) {
     const { pending } = useFormStatus();
     return (
         <Button type="submit" disabled={pending}>
             {pending ? (
                 <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Updating...
+                    {pendingText}
                 </>
             ) : (
-                'Update Profile'
+                children
             )}
         </Button>
     )
 }
-function ChangePasswordButton() {
-    const { pending } = useFormStatus();
-    return (
-        <Button type="submit" disabled={pending}>
-            {pending ? (
-                <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Changing Password...
-                </>
-            ) : (
-                'Change Password'
-            )}
-        </Button>
-    )
-}
+
 
 export default function ProfilePage() {
     const { user, login, loading } = useAuth();
@@ -55,6 +43,12 @@ export default function ProfilePage() {
     // Password change form
     const [passwordState, passwordFormAction] = useActionState(handleChangePassword, { success: false, message: '' });
     const passwordFormRef = useRef<HTMLFormElement>(null);
+
+    // Payment details form
+    const paymentDetailsAction = handleUpdatePaymentDetails.bind(null, user!);
+    const [paymentState, paymentFormAction] = useActionState(paymentDetailsAction, { success: false, message: '' });
+    const paymentFormRef = useRef<HTMLFormElement>(null);
+
 
     useEffect(() => {
         if (updateState.message) {
@@ -82,14 +76,37 @@ export default function ProfilePage() {
         }
     }, [passwordState, toast]);
 
+    useEffect(() => {
+        if (paymentState.message) {
+            toast({
+                title: paymentState.success ? 'Success' : 'Error',
+                description: paymentState.message,
+                variant: paymentState.success ? 'default' : 'destructive',
+            });
+            if(paymentState.success && paymentState.user) {
+                login(paymentState.user);
+            }
+        }
+    }, [paymentState, toast, login]);
+
 
     if (loading || !user) {
         return <div className="p-8">Loading profile...</div>;
     }
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8">
-            <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">Profile</h1>
+        <div className="p-4 sm:p-6 lg:p-8 space-y-8">
+            <div className="flex items-center gap-6">
+                <Avatar className="h-24 w-24 border-2 border-primary">
+                    <AvatarImage src={user.avatar || `https://i.pravatar.cc/150?u=${user.id}`} alt={user.name} />
+                    <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight font-headline">{user.name}</h1>
+                    <p className="text-muted-foreground">{user.email}</p>
+                </div>
+            </div>
+
             <div className="grid gap-8 md:grid-cols-2">
                 <form action={updateFormAction}>
                     <Card>
@@ -98,6 +115,10 @@ export default function ProfilePage() {
                             <CardDescription>View and update your personal details.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
+                             <div className="space-y-2">
+                                <Label htmlFor="avatar">Avatar URL</Label>
+                                <Input id="avatar" name="avatar" defaultValue={user.avatar} placeholder="https://example.com/image.png" />
+                            </div>
                             <div className="space-y-2">
                                 <Label htmlFor="name">Full Name</Label>
                                 <Input id="name" name="name" defaultValue={user.name} required />
@@ -115,7 +136,7 @@ export default function ProfilePage() {
                             </div>
                         </CardContent>
                         <CardFooter>
-                            <UpdateProfileButton />
+                            <SubmitButton pendingText="Updating...">Update Profile</SubmitButton>
                         </CardFooter>
                     </Card>
                 </form>
@@ -144,7 +165,39 @@ export default function ProfilePage() {
                             </div>
                         </CardContent>
                         <CardFooter>
-                            <ChangePasswordButton />
+                             <SubmitButton pendingText="Changing Password...">Change Password</SubmitButton>
+                        </CardFooter>
+                    </Card>
+                </form>
+                 <form action={paymentFormAction} ref={paymentFormRef}>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Payment Information</CardTitle>
+                            <CardDescription>Update your payment details for withdrawals.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="paymentMethod">Payment Method</Label>
+                                 <Select name="paymentMethod" required defaultValue={user.paymentDetails?.method}>
+                                    <SelectTrigger id="paymentMethod">
+                                        <SelectValue placeholder="Select a method" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Bkash">বিকাশ</SelectItem>
+                                        <SelectItem value="Nagad">নগদ</SelectItem>
+                                        <SelectItem value="Rocket">রকেট</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                {paymentState?.issues?.paymentMethod && <p className="text-sm text-red-500">{paymentState.issues.paymentMethod[0]}</p>}
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="accountNumber">Account Number</Label>
+                                <Input id="accountNumber" name="accountNumber" placeholder="Your account number" defaultValue={user.paymentDetails?.number} required />
+                                {paymentState?.issues?.accountNumber && <p className="text-sm text-red-500">{paymentState.issues.accountNumber[0]}</p>}
+                            </div>
+                        </CardContent>
+                        <CardFooter>
+                           <SubmitButton pendingText="Saving...">Save Payment Info</SubmitButton>
                         </CardFooter>
                     </Card>
                 </form>
