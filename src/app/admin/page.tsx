@@ -7,7 +7,7 @@ import { Users, UserPlus, ShoppingCart, List, RefreshCw, Undo, XCircle, Truck, D
 import { db } from "@/lib/firebase";
 import { collection, getDocs, query, Timestamp } from 'firebase/firestore';
 import type { Order, Reseller } from '@/lib/types';
-import { Line, LineChart, CartesianGrid, XAxis, YAxis, Legend } from "recharts";
+import { Line, LineChart, CartesianGrid, XAxis, YAxis, Legend, Bar, BarChart as RechartsBarChart } from "recharts";
 import {
   ChartContainer,
   ChartTooltip,
@@ -43,7 +43,7 @@ interface StatData {
     completedWithdrawal: number;
     openSupportTickets: number;
 }
-interface ChartData {
+interface OrderChartData {
     date: string;
     Orders: number;
     Pending: number;
@@ -52,9 +52,16 @@ interface ChartData {
     Returned: number;
     Cancelled: number;
 }
+interface WithdrawalChartData {
+    month: string;
+    totalAmount: number;
+    completed: number;
+    pending: number;
+}
 interface DashboardData {
     stats: StatData;
-    chartData: ChartData[];
+    orderChartData: OrderChartData[];
+    withdrawalChartData: WithdrawalChartData[];
 }
 
 type ChartView = 'daily' | 'monthly';
@@ -99,7 +106,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
         openSupportTickets: 0,
     };
     
-    let chartData: ChartData[] = [];
+    let orderChartData: OrderChartData[] = [];
 
     if (view === 'daily') {
         const filteredOrders = dateRange.from && dateRange.to 
@@ -117,7 +124,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
             const dateStr = format(startOfDay(dt), 'yyyy-MM-dd');
             acc[dateStr] = { Orders: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
             return acc;
-        }, {} as Record<string, Omit<ChartData, 'date'>>);
+        }, {} as Record<string, Omit<OrderChartData, 'date'>>);
         
         filteredOrders.forEach(order => {
             if (order.orderDate) {
@@ -132,7 +139,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
             }
         });
 
-        chartData = Object.entries(dataByDay).map(([date, data]) => ({
+        orderChartData = Object.entries(dataByDay).map(([date, data]) => ({
           date: format(new Date(date), 'MMM d'),
           ...data,
         }));
@@ -147,7 +154,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
             const monthStr = format(startOfMonth(dt), 'yyyy-MM');
             acc[monthStr] = { Orders: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
             return acc;
-        }, {} as Record<string, Omit<ChartData, 'date'>>);
+        }, {} as Record<string, Omit<OrderChartData, 'date'>>);
 
         orders.forEach(order => {
             if (order.orderDate) {
@@ -162,13 +169,25 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
             }
         });
 
-        chartData = Object.entries(dataByMonth).map(([date, data]) => ({
+        orderChartData = Object.entries(dataByMonth).map(([date, data]) => ({
             date: format(new Date(date), 'MMM yyyy'),
             ...data,
         }));
     }
 
-    return { stats, chartData };
+    // Placeholder data for withdrawal chart
+    const withdrawalChartData: WithdrawalChartData[] = eachMonthOfInterval({
+        start: subMonths(new Date(), 11),
+        end: new Date()
+    }).map(month => ({
+        month: format(month, 'MMM yyyy'),
+        totalAmount: Math.floor(Math.random() * 50000) + 10000,
+        completed: Math.floor(Math.random() * 20) + 5,
+        pending: Math.floor(Math.random() * 5) + 1
+    }));
+
+
+    return { stats, orderChartData, withdrawalChartData };
 }
 
 const StatCard = ({ title, value, icon: Icon, isHighlighted = false }: { title: string, value: string | number, icon: React.ElementType, isHighlighted?: boolean }) => (
@@ -183,13 +202,19 @@ const StatCard = ({ title, value, icon: Icon, isHighlighted = false }: { title: 
     </Card>
 );
 
-const chartConfig = {
+const orderChartConfig = {
   Orders: { label: "Orders", color: "hsl(var(--chart-1))" },
   Pending: { label: "Pending", color: "hsl(var(--chart-2))" },
   Processing: { label: "Processing", color: "hsl(var(--chart-3))" },
   Delivered: { label: "Delivered", color: "hsl(var(--chart-4))" },
   Returned: { label: "Returned", color: "hsl(var(--chart-5))" },
   Cancelled: { label: "Cancelled", color: "hsl(var(--destructive))" },
+} satisfies ChartConfig;
+
+const withdrawalChartConfig = {
+  totalAmount: { label: "মোট টাকা", color: "hsl(var(--chart-1))" },
+  completed: { label: "কমপ্লিট", color: "hsl(var(--chart-2))" },
+  pending: { label: "পেন্ডিং", color: "hsl(var(--chart-3))" },
 } satisfies ChartConfig;
 
 
@@ -219,7 +244,8 @@ export default function AdminDashboardPage() {
 
   const { 
     stats,
-    chartData,
+    orderChartData,
+    withdrawalChartData,
   } = dashboardData;
   
   return (
@@ -312,8 +338,8 @@ export default function AdminDashboardPage() {
             {loading ? (
                 <div className="h-[250px] w-full flex items-center justify-center">Loading chart data...</div>
             ) : (
-                <ChartContainer config={chartConfig} className="h-[250px] w-full">
-                <LineChart accessibilityLayer data={chartData}>
+                <ChartContainer config={orderChartConfig} className="h-[250px] w-full">
+                <LineChart accessibilityLayer data={orderChartData}>
                     <CartesianGrid vertical={false} />
                     <XAxis
                         dataKey="date"
@@ -344,6 +370,55 @@ export default function AdminDashboardPage() {
                 </ChartContainer>
             )}
           </CardContent>
+        </Card>
+
+        <Card>
+            <CardHeader>
+                <CardTitle>উইথড্র ট্রেন্ড</CardTitle>
+                <CardDescription>মাসিক ভিত্তিতে উইথড্র পরিসংখ্যান।</CardDescription>
+            </CardHeader>
+            <CardContent>
+                {loading ? (
+                    <div className="h-[250px] w-full flex items-center justify-center">Loading chart data...</div>
+                ) : (
+                    <ChartContainer config={withdrawalChartConfig} className="h-[250px] w-full">
+                        <RechartsBarChart accessibilityLayer data={withdrawalChartData}>
+                            <CartesianGrid vertical={false} />
+                            <XAxis
+                                dataKey="month"
+                                tickLine={false}
+                                axisLine={false}
+                                tickMargin={8}
+                            />
+                            <YAxis 
+                                yAxisId="left" 
+                                stroke="#888888"
+                                fontSize={12}
+                                tickLine={false}
+                                axisLine={false}
+                                allowDecimals={false}
+                            />
+                            <YAxis 
+                                yAxisId="right" 
+                                orientation="right" 
+                                stroke="#888888"
+                                fontSize={12}
+                                tickLine={false}
+                                axisLine={false}
+                                allowDecimals={false}
+                            />
+                            <ChartTooltip 
+                                cursor={false}
+                                content={<ChartTooltipContent />} 
+                            />
+                            <ChartLegend content={<ChartLegendContent />} />
+                            <Bar yAxisId="left" dataKey="totalAmount" fill="var(--color-totalAmount)" radius={4} />
+                            <Bar yAxisId="right" dataKey="completed" fill="var(--color-completed)" radius={4} />
+                            <Bar yAxisId="right" dataKey="pending" fill="var(--color-pending)" radius={4} />
+                        </RechartsBarChart>
+                    </ChartContainer>
+                )}
+            </CardContent>
         </Card>
     </div>
   );
