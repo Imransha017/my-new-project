@@ -382,7 +382,7 @@ export default function AdminDashboardPage() {
                     <div className="h-[250px] w-full flex items-center justify-center">Loading chart data...</div>
                 ) : (
                     <ChartContainer config={withdrawalChartConfig} className="h-[250px] w-full">
-                        <RechartsBarChart accessibilityLayer data={withdrawalChartData}>
+                        <LineChart accessibilityLayer data={withdrawalChartData}>
                             <CartesianGrid vertical={false} />
                             <XAxis
                                 dataKey="month"
@@ -397,6 +397,7 @@ export default function AdminDashboardPage() {
                                 tickLine={false}
                                 axisLine={false}
                                 allowDecimals={false}
+                                tickFormatter={(value) => `৳${value}`}
                             />
                             <YAxis 
                                 yAxisId="right" 
@@ -412,10 +413,10 @@ export default function AdminDashboardPage() {
                                 content={<ChartTooltipContent />} 
                             />
                             <ChartLegend content={<ChartLegendContent />} />
-                            <Bar yAxisId="left" dataKey="totalAmount" fill="var(--color-totalAmount)" radius={4} />
-                            <Bar yAxisId="right" dataKey="completed" fill="var(--color-completed)" radius={4} />
-                            <Bar yAxisId="right" dataKey="pending" fill="var(--color-pending)" radius={4} />
-                        </RechartsBarChart>
+                            <Line yAxisId="left" dataKey="totalAmount" type="monotone" stroke="var(--color-totalAmount)" strokeWidth={2} dot={false} />
+                            <Line yAxisId="right" dataKey="completed" type="monotone" stroke="var(--color-completed)" strokeWidth={2} dot={false} />
+                            <Line yAxisId="right" dataKey="pending" type="monotone" stroke="var(--color-pending)" strokeWidth={2} dot={false} />
+                        </LineChart>
                     </ChartContainer>
                 )}
             </CardContent>
