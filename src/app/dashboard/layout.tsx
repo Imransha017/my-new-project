@@ -30,7 +30,7 @@ const menuItems = [
   { href: '/dashboard/my-orders', label: 'Order History', icon: History },
   { href: '/dashboard/withdraw-money', label: 'Withdraw Money', icon: Landmark },
   { href: '/dashboard/withdrawal-history', label: 'Withdrawal History', icon: History },
-  { href: '/dashboard/profile', label: 'প্রোফাইল', icon: User },
+  { href: '/dashboard/profile', label: 'Profile', icon: User },
 ];
 
 function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
