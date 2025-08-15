@@ -11,7 +11,6 @@ import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 
 const ProfileSchema = z.object({
   name: z.string().min(1, 'Name is required.'),
   phoneNumber: z.string().min(1, 'Phone number is required.'),
-  avatar: z.string().url().optional().or(z.literal('')),
 });
 
 export async function handleUpdateProfile(user: Reseller, prevState: any, formData: FormData) {
@@ -22,7 +21,6 @@ export async function handleUpdateProfile(user: Reseller, prevState: any, formDa
     const validatedFields = ProfileSchema.safeParse({
         name: formData.get('name'),
         phoneNumber: formData.get('phoneNumber'),
-        avatar: formData.get('avatar'),
     });
 
     if (!validatedFields.success) {
@@ -35,19 +33,15 @@ export async function handleUpdateProfile(user: Reseller, prevState: any, formDa
 
     try {
         const resellerRef = doc(db, 'resellers', user.id);
-        const { avatar, ...profileData } = validatedFields.data;
-        const finalData = {
-            ...profileData,
-            ...(avatar && { avatar }),
-        }
-
-        await updateDoc(resellerRef, finalData);
+        const profileData = validatedFields.data;
+        
+        await updateDoc(resellerRef, profileData);
 
         revalidatePath('/dashboard/profile');
         
         const updatedUser = {
             ...user,
-            ...finalData,
+            ...profileData,
         }
 
         return { 

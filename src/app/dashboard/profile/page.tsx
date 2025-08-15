@@ -115,10 +115,6 @@ export default function ProfilePage() {
                             <CardDescription>View and update your personal details.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                             <div className="space-y-2">
-                                <Label htmlFor="avatar">Avatar URL</Label>
-                                <Input id="avatar" name="avatar" defaultValue={user.avatar} placeholder="https://example.com/image.png" />
-                            </div>
                             <div className="space-y-2">
                                 <Label htmlFor="name">Full Name</Label>
                                 <Input id="name" name="name" defaultValue={user.name} required />
