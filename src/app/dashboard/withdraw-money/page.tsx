@@ -41,7 +41,6 @@ async function getBalance(resellerId: string): Promise<number> {
         } else if (order.status === 'Cancelled') {
             totalDeductions += order.courierCharge;
         }
-        // For 'Returned' orders, profit is not added and courier charge is not deducted, so no action is needed here.
     });
 
     const totalWithdrawn = allWithdrawalsSnapshot.docs.reduce((sum, doc) => {
