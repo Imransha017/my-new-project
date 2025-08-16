@@ -53,7 +53,6 @@ export async function toggleTicketStatus(ticketId: string, newStatus: SupportTic
     revalidatePath(`/admin/support-tickets/${ticketId}`);
     return { success: true, message: `Ticket status updated to ${newStatus}.` };
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
-    return { success: false, message: `Failed to update ticket status: ${errorMessage}` };
+    const errorMessage = error instanceof Error ? error.message : `Failed to update ticket status: ${errorMessage}` };
   }
 }
