@@ -5,68 +5,39 @@ import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/hooks/use-auth';
-import type { Order, Withdrawal } from '@/lib/types';
+import type { Withdrawal } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { useRouter } from 'next/navigation';
-import { ArrowDownCircle, ArrowUpCircle } from 'lucide-react';
 
 type Transaction = {
     date: Date;
-    description: string;
     amount: number;
-    type: 'credit' | 'debit';
+    method: string;
+    accountNumber: string;
     status: string;
 };
 
 async function getMoneyHistory(resellerId: string): Promise<Transaction[]> {
     if (!resellerId) return [];
     
-    const ordersCol = collection(db, 'orders');
     const withdrawalsCol = collection(db, 'withdrawals');
-
-    const ordersQuery = query(ordersCol, where('resellerId', '==', resellerId));
     const withdrawalsQuery = query(withdrawalsCol, where('resellerId', '==', resellerId));
 
-    const [orderSnapshot, withdrawalSnapshot] = await Promise.all([
-        getDocs(ordersQuery),
-        getDocs(withdrawalsQuery)
-    ]);
+    const withdrawalSnapshot = await getDocs(withdrawalsQuery);
     
     const transactions: Transaction[] = [];
-
-    orderSnapshot.docs.forEach(doc => {
-        const order = doc.data() as Order;
-        const orderDate = order.orderDate instanceof Timestamp ? order.orderDate.toDate() : new Date(order.orderDate);
-        if (order.status === 'Delivered') {
-            transactions.push({
-                date: orderDate,
-                description: `Order #${doc.id.slice(0, 8)} profit`,
-                amount: order.profit,
-                type: 'credit',
-                status: 'Completed'
-            });
-        } else if (order.status === 'Cancelled') {
-             transactions.push({
-                date: orderDate,
-                description: `Order #${doc.id.slice(0, 8)} courier charge`,
-                amount: -order.courierCharge,
-                type: 'debit',
-                status: 'Deducted'
-            });
-        }
-    });
 
     withdrawalSnapshot.docs.forEach(doc => {
         const withdrawal = doc.data() as Withdrawal;
         const requestDate = withdrawal.requestDate instanceof Timestamp ? withdrawal.requestDate.toDate() : new Date(withdrawal.requestDate);
          transactions.push({
             date: requestDate,
-            description: `Withdrawal request`,
-            amount: -withdrawal.amount,
-            type: 'debit',
+            amount: withdrawal.amount,
+            method: withdrawal.paymentMethod,
+            accountNumber: withdrawal.paymentDetails.number,
             status: withdrawal.status.charAt(0).toUpperCase() + withdrawal.status.slice(1)
         });
     });
@@ -111,12 +82,10 @@ export default function MoneyHistoryPage() {
     const getStatusBadgeVariant = (status: string) => {
         switch (status.toLowerCase()) {
             case 'completed':
-            case 'delivered':
                 return 'default';
             case 'pending':
                 return 'secondary';
             case 'rejected':
-            case 'deducted':
                 return 'destructive';
             default:
                 return 'outline';
@@ -135,21 +104,21 @@ export default function MoneyHistoryPage() {
 
     return (
         <div className="p-4 sm:p-6 lg:p-8">
-            <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">আর্থিক বিবরণী</h1>
+            <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">লেনদেনের ইতিহাস</h1>
             <Card>
                 <CardHeader>
-                    <CardTitle>লেনদেনের ইতিহাস</CardTitle>
-                    <CardDescription>আপনার সকল আয়, খরচ এবং উত্তোলনের তালিকা।</CardDescription>
+                    <CardTitle>আপনার সকল উত্তোলনের অনুরোধ</CardTitle>
+                    <CardDescription>আপনার সকল টাকা উত্তোলনের অনুরোধ এবং সেগুলোর অবস্থা এখানে দেখুন।</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
                             <TableRow>
                                 <TableHead>তারিখ</TableHead>
-                                <TableHead>বিবরণ</TableHead>
-                                <TableHead>লেনদেনের ধরন</TableHead>
-                                <TableHead>টাকার পরিমাণ</TableHead>
-                                <TableHead>অবস্থা</TableHead>
+                                <TableHead>পরিমাণ</TableHead>
+                                <TableHead>মাধ্যম</TableHead>
+                                <TableHead>অ্যাকাউন্ট নম্বর</TableHead>
+                                <TableHead>স্ট্যাটাস</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -163,16 +132,11 @@ export default function MoneyHistoryPage() {
                                 transactions.map((transaction, index) => (
                                     <TableRow key={index}>
                                         <TableCell>{format(transaction.date, 'PPp')}</TableCell>
-                                        <TableCell>{transaction.description}</TableCell>
-                                        <TableCell>
-                                            <div className={`flex items-center gap-2 ${transaction.type === 'credit' ? 'text-green-600' : 'text-red-600'}`}>
-                                                {transaction.type === 'credit' ? <ArrowUpCircle className="h-5 w-5" /> : <ArrowDownCircle className="h-5 w-5" />}
-                                                <span>{transaction.type === 'credit' ? 'আয়' : 'খরচ'}</span>
-                                            </div>
+                                        <TableCell className="font-semibold text-red-600">
+                                            ৳{transaction.amount.toFixed(2)}
                                         </TableCell>
-                                        <TableCell className={`font-semibold ${transaction.amount > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                                            ৳{Math.abs(transaction.amount).toFixed(2)}
-                                        </TableCell>
+                                        <TableCell>{transaction.method}</TableCell>
+                                        <TableCell>{transaction.accountNumber}</TableCell>
                                         <TableCell>
                                             <Badge variant={getStatusBadgeVariant(transaction.status)} className={getStatusBadgeClass(transaction.status)}>
                                                 {transaction.status}
