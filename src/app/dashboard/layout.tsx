@@ -18,7 +18,7 @@ import {
 import Logo from '@/components/shared/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, History, User } from 'lucide-react';
+import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, History, User, BookText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CartProvider, useCart } from '@/hooks/use-cart';
 import { useAuth } from '@/hooks/use-auth';
@@ -29,6 +29,7 @@ const menuItems = [
   { href: '/dashboard/cart', label: 'Cart List', icon: ShoppingCart, isCart: true },
   { href: '/dashboard/my-orders', label: 'Order History', icon: History },
   { href: '/dashboard/withdraw-money', label: 'Withdraw Money', icon: Landmark },
+  { href: '/dashboard/money-history', label: 'Money History', icon: BookText },
   { href: '/dashboard/profile', label: 'Profile', icon: User },
 ];
 
