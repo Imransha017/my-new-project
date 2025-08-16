@@ -347,7 +347,7 @@ export default function DashboardPage() {
         <StatCard title="প্রসেসিং অর্ডার" value={processingOrders} icon={RefreshCw} className={processingOrders > 0 ? 'bg-orange-100 dark:bg-orange-900/50' : ''} />
         <StatCard title="রিটার্ন অর্ডার" value={returnedOrders} icon={Undo} />
         <StatCard title="ক্যানসেল অর্ডার" value={cancelledOrders} icon={XCircle} />
-        <StatCard title="উইথড্র পেন্ডিং" value={`৳${pendingWithdrawal.toFixed(2)}`} icon={Hourglass} />
+        <StatCard title="উইথড্র পেন্ডিং" value={`৳${pendingWithdrawal.toFixed(2)}`} icon={Hourglass} className={pendingWithdrawal > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''}/>
       </div>
 
        <Card>
