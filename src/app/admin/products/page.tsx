@@ -110,7 +110,7 @@ export default function AdminProductsPage() {
               {filteredProducts.map((product) => (
                 <TableRow key={product.id}>
                   <TableCell>
-                    <Image src={product.image[0]} alt={product.name} width={40} height={40} className="rounded-md" data-ai-hint="product photo"/>
+                    <Image src={product.image?.[0] || 'https://placehold.co/40x40.png'} alt={product.name} width={40} height={40} className="rounded-md" data-ai-hint="product photo"/>
                   </TableCell>
                   <TableCell className="font-medium">{product.name}</TableCell>
                    <TableCell>{product.sku}</TableCell>
