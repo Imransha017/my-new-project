@@ -15,7 +15,7 @@ const ProductSchema = z.object({
   price: z.coerce.number().min(0, 'Retail price must be a positive number.'),
   sku: z.string().min(1, 'SKU is required.'),
   category: z.string().min(1, 'Category is required.'),
-  image: z.string().min(1, 'At least one image URL is required.'),
+  image: z.string().url('Must be a valid URL.').min(1, 'Image URL is required.'),
 });
 
 export async function handleAddProduct(prevState: any, formData: FormData) {
@@ -36,13 +36,11 @@ export async function handleAddProduct(prevState: any, formData: FormData) {
     }
 
     try {
-        const { image, ...productData } = validatedFields.data;
-        const imageUrls = image.split('\n').map(url => url.trim()).filter(url => url.length > 0);
-
+        const productData = validatedFields.data;
+        
         const newProduct: Omit<Product, 'id'> = {
           ...productData,
-          image: imageUrls.length > 0 ? imageUrls : [`https://placehold.co/600x600.png`],
-          resellerPrice: productData.price,
+          resellerPrice: productData.price, 
           stock: 0 
         };
         await addDoc(collection(db, 'products'), newProduct);
@@ -73,12 +71,10 @@ export async function handleUpdateProduct(productId: string, prevState: any, for
 
     try {
         const productRef = doc(db, 'products', productId);
-        const { image, ...productData } = validatedFields.data;
-        const imageUrls = image.split('\n').map(url => url.trim()).filter(url => url.length > 0);
+        const productData = validatedFields.data;
         
         const finalData: Partial<Omit<Product, 'id'>> = {
           ...productData,
-          image: imageUrls.length > 0 ? imageUrls : [`https://placehold.co/600x600.png`],
           resellerPrice: productData.price,
         };
 

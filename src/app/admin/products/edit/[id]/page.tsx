@@ -33,10 +33,7 @@ export default function EditProductPage({ params }: { params: { id: string } }) 
                 notFound();
             }
             
-            const data = productSnap.data();
-            const image = Array.isArray(data.image) ? data.image : [data.image];
-
-            setProduct({ id: productSnap.id, ...data, image } as Product);
+            setProduct({ id: productSnap.id, ...productSnap.data() } as Product);
             setLoading(false);
         }
 

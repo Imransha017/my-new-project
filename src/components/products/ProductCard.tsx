@@ -13,12 +13,12 @@ export default function ProductCard({ product }: ProductCardProps) {
   const handleDownload = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!product.image || product.image.length === 0 || !product.image[0]) {
+    if (!product.image) {
         console.error('No image to download');
         return;
     }
     try {
-      const imageUrl = product.image[0];
+      const imageUrl = product.image;
       const response = await fetch(imageUrl);
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -40,7 +40,7 @@ export default function ProductCard({ product }: ProductCardProps) {
     <div className="bg-white rounded-lg shadow-sm overflow-hidden transition-shadow duration-300 hover:shadow-xl flex flex-col">
       <Link href={`/dashboard/products/${product.id}`} className="block relative aspect-[4/3] w-full">
         <Image
-          src={product.image?.[0] || 'https://placehold.co/600x400.png'}
+          src={product.image || 'https://placehold.co/600x400.png'}
           alt={product.name}
           fill
           className="object-cover"
@@ -63,7 +63,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                     অর্ডার করুন
                 </Link>
             </Button>
-          <Button variant="outline" size="icon" onClick={handleDownload} aria-label="Download Image" disabled={!product.image || product.image.length === 0 || !product.image[0]}>
+          <Button variant="outline" size="icon" onClick={handleDownload} aria-label="Download Image" disabled={!product.image}>
             <Download className="h-5 w-5" />
           </Button>
         </div>

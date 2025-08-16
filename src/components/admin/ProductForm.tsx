@@ -60,9 +60,8 @@ export default function ProductForm({ product, formAction }: { product?: Product
               <Input id="product-name" name="name" placeholder="e.g., Premium Wireless Headphones" defaultValue={product?.name} required/>
             </div>
              <div className="space-y-2">
-                <Label htmlFor="image">Image URLs</Label>
-                <Textarea id="image" name="image" placeholder="Enter each image URL on a new line" defaultValue={product?.image.join('\n')} rows={4} />
-                 <p className="text-xs text-muted-foreground">Add multiple image URLs, each on a new line. The first URL will be the main image.</p>
+                <Label htmlFor="image">Image URL</Label>
+                <Input id="image" name="image" placeholder="https://example.com/image.png" defaultValue={product?.image} required />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
