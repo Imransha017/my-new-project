@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -48,5 +49,22 @@ export async function deleteReseller(resellerId: string) {
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
         return { success: false, message: `Failed to delete reseller: ${errorMessage}` };
+    }
+}
+
+
+export async function toggleCashOnDelivery(resellerId: string, currentStatus: boolean) {
+    if (!resellerId) {
+      return { success: false, message: 'Reseller ID is missing.' };
+    }
+    try {
+        const resellerRef = doc(db, 'resellers', resellerId);
+        await updateDoc(resellerRef, { cashOnDeliveryActive: !currentStatus });
+        revalidatePath('/admin/resellers');
+        const action = !currentStatus ? 'activated' : 'deactivated';
+        return { success: true, message: `Cash on Delivery has been ${action}.` };
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+        return { success: false, message: `Failed to update COD status: ${errorMessage}` };
     }
 }

@@ -4,6 +4,10 @@
 import { Reseller } from '@/lib/types';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth, db } from '@/lib/firebase';
+import { collection, query, where, getDocs, doc, onSnapshot } from 'firebase/firestore';
+
 
 interface AuthContextType {
   user: Reseller | null;
@@ -23,15 +27,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname();
 
   useEffect(() => {
+    // This effect handles user state persistence from localStorage
     if (isBrowser) {
       try {
         const storedUser = localStorage.getItem('resellerUser');
         if (storedUser) {
           setUser(JSON.parse(storedUser));
-        } else if (!pathname.startsWith('/login') && !pathname.startsWith('/signup') && pathname !== '/') {
-            // Redirect to login if no user and not on a public page
-            // This is a basic guard, might need refinement based on exact public/private routes
-            // router.push('/login');
         }
       } catch (error) {
         console.error("Failed to parse user from localStorage", error);
@@ -42,7 +43,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } else {
         setLoading(false);
     }
-  }, [pathname, router]);
+  }, []);
+
+  useEffect(() => {
+    // This effect handles realtime updates to the user's data from Firestore
+    if (user) {
+        const unsub = onSnapshot(doc(db, "resellers", user.id), (doc) => {
+            if (doc.exists()) {
+                const updatedUserData = { id: doc.id, ...doc.data() } as Reseller;
+                login(updatedUserData); // Update state and localStorage
+            }
+        });
+        return () => unsub();
+    }
+  }, [user?.id]);
+
 
   const login = (userData: Reseller) => {
     if(isBrowser) {
@@ -62,7 +77,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider value={{ user, login, logout, loading }}>
-      {loading ? null : children}
+      {children}
     </AuthContext.Provider>
   );
 };

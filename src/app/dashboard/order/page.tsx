@@ -40,7 +40,7 @@ export default function OrderPage() {
     const [selectedUpazila, setSelectedUpazila] = useState<string>('');
     const [customerAddress, setCustomerAddress] = useState('');
     const [otherInfo, setOtherInfo] = useState('');
-    const [advanceCharge, setAdvanceCharge] = useState('no');
+    const [advanceCharge, setAdvanceCharge] = useState('yes');
 
     const [paymentMethod, setPaymentMethod] = useState('');
     const [transactionId, setTransactionId] = useState('');
@@ -187,6 +187,8 @@ export default function OrderPage() {
         )
     }
 
+    const codAllowed = user?.cashOnDeliveryActive === true;
+
     return (
         <>
         <div className="p-4 sm:p-6 lg:p-8 bg-slate-50 min-h-full">
@@ -291,17 +293,29 @@ export default function OrderPage() {
                             </div>
                             <div className="space-y-2">
                                 <Label className="font-semibold">চার্জ অগ্রিম নিয়েছেন? <span className="text-red-500">*</span></Label>
-                                <RadioGroup value={advanceCharge} onValueChange={setAdvanceCharge} className="flex items-center gap-4">
+                                <RadioGroup 
+                                    value={advanceCharge} 
+                                    onValueChange={(value) => {
+                                        if (value === 'no' && !codAllowed) return;
+                                        setAdvanceCharge(value)
+                                    }} 
+                                    className="flex items-center gap-4"
+                                >
                                     <div className="flex items-center space-x-2">
                                         <RadioGroupItem value="yes" id="yes" />
                                         <Label htmlFor="yes">হ্যাঁ</Label>
                                     </div>
                                     <div className="flex items-center space-x-2">
-                                        <RadioGroupItem value="no" id="no" />
-                                        <Label htmlFor="no">না</Label>
+                                        <RadioGroupItem value="no" id="no" disabled={!codAllowed}/>
+                                        <Label htmlFor="no" className={!codAllowed ? 'text-muted-foreground cursor-not-allowed' : ''}>না</Label>
                                     </div>
                                 </RadioGroup>
-                                 <p className="text-xs text-muted-foreground">অর্ডার কনফার্ম করতে ডেলিভারি চার্জ অগ্রিম নিতে হবে।</p>
+                                 <p className="text-xs text-muted-foreground">
+                                    {codAllowed 
+                                        ? "অর্ডার কনফার্ম করতে ডেলিভারি চার্জ অগ্রিম নিতে পারেন অথবা ক্যাশ অন ডেলিভারি করতে পারেন।"
+                                        : "আপনার অ্যাকাউন্টে ক্যাশ অন ডেলিভারি চালু নেই। অর্ডার কনফার্ম করতে ডেলিভারি চার্জ অগ্রিম নিতে হবে।"
+                                    }
+                                </p>
                             </div>
 
                             <div className="pt-6 border-t text-right space-y-2">

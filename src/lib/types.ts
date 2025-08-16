@@ -27,6 +27,7 @@ export type Reseller = {
     number: string;
     type: string;
   };
+  cashOnDeliveryActive?: boolean;
 };
 
 export type Sale = {

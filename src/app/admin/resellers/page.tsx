@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import type { Order, Reseller, Withdrawal } from '@/lib/types';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy, where } from 'firebase/firestore';
-import { approveReseller, suspendReseller, deleteReseller } from './actions';
+import { approveReseller, suspendReseller, deleteReseller, toggleCashOnDelivery } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 
@@ -102,8 +102,8 @@ export default function AdminResellersPage() {
     setFilteredResellers(filtered);
   }, [searchTerm, resellers]);
 
-  const handleAction = async (action: (id: string) => Promise<{ success: boolean, message: string }>, id: string, successMessage: string) => {
-    const result = await action(id);
+  const handleAction = async (action: (id: string, ...args: any[]) => Promise<{ success: boolean, message: string }>, id: string, ...args: any[]) => {
+    const result = await action(id, ...args);
     toast({
       title: result.success ? 'Success' : 'Error',
       description: result.message,
@@ -153,6 +153,7 @@ export default function AdminResellersPage() {
                 <TableHead>Current Balance</TableHead>
                 <TableHead>Member Since</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>COD Status</TableHead>
                 <TableHead className="w-[50px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -186,6 +187,11 @@ export default function AdminResellersPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
+                     <Badge variant={reseller.cashOnDeliveryActive ? 'default' : 'secondary'} className={reseller.cashOnDeliveryActive ? 'bg-green-100 text-green-800' : ''}>
+                        {reseller.cashOnDeliveryActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                  </TableCell>
+                  <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon">
@@ -194,18 +200,22 @@ export default function AdminResellersPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
                         {reseller.status === 'pending' && (
-                          <DropdownMenuItem onClick={() => handleAction(approveReseller, reseller.id, 'Reseller approved.')}>Approve</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleAction(approveReseller, reseller.id)}>Approve</DropdownMenuItem>
                         )}
                         {reseller.status === 'approved' && (
-                          <DropdownMenuItem onClick={() => handleAction(suspendReseller, reseller.id, 'Reseller suspended.')}>Suspend</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleAction(suspendReseller, reseller.id)}>Suspend</DropdownMenuItem>
                         )}
                          {reseller.status === 'suspended' && (
-                          <DropdownMenuItem onClick={() => handleAction(approveReseller, reseller.id, 'Reseller re-approved.')}>Re-approve</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleAction(approveReseller, reseller.id)}>Re-approve</DropdownMenuItem>
                         )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => handleAction(toggleCashOnDelivery, reseller.id, !!reseller.cashOnDeliveryActive)}>
+                          {reseller.cashOnDeliveryActive ? 'Deactivate COD' : 'Activate COD'}
+                        </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem 
                           className="text-red-600 focus:text-red-600"
-                          onClick={() => handleAction(deleteReseller, reseller.id, 'Reseller deleted.')}
+                          onClick={() => handleAction(deleteReseller, reseller.id)}
                         >
                           Delete
                         </DropdownMenuItem>
