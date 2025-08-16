@@ -93,6 +93,7 @@ export default function AdminSupportTicketsPage() {
                 <TableHead>Created At</TableHead>
                 <TableHead>Reseller</TableHead>
                 <TableHead>Subject</TableHead>
+                <TableHead>Order ID</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -105,6 +106,7 @@ export default function AdminSupportTicketsPage() {
                      <div className="font-medium">{ticket.resellerName}</div>
                   </TableCell>
                   <TableCell className="font-medium">{ticket.subject}</TableCell>
+                  <TableCell className="font-mono text-xs">{ticket.orderId ? ticket.orderId.slice(0, 8) : 'N/A'}</TableCell>
                   <TableCell>
                     <Badge variant={getStatusBadgeVariant(ticket.status)} className={getStatusBadgeClass(ticket.status)}>
                       {ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1)}
