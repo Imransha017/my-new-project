@@ -210,6 +210,18 @@ const chartConfig = {
   Cancelled: { label: "Cancelled", color: "hsl(var(--destructive))" },
 } satisfies ChartConfig
 
+const StatCard = ({ title, value, icon: Icon, className }: { title: string, value: string | number, icon: React.ElementType, className?: string }) => (
+    <Card className={className}>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        <Icon className="h-4 w-4 text-muted-foreground" />
+      </CardHeader>
+      <CardContent>
+        <div className="text-2xl font-bold">{value}</div>
+      </CardContent>
+    </Card>
+);
+
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
@@ -259,16 +271,6 @@ export default function DashboardPage() {
       { title: 'মোট উইথড্র', value: `৳${totalWithdrawal.toFixed(2)}`, description: 'এখন পর্যন্ত সফল উত্তোলন', icon: Landmark, color: 'bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300' },
   ];
 
-  const statCards = [
-      { title: 'মোট অর্ডার', value: totalOrders, icon: ShoppingCart },
-      { title: 'ডেলিভারি হয়েছে', value: deliveredOrders, icon: Truck },
-      { title: 'পেন্ডিং অর্ডার', value: pendingOrders, icon: List },
-      { title: 'প্রসেসিং অর্ডার', value: processingOrders, icon: RefreshCw },
-      { title: 'রিটার্ন অর্ডার', value: returnedOrders, icon: Undo },
-      { title: 'ক্যানসেল অর্ডার', value: cancelledOrders, icon: XCircle },
-      { title: 'উইথড্র পেন্ডিং', value: `৳${pendingWithdrawal.toFixed(2)}`, icon: Hourglass },
-  ]
-
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       {announcements.length > 0 && (
@@ -312,17 +314,13 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
-        {statCards.map((card, index) => (
-            <Card key={index}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
-                    <card.icon className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                    <div className="text-2xl font-bold">{card.value}</div>
-                </CardContent>
-            </Card>
-        ))}
+        <StatCard title="মোট অর্ডার" value={totalOrders} icon={ShoppingCart} />
+        <StatCard title="ডেলিভারি হয়েছে" value={deliveredOrders} icon={Truck} />
+        <StatCard title="পেন্ডিং অর্ডার" value={pendingOrders} icon={List} className={pendingOrders > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''} />
+        <StatCard title="প্রসেসিং অর্ডার" value={processingOrders} icon={RefreshCw} className={processingOrders > 0 ? 'bg-orange-100 dark:bg-orange-900/50' : ''} />
+        <StatCard title="রিটার্ন অর্ডার" value={returnedOrders} icon={Undo} />
+        <StatCard title="ক্যানসেল অর্ডার" value={cancelledOrders} icon={XCircle} />
+        <StatCard title="উইথড্র পেন্ডিং" value={`৳${pendingWithdrawal.toFixed(2)}`} icon={Hourglass} />
       </div>
 
        <Card>

@@ -288,8 +288,8 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
     return { stats, orderChartData, withdrawalChartData, financialChartData };
 }
 
-const StatCard = ({ title, value, icon: Icon, isHighlighted = false }: { title: string, value: string | number, icon: React.ElementType, isHighlighted?: boolean }) => (
-    <Card className={isHighlighted ? 'bg-red-100 dark:bg-red-900/50 border-red-200 dark:border-red-800' : ''}>
+const StatCard = ({ title, value, icon: Icon, className }: { title: string, value: string | number, icon: React.ElementType, className?: string }) => (
+    <Card className={className}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
         <Icon className="h-4 w-4 text-muted-foreground" />
@@ -402,9 +402,9 @@ export default function AdminDashboardPage() {
         <StatCard title="মোট ডেলিভারি" value={stats.deliveredOrders} icon={Truck} />
         <StatCard title="মোট ক্যানসেল" value={stats.cancelledOrders} icon={XCircle} />
 
-        <StatCard title="মোট প্রসেসিং" value={stats.processingOrders} icon={RefreshCw} />
+        <StatCard title="মোট প্রসেসিং" value={stats.processingOrders} icon={RefreshCw} className={stats.processingOrders > 0 ? 'bg-orange-100 dark:bg-orange-900/50 border-orange-200 dark:border-orange-800' : ''} />
         <StatCard title="মোট রিটার্ন" value={stats.returnedOrders} icon={Undo} />
-        <StatCard title="মোট পেন্ডিং অর্ডার" value={stats.pendingOrders} icon={List} isHighlighted={true} />
+        <StatCard title="মোট পেন্ডিং অর্ডার" value={stats.pendingOrders} icon={List} className={stats.pendingOrders > 0 ? 'bg-red-100 dark:bg-red-900/50 border-red-200 dark:border-red-800' : ''} />
         <StatCard title="মোট ডেলিভারি টাকা" value={`৳${stats.totalDeliveredAmount.toFixed(0)}`} icon={DollarSign} />
         <StatCard title="মোট ক্যানসেল চার্জ" value={`৳${stats.totalCancelCharge.toFixed(0)}`} icon={DollarSign} />
 
@@ -713,3 +713,4 @@ export default function AdminDashboardPage() {
   );
 }
 
+    
