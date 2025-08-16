@@ -44,14 +44,16 @@ export default function WithdrawalHistoryPage() {
     const router = useRouter();
 
     useEffect(() => {
-        const fetchWithdrawals = async () => {
-            if (!user) {
-                 if(!authLoading) {
-                    router.push('/login');
-                 }
-                return;
-            }
+        if (authLoading) {
+            return;
+        }
 
+        if (!user) {
+            router.push('/login');
+            return;
+        }
+
+        const fetchWithdrawals = async () => {
             setLoading(true);
             try {
                 const userWithdrawals = await getResellerWithdrawals(user.id);
@@ -63,10 +65,7 @@ export default function WithdrawalHistoryPage() {
             }
         };
 
-        if (!authLoading) {
-            fetchWithdrawals();
-        }
-
+        fetchWithdrawals();
     }, [user, authLoading, router]);
 
     const getStatusBadgeVariant = (status: Withdrawal['status']) => {
