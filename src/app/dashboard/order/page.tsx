@@ -343,7 +343,7 @@ export default function OrderPage() {
                 <div className="p-4 text-center">
                     <p className="font-semibold text-green-600">01759968476 নাম্বারে নগদ/বিকাশ/রকেট টাকা পেমেন্ট করুন</p>
                     <p className="text-sm text-muted-foreground mt-2">অনুগ্রহ করে নিচের পেমেন্ট তথ্য পূরণ করে আপনার অগ্রিম পেমেন্ট নিশ্চিত করুন।</p>
-                    <p className="text-2xl font-bold text-red-500 my-4">TK. {courierCharge}</p>
+                    <p className="text-2xl font-bold text-red-500 my-4">৳ {courierCharge}</p>
                 </div>
                 <div className="px-4 space-y-4">
                      <div className="space-y-2">
@@ -386,3 +386,5 @@ export default function OrderPage() {
         </>
     );
 }
+
+    

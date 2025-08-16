@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Image from 'next/image';
 import { format } from 'date-fns';
-import { X, User, Shield } from 'lucide-react';
+import { X, User, Shield, CreditCard } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { db } from '@/lib/firebase';
 import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
@@ -97,6 +97,17 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
                       </div>
                   </div>
               </div>
+
+               {order.advancePaymentInfo && (
+                <div className="mb-8">
+                    <h3 className="font-semibold text-lg mb-2 flex items-center gap-2"><CreditCard className="h-5 w-5" /> অগ্রিম পেমেন্টের তথ্য</h3>
+                    <div className="text-sm space-y-1 bg-slate-50 p-4 rounded-md border">
+                        <p><span className="font-medium">পেমেন্ট মাধ্যম:</span> {order.advancePaymentInfo.method}</p>
+                        <p><span className="font-medium">ট্রানজেকশন আইডি:</span> {order.advancePaymentInfo.transactionId}</p>
+                        <p><span className="font-medium">পেমেন্ট নাম্বার:</span> {order.advancePaymentInfo.paymentNumber}</p>
+                    </div>
+                </div>
+                )}
 
               <div>
                   <h3 className="font-semibold text-lg mb-4">পণ্যের তালিকা</h3>
@@ -183,3 +194,5 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
     </>
   );
 }
+
+    
