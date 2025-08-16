@@ -11,8 +11,11 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { approveCodRequest, rejectCodRequest } from './actions';
-import { Check, XCircle } from 'lucide-react';
+import { approveCodRequest, rejectCodRequest, handleDeleteCodRequest } from './actions';
+import { Check, MoreHorizontal, XCircle } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+
 
 async function getCodRequests(): Promise<CodRequest[]> {
   const requestsCol = collection(db, 'cod_requests');
@@ -33,6 +36,8 @@ export default function AdminCodRequestsPage() {
   const [requests, setRequests] = useState<CodRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
 
   const fetchRequests = async () => {
     setLoading(true);
@@ -55,8 +60,8 @@ export default function AdminCodRequestsPage() {
     fetchRequests();
   }, []);
 
-  const handleAction = async (action: (requestId: string, resellerId: string) => Promise<{ success: boolean, message: string }>, requestId: string, resellerId: string) => {
-    const result = await action(requestId, resellerId);
+  const handleAction = async (action: (...args: any[]) => Promise<{ success: boolean, message: string }>, ...args: any[]) => {
+    const result = await action(...args);
     toast({
       title: result.success ? 'Success' : 'Error',
       description: result.message,
@@ -65,6 +70,18 @@ export default function AdminCodRequestsPage() {
     if (result.success) {
       fetchRequests();
     }
+  };
+  
+  const handleDeleteClick = (requestId: string) => {
+    setSelectedRequestId(requestId);
+    setShowDeleteDialog(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!selectedRequestId) return;
+    await handleAction(handleDeleteCodRequest, selectedRequestId);
+    setShowDeleteDialog(false);
+    setSelectedRequestId(null);
   };
 
   if (loading) {
@@ -94,6 +111,7 @@ export default function AdminCodRequestsPage() {
   };
 
   return (
+    <>
     <div className="p-4 sm:p-6 lg:p-8">
       <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">COD Activation Requests</h1>
       <Card>
@@ -133,16 +151,30 @@ export default function AdminCodRequestsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {request.status === 'pending' ? (
-                        <div className="flex gap-2">
-                            <Button size="sm" variant="outline" className="text-green-600 border-green-600 hover:bg-green-50 hover:text-green-700" onClick={() => handleAction(approveCodRequest, request.id, request.resellerId)}>
-                                <Check className="mr-2 h-4 w-4" /> Approve
-                            </Button>
-                             <Button size="sm" variant="outline" className="text-red-600 border-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handleAction(rejectCodRequest, request.id, request.resellerId)}>
-                                <XCircle className="mr-2 h-4 w-4" /> Reject
-                            </Button>
-                        </div>
-                    ) : null}
+                    <div className="flex items-center gap-2">
+                      {request.status === 'pending' ? (
+                          <>
+                              <Button size="sm" variant="outline" className="text-green-600 border-green-600 hover:bg-green-50 hover:text-green-700" onClick={() => handleAction(approveCodRequest, request.id, request.resellerId)}>
+                                  <Check className="mr-2 h-4 w-4" /> Approve
+                              </Button>
+                               <Button size="sm" variant="outline" className="text-red-600 border-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handleAction(rejectCodRequest, request.id)}>
+                                  <XCircle className="mr-2 h-4 w-4" /> Reject
+                              </Button>
+                          </>
+                      ) : null}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                            <DropdownMenuItem onSelect={() => handleDeleteClick(request.id)} className="text-red-500">
+                                Delete
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -151,5 +183,22 @@ export default function AdminCodRequestsPage() {
         </CardContent>
       </Card>
     </div>
+    <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This action cannot be undone. This will permanently delete this COD request.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

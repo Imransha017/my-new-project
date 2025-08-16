@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { doc, updateDoc, writeBatch } from 'firebase/firestore';
+import { doc, updateDoc, writeBatch, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 
 export async function approveCodRequest(requestId: string, resellerId: string) {
@@ -44,5 +44,20 @@ export async function rejectCodRequest(requestId: string) {
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
         return { success: false, message: `Failed to reject request: ${errorMessage}` };
+    }
+}
+
+
+export async function handleDeleteCodRequest(requestId: string) {
+    if (!requestId) {
+        return { success: false, message: 'Request ID is missing.' };
+    }
+    try {
+        await deleteDoc(doc(db, 'cod_requests', requestId));
+        revalidatePath('/admin/cod-requests');
+        return { success: true, message: 'COD request deleted successfully.' };
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+        return { success: false, message: `Failed to delete request: ${errorMessage}` };
     }
 }
