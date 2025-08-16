@@ -124,4 +124,17 @@ export type Message = {
     read: boolean;
 };
 
-    
+export type CodRequest = {
+    id: string;
+    resellerId: string;
+    resellerName: string;
+    resellerEmail: string;
+    amount: number;
+    paymentDetails: {
+        method: string;
+        transactionId: string;
+        number: string;
+    };
+    requestDate: Timestamp | Date;
+    status: 'pending' | 'completed' | 'rejected';
+};
