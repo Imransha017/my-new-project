@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import type { Order, Message } from '@/lib/types';
+import type { Order, Message, CartItem } from '@/lib/types';
 import {
   Dialog,
   DialogContent,
@@ -110,7 +110,7 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
                           </TableRow>
                       </TableHeader>
                       <TableBody>
-                          {order.items.map((item, index) => (
+                          {order.items.map((item: CartItem, index) => (
                               <TableRow key={index}>
                                   <TableCell>
                                       <div className="flex items-center gap-3">

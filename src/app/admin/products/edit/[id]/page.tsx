@@ -33,7 +33,10 @@ export default function EditProductPage({ params }: { params: { id: string } }) 
                 notFound();
             }
             
-            setProduct({ id: productSnap.id, ...productSnap.data() } as Product);
+            const data = productSnap.data();
+            const image = Array.isArray(data.image) ? data.image : [data.image];
+
+            setProduct({ id: productSnap.id, ...data, image } as Product);
             setLoading(false);
         }
 
@@ -76,5 +79,3 @@ export default function EditProductPage({ params }: { params: { id: string } }) 
         </div>
     );
 }
-
-    

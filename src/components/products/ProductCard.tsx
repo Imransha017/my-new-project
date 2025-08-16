@@ -10,15 +10,17 @@ type ProductCardProps = {
 };
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const handleDownload = async () => {
+  const handleDownload = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     try {
-      const response = await fetch(product.image);
+      const imageUrl = product.image[0];
+      const response = await fetch(imageUrl);
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      // Extract filename from URL or generate one
-      const filename = product.image.split('/').pop()?.split('?')[0] || `${product.name.replace(/\s+/g, '_')}.png`;
+      const filename = imageUrl.split('/').pop()?.split('?')[0] || `${product.name.replace(/\s+/g, '_')}.png`;
       link.setAttribute('download', filename);
       document.body.appendChild(link);
       link.click();
@@ -26,7 +28,6 @@ export default function ProductCard({ product }: ProductCardProps) {
       window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Error downloading image:', error);
-      // Optionally, show a toast notification for the error
     }
   };
 
@@ -35,7 +36,7 @@ export default function ProductCard({ product }: ProductCardProps) {
     <div className="bg-white rounded-lg shadow-sm overflow-hidden transition-shadow duration-300 hover:shadow-xl flex flex-col">
       <Link href={`/dashboard/products/${product.id}`} className="block relative aspect-[4/3] w-full">
         <Image
-          src={product.image}
+          src={product.image[0]}
           alt={product.name}
           fill
           className="object-cover"

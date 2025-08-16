@@ -19,7 +19,7 @@ import { db } from '@/lib/firebase';
 import { collection, addDoc, updateDoc, doc } from 'firebase/firestore';
 import { useAuth } from '@/hooks/use-auth';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose, DialogFooter } from '@/components/ui/dialog';
-import type { AdvancePaymentInfo } from '@/lib/types';
+import type { AdvancePaymentInfo, CartItem as CartItemType } from '@/lib/types';
 
 
 const districts = Object.keys(districtUpazilas);
@@ -100,7 +100,7 @@ export default function OrderPage() {
                 quantity: item.quantity,
                 size: item.size,
                 sku: item.sku,
-            }));
+            } as CartItemType));
 
             const orderData: any = {
                 resellerId: user!.id,
@@ -200,7 +200,7 @@ export default function OrderPage() {
                         </CardHeader>
                         <CardContent className="space-y-4">
                            {items.map(item => (
-                                <div key={item.id} className="flex items-start justify-between gap-4 border-b pb-4 last:border-b-0">
+                                <div key={`${item.id}-${item.size}`} className="flex items-start justify-between gap-4 border-b pb-4 last:border-b-0">
                                     <div className="flex items-center gap-3">
                                         <div className="relative h-16 w-16 rounded-md overflow-hidden border">
                                             <Image src={item.image} alt={item.name} fill className="object-cover" />

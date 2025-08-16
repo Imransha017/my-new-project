@@ -5,7 +5,7 @@ export type Product = {
   id: string;
   name: string;
   description: string;
-  image: string;
+  image: string[];
   price: number;
   resellerPrice: number;
   category: string;
@@ -14,7 +14,7 @@ export type Product = {
 };
 
 export type Reseller = {
-  id: string;
+  id:string;
   name: string;
   email: string;
   phoneNumber: string;
@@ -79,6 +79,7 @@ export type Order = {
     customerId?: string;
     advancePaymentInfo?: AdvancePaymentInfo;
     hasUnreadResellerMessage?: boolean;
+    hasUnreadAdminMessage?: boolean;
 };
 
 export type Withdrawal = {

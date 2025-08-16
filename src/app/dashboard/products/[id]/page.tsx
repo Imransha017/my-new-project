@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCart } from '@/hooks/use-cart';
 import { useToast } from '@/hooks/use-toast';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
 async function getProduct(id: string): Promise<Product | null> {
     const productRef = doc(db, 'products', id);
@@ -22,7 +23,10 @@ async function getProduct(id: string): Promise<Product | null> {
     if (!productSnap.exists()) {
         return null;
     }
-    return { id: productSnap.id, ...productSnap.data() } as Product;
+    const data = productSnap.data();
+    // Ensure image is an array for backward compatibility
+    const image = Array.isArray(data.image) ? data.image : [data.image];
+    return { id: productSnap.id, ...data, image } as Product;
 }
 
 
@@ -36,6 +40,7 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
     const [quantity, setQuantity] = useState(1);
     const [selectedSize, setSelectedSize] = useState('No Size');
     const [sellPrice, setSellPrice] = useState(0);
+    const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
     useEffect(() => {
         if (!params.id) return;
@@ -54,13 +59,14 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
 
     const handleDownload = async () => {
         if (!product) return;
+        const imageUrl = product.image[currentImageIndex];
         try {
-          const response = await fetch(product.image);
+          const response = await fetch(imageUrl);
           const blob = await response.blob();
           const url = window.URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = url;
-          const filename = product.image.split('/').pop()?.split('?')[0] || `${product.name.replace(/\s+/g, '_')}.png`;
+          const filename = imageUrl.split('/').pop()?.split('?')[0] || `${product.name.replace(/\s+/g, '_')}.png`;
           link.setAttribute('download', filename);
           document.body.appendChild(link);
           link.click();
@@ -68,6 +74,11 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
           window.URL.revokeObjectURL(url);
         } catch (error) {
           console.error('Error downloading image:', error);
+           toast({
+                title: 'Error',
+                description: 'Failed to download image.',
+                variant: 'destructive',
+            });
         }
     };
     
@@ -94,7 +105,7 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
         addItem({
             id: product.id,
             name: product.name,
-            image: product.image,
+            image: product.image[0], // Use the first image for cart
             quantity,
             size: selectedSize,
             price: sellPrice,
@@ -135,15 +146,25 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Left Side - Image */}
                 <div className="space-y-4">
-                    <div className="bg-white border rounded-lg overflow-hidden aspect-square relative">
-                        <Image
-                            src={product.image}
-                            alt={product.name}
-                            fill
-                            className="object-contain"
-                            data-ai-hint="product photo"
-                        />
-                    </div>
+                     <Carousel className="w-full" onIndexChange={setCurrentImageIndex}>
+                        <CarouselContent>
+                            {product.image.map((img, index) => (
+                                <CarouselItem key={index}>
+                                    <div className="bg-white border rounded-lg overflow-hidden aspect-square relative">
+                                        <Image
+                                            src={img}
+                                            alt={`${product.name} - image ${index + 1}`}
+                                            fill
+                                            className="object-contain"
+                                            data-ai-hint="product photo"
+                                        />
+                                    </div>
+                                </CarouselItem>
+                            ))}
+                        </CarouselContent>
+                        <CarouselPrevious className="left-4"/>
+                        <CarouselNext className="right-4" />
+                    </Carousel>
                     <div className="grid grid-cols-2 gap-4">
                         <Button variant="outline" onClick={handleDownload}>
                             <Download className="mr-2 h-4 w-4" />
@@ -249,5 +270,3 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
         </div>
     );
 }
-
-    
