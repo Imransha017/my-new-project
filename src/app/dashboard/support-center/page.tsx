@@ -6,7 +6,7 @@ import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, Timestamp, orderBy } from 'firebase/firestore';
 import { useAuth } from '@/hooks/use-auth';
 import type { SupportTicket, Order } from '@/lib/types';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -48,7 +48,7 @@ function CreateTicketButton() {
     const { pending } = useFormStatus();
     return (
         <Button type="submit" disabled={pending} className="bg-orange-500 hover:bg-orange-600">
-            {pending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> সাবমিট হচ্ছে...</> : <>সাবমিট করুন</>}
+            {pending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> সাবমিট হচ্ছে...</> : 'সাবমিট করুন'}
         </Button>
     )
 }
@@ -124,7 +124,7 @@ export default function SupportCenterPage() {
             
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><BookHead className="h-6 w-6 text-primary"/> সাপোর্ট টিকেট</CardTitle>
+                    <CardTitle className="flex items-center gap-2 text-lg"><BookHead className="h-6 w-6 text-primary"/> সাপোর্ট টিকেট</CardTitle>
                 </CardHeader>
                 <form action={formAction} ref={formRef}>
                     <CardContent className="space-y-4">
@@ -148,7 +148,7 @@ export default function SupportCenterPage() {
                         <div className="space-y-2">
                             <Label htmlFor="message">মেসেজ লিখুন <span className="text-red-500">*</span></Label>
                             <Textarea id="message" name="message" placeholder="আপনার সমস্যাটি বিস্তারিত লিখুন..." rows={5} required />
-                             <p className="text-xs text-red-500">মেসেজটি সংক্ষিপ্ত আকারে লিখুন। মেসেজ এর ভেতরে কাস্টমার এর মোবাইল নম্বর অথবা অর্ডার আইডি লিখলে সাপোর্ট টিকেট টি বাতিল করা হবে।</p>
+                            <p className="text-xs text-red-500">মেসেজটি সংক্ষিপ্ত আকারে লিখুন। মেসেজ এর ভেতরে কাস্টমার এর মোবাইল নম্বর অথবা অর্ডার আইডি লিখলে সাপোর্ট টিকেট টি বাতিল করা হবে।</p>
                             {createState?.issues?.message && <p className="text-sm text-red-500">{createState.issues.message[0]}</p>}
                         </div>
                     </CardContent>
