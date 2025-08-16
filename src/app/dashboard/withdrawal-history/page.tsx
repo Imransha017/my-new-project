@@ -1,157 +1,106 @@
-
 'use client';
 
-import { useState, useEffect } from 'react';
-import { db } from '@/lib/firebase';
-import { collection, getDocs, query, where, Timestamp, orderBy } from 'firebase/firestore';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarHeader,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarFooter,
+  SidebarTrigger,
+  SidebarMenuBadge,
+} from '@/components/ui/sidebar';
+import Logo from '@/components/shared/Logo';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, History, User } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { CartProvider, useCart } from '@/hooks/use-cart';
 import { useAuth } from '@/hooks/use-auth';
-import type { Withdrawal } from '@/lib/types';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from '@/components/ui/badge';
-import { format } from 'date-fns';
-import { useRouter } from 'next/navigation';
 
-async function getResellerWithdrawals(resellerId: string): Promise<Withdrawal[]> {
-    if (!resellerId) return [];
-    
-    const withdrawalsCol = collection(db, 'withdrawals');
-    const q = query(
-        withdrawalsCol, 
-        where('resellerId', '==', resellerId),
-        orderBy('requestDate', 'desc')
-    );
-    
-    const withdrawalSnapshot = await getDocs(q);
-    
-    let withdrawalList = withdrawalSnapshot.docs.map(doc => {
-        const data = doc.data();
-        return { 
-            id: doc.id, 
-            ...data,
-            requestDate: data.requestDate instanceof Timestamp ? data.requestDate.toDate() : new Date(),
-            completionDate: data.completionDate instanceof Timestamp ? data.completionDate.toDate() : (data.completionDate ? new Date(data.completionDate) : undefined),
-        } as Withdrawal;
-    });
+const menuItems = [
+  { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { href: '/dashboard/products', label: 'Products', icon: Package },
+  { href: '/dashboard/cart', label: 'Cart List', icon: ShoppingCart, isCart: true },
+  { href: '/dashboard/my-orders', label: 'Order History', icon: History },
+  { href: '/dashboard/withdraw-money', label: 'Withdraw Money', icon: Landmark },
+  { href: '/dashboard/profile', label: 'Profile', icon: User },
+];
 
-    return withdrawalList;
+function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const { user } = useAuth();
+  const { items } = useCart();
+
+  return (
+    <SidebarProvider>
+      <div className="flex min-h-screen">
+        <Sidebar>
+          <SidebarHeader>
+            <div className="flex items-center justify-between group-data-[collapsible=icon]:justify-center">
+              <div className="group-data-[collapsible=icon]:hidden">
+                <Logo />
+              </div>
+              <SidebarTrigger />
+            </div>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarMenu>
+              {menuItems.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/dashboard')}
+                    tooltip={item.label}
+                  >
+                    <Link href={item.href}>
+                      <item.icon className="h-5 w-5" />
+                      <span>{item.label}</span>
+                       {item.isCart && items.length > 0 && <SidebarMenuBadge>{items.length}</SidebarMenuBadge>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarContent>
+          <SidebarFooter className="group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:items-center">
+            <div className="flex items-center gap-3 p-2 rounded-lg bg-secondary group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:justify-center">
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={`https://i.pravatar.cc/150?u=${user?.id}`} />
+                <AvatarFallback>{user?.name.charAt(0)}</AvatarFallback>
+              </Avatar>
+              <div className="flex flex-col group-data-[collapsible=icon]:hidden">
+                <span className="text-sm font-semibold">{user?.name}</span>
+                <span className="text-xs text-muted-foreground">Reseller</span>
+              </div>
+            </div>
+            <Button variant="ghost" className="w-full justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:aspect-square">
+              <LogOut className="h-5 w-5 group-data-[collapsible=icon]:m-0 mr-2" />
+              <span className="group-data-[collapsible=icon]:hidden">Logout</span>
+            </Button>
+          </SidebarFooter>
+        </Sidebar>
+        <main className="flex-1 bg-background">{children}</main>
+      </div>
+    </SidebarProvider>
+  )
 }
 
-export default function WithdrawalHistoryPage() {
-    const { user, loading: authLoading } = useAuth();
-    const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
-    const [loading, setLoading] = useState(true);
-    const router = useRouter();
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
 
-    useEffect(() => {
-        if (authLoading) {
-            return;
-        }
-
-        if (!user) {
-            router.push('/login');
-            return;
-        }
-
-        const fetchWithdrawals = async () => {
-            setLoading(true);
-            try {
-                const userWithdrawals = await getResellerWithdrawals(user.id);
-                setWithdrawals(userWithdrawals);
-            } catch (error) {
-                console.error("Failed to fetch withdrawals:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchWithdrawals();
-    }, [user, authLoading, router]);
-
-    const getStatusBadgeVariant = (status: Withdrawal['status']) => {
-        switch (status) {
-            case 'pending':
-                return 'secondary';
-            case 'completed':
-                return 'default';
-            case 'rejected':
-                return 'destructive';
-            default:
-                return 'outline';
-        }
-    };
-
-    const getStatusBadgeClass = (status: Withdrawal['status']) => {
-        switch (status) {
-          case 'completed':
-            return 'bg-green-100 text-green-800';
-          case 'pending':
-            return 'bg-yellow-100 text-yellow-800';
-          default:
-            return '';
-        }
-    };
-
-    if (loading || authLoading) {
-        return <div className="p-8">Loading withdrawal history...</div>;
-    }
-
-    return (
-        <div className="p-4 sm:p-6 lg:p-8">
-            <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">উইথড্রল হিস্টোরি</h1>
-            <Card>
-                <CardHeader>
-                    <CardTitle>আপনার সকল উইথড্রল অনুরোধ</CardTitle>
-                    <CardDescription>এখানে আপনার সকল টাকা উত্তোলনের অনুরোধের তালিকা দেখুন।</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>অনুরোধের তারিখ</TableHead>
-                                <TableHead>পরিমাণ</TableHead>
-                                <TableHead>পেমেন্ট মাধ্যম</TableHead>
-                                <TableHead>পেমেন্ট বিবরণ</TableHead>
-                                <TableHead>স্ট্যাটাস</TableHead>
-                                <TableHead>সম্পন্ন হওয়ার তারিখ</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {withdrawals.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={6} className="text-center h-24">
-                                        আপনি এখনো কোনো টাকা উত্তোলনের অনুরোধ করেননি।
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                withdrawals.map((withdrawal) => (
-                                    <TableRow key={withdrawal.id}>
-                                        <TableCell>{format(new Date(withdrawal.requestDate), 'PPp')}</TableCell>
-                                        <TableCell className="font-medium">৳{withdrawal.amount.toFixed(2)}</TableCell>
-                                        <TableCell>{withdrawal.paymentMethod}</TableCell>
-                                        <TableCell>
-                                            {Object.entries(withdrawal.paymentDetails).map(([key, value]) => (
-                                            <div key={key} className="text-xs">
-                                                <span className="font-semibold capitalize">{key.replace(/([A-Z])/g, ' $1')}: </span>
-                                                {value}
-                                            </div>
-                                            ))}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge variant={getStatusBadgeVariant(withdrawal.status)} className={getStatusBadgeClass(withdrawal.status)}>
-                                                {withdrawal.status.charAt(0).toUpperCase() + withdrawal.status.slice(1)}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>
-                                            {withdrawal.completionDate ? format(new Date(withdrawal.completionDate), 'PPp') : 'N/A'}
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
-        </div>
-    );
+  return (
+      <CartProvider>
+        <ResellerDashboardLayout>
+          {children}
+        </ResellerDashboardLayout>
+      </CartProvider>
+  );
 }

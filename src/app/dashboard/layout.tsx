@@ -29,7 +29,6 @@ const menuItems = [
   { href: '/dashboard/cart', label: 'Cart List', icon: ShoppingCart, isCart: true },
   { href: '/dashboard/my-orders', label: 'Order History', icon: History },
   { href: '/dashboard/withdraw-money', label: 'Withdraw Money', icon: Landmark },
-  { href: '/dashboard/withdrawal-history', label: 'Withdrawal History', icon: History },
   { href: '/dashboard/profile', label: 'Profile', icon: User },
 ];
 
