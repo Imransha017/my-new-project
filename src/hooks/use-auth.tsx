@@ -4,7 +4,7 @@
 import { Reseller } from '@/lib/types';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, onSnapshot } from 'firebase/firestore';
 
@@ -24,60 +24,50 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<Reseller | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-  const pathname = usePathname();
-
+  
   useEffect(() => {
-    // This effect handles user state persistence from localStorage
-    if (isBrowser) {
-      try {
-        const storedUser = localStorage.getItem('resellerUser');
-        if (storedUser) {
-          setUser(JSON.parse(storedUser));
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
+      if (firebaseUser) {
+        // User is signed in, see docs for a list of available properties
+        // https://firebase.google.com/docs/reference/js/firebase.User
+        const q = query(collection(db, 'resellers'), where('uid', '==', firebaseUser.uid));
+        const querySnapshot = await getDocs(q);
+
+        if (!querySnapshot.empty) {
+            const resellerDoc = querySnapshot.docs[0];
+            const resellerData = { id: resellerDoc.id, ...resellerDoc.data() } as Reseller;
+            setUser(resellerData);
+        } else {
+            // No reseller doc, treat as logged out
+            setUser(null);
         }
-      } catch (error) {
-        console.error("Failed to parse user from localStorage", error);
-        localStorage.removeItem('resellerUser');
-      } finally {
-        setLoading(false);
+      } else {
+        // User is signed out
+        setUser(null);
       }
-    } else {
-        setLoading(false);
-    }
-  }, []);
+      setLoading(false);
+    });
 
-  useEffect(() => {
-    // This effect handles realtime updates to the user's data from Firestore
-    if (user) {
-        const unsub = onSnapshot(doc(db, "resellers", user.id), (doc) => {
-            if (doc.exists()) {
-                const updatedUserData = { id: doc.id, ...doc.data() } as Reseller;
-                login(updatedUserData); // Update state and localStorage
-            }
-        });
-        return () => unsub();
-    }
-  }, [user?.id]);
+    // Cleanup subscription on unmount
+    return () => unsubscribe();
+  }, []);
 
 
   const login = (userData: Reseller) => {
-    if(isBrowser) {
-        localStorage.setItem('resellerUser', JSON.stringify(userData));
-    }
     setUser(userData);
   };
 
   const logout = () => {
-    if(isBrowser) {
-        localStorage.removeItem('resellerUser');
-    }
-    setUser(null);
-    router.push('/login');
+    auth.signOut().then(() => {
+        setUser(null);
+        router.push('/login');
+    });
   };
 
 
   return (
     <AuthContext.Provider value={{ user, login, logout, loading }}>
-      {children}
+      {!loading && children}
     </AuthContext.Provider>
   );
 };
