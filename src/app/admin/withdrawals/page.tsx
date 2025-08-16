@@ -11,8 +11,11 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { approveWithdrawal, rejectWithdrawal } from './actions';
-import { Check, XCircle } from 'lucide-react';
+import { approveWithdrawal, rejectWithdrawal, handleDeleteWithdrawal } from './actions';
+import { Check, MoreHorizontal, XCircle } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+
 
 async function getWithdrawals(): Promise<Withdrawal[]> {
   const withdrawalsCol = collection(db, 'withdrawals');
@@ -33,6 +36,8 @@ export default function AdminWithdrawalsPage() {
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [selectedWithdrawalId, setSelectedWithdrawalId] = useState<string | null>(null);
 
   const fetchWithdrawals = async () => {
     setLoading(true);
@@ -67,6 +72,18 @@ export default function AdminWithdrawalsPage() {
     }
   };
 
+  const handleDeleteClick = (withdrawalId: string) => {
+    setSelectedWithdrawalId(withdrawalId);
+    setShowDeleteDialog(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!selectedWithdrawalId) return;
+    await handleAction(handleDeleteWithdrawal, selectedWithdrawalId);
+    setShowDeleteDialog(false);
+    setSelectedWithdrawalId(null);
+  };
+
   if (loading) {
     return <div className="p-8">Loading withdrawal requests...</div>
   }
@@ -94,6 +111,7 @@ export default function AdminWithdrawalsPage() {
   };
 
   return (
+    <>
     <div className="p-4 sm:p-6 lg:p-8">
       <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">Withdrawal Requests</h1>
       <Card>
@@ -138,7 +156,7 @@ export default function AdminWithdrawalsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {withdrawal.status === 'pending' && (
+                    {withdrawal.status === 'pending' ? (
                         <div className="flex gap-2">
                             <Button size="sm" variant="outline" className="text-green-600 border-green-600 hover:bg-green-50 hover:text-green-700" onClick={() => handleAction(approveWithdrawal, withdrawal.id)}>
                                 <Check className="mr-2 h-4 w-4" /> Approve
@@ -147,7 +165,19 @@ export default function AdminWithdrawalsPage() {
                                 <XCircle className="mr-2 h-4 w-4" /> Reject
                             </Button>
                         </div>
-                    )}
+                    ) : null}
+                     <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                          <DropdownMenuItem onSelect={() => handleDeleteClick(withdrawal.id)} className="text-red-500">
+                              Delete
+                          </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}
@@ -156,5 +186,22 @@ export default function AdminWithdrawalsPage() {
         </CardContent>
       </Card>
     </div>
+     <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete this withdrawal request.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
