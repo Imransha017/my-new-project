@@ -18,7 +18,7 @@ import {
 import Logo from '@/components/shared/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, History, User, BookText, Truck } from 'lucide-react';
+import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, History, User, BookText, Truck, LifeBuoy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CartProvider, useCart } from '@/hooks/use-cart';
 import { useAuth } from '@/hooks/use-auth';
@@ -32,6 +32,7 @@ const menuItems = [
   { href: '/dashboard/money-history', label: 'Money History', icon: BookText },
   { href: '/dashboard/profile', label: 'Profile', icon: User },
   { href: '/dashboard/activate-cod', label: 'Activate Cash on Delivery', icon: Truck },
+  { href: '/dashboard/support-center', label: 'Support Center', icon: LifeBuoy },
 ];
 
 function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {

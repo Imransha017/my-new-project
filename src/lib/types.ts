@@ -138,3 +138,19 @@ export type CodRequest = {
     requestDate: Timestamp | Date;
     status: 'pending' | 'completed' | 'rejected';
 };
+
+export type SupportTicket = {
+    id: string;
+    resellerId: string;
+    resellerName: string;
+    subject: string;
+    status: 'open' | 'closed';
+    createdAt: Timestamp | Date;
+};
+
+export type SupportMessage = {
+    id: string;
+    text: string;
+    sender: 'admin' | 'reseller';
+    timestamp: Timestamp | Date;
+};

@@ -1,0 +1,65 @@
+
+'use server';
+
+import { z } from 'zod';
+import { db } from '@/lib/firebase';
+import { collection, addDoc, Timestamp, doc } from 'firebase/firestore';
+import { revalidatePath } from 'next/cache';
+import type { Reseller, SupportTicket } from '@/lib/types';
+import { redirect } from 'next/navigation';
+
+
+const TicketSchema = z.object({
+  subject: z.string().min(5, 'Subject must be at least 5 characters long.'),
+  message: z.string().min(10, 'Message must be at least 10 characters long.'),
+});
+
+export async function handleCreateTicket(user: Reseller, prevState: any, formData: FormData) {
+    if (!user) {
+        return { success: false, message: 'User not authenticated.' };
+    }
+    
+    const validatedFields = TicketSchema.safeParse({
+        subject: formData.get('subject'),
+        message: formData.get('message'),
+    });
+
+    if (!validatedFields.success) {
+        return {
+            success: false,
+            message: 'Invalid data provided.',
+            issues: validatedFields.error.flatten().fieldErrors,
+        };
+    }
+    
+    let ticketId = '';
+    try {
+        const { subject, message } = validatedFields.data;
+
+        const ticketData: Omit<SupportTicket, 'id'> = {
+            resellerId: user.id,
+            resellerName: user.name,
+            subject,
+            status: 'open',
+            createdAt: Timestamp.now(),
+        };
+
+        const docRef = await addDoc(collection(db, 'support_tickets'), ticketData);
+        ticketId = docRef.id;
+
+        // Add the initial message to the subcollection
+        const messagesRef = collection(db, 'support_tickets', ticketId, 'messages');
+        await addDoc(messagesRef, {
+            text: message,
+            sender: 'reseller',
+            timestamp: Timestamp.now(),
+        });
+        
+    } catch (error) {
+         console.error('Error creating support ticket: ', error);
+        return { success: false, message: 'Failed to create your ticket.' };
+    }
+    
+    revalidatePath('/dashboard/support-center');
+    redirect(`/dashboard/support-center/${ticketId}`);
+}
