@@ -36,7 +36,7 @@ export default function ProductCard({ product }: ProductCardProps) {
     <div className="bg-white rounded-lg shadow-sm overflow-hidden transition-shadow duration-300 hover:shadow-xl flex flex-col">
       <Link href={`/dashboard/products/${product.id}`} className="block relative aspect-[4/3] w-full">
         <Image
-          src={product.image[0]}
+          src={product.image?.[0] || 'https://placehold.co/600x400.png'}
           alt={product.name}
           fill
           className="object-cover"
