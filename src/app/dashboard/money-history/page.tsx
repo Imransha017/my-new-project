@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { useRouter } from 'next/navigation';
-import { ArrowDownCircle, ArrowUpCircle, MinusCircle } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle } from 'lucide-react';
 
 type Transaction = {
     date: Date;
@@ -81,18 +81,27 @@ export default function MoneyHistoryPage() {
     const router = useRouter();
 
     useEffect(() => {
-        if (!authLoading && user) {
-            setLoading(true);
-            getMoneyHistory(user.id).then(history => {
-                setTransactions(history);
-                setLoading(false);
-            }).catch(error => {
-                console.error("Failed to fetch money history:", error);
-                setLoading(false);
-            });
-        } else if (!authLoading && !user) {
-            router.push('/login');
+        if (authLoading) {
+            return; 
         }
+        if (!user) {
+            router.push('/login');
+            return;
+        }
+
+        const fetchHistory = async () => {
+            setLoading(true);
+            try {
+                const history = await getMoneyHistory(user.id);
+                setTransactions(history);
+            } catch (error) {
+                console.error("Failed to fetch money history:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchHistory();
     }, [user, authLoading, router]);
 
     if (loading || authLoading) {
