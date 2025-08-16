@@ -28,6 +28,7 @@ const menuItems = [
   { href: '/admin/withdrawals', label: 'Withdrawals', icon: Landmark },
   { href: '/admin/announcement', label: 'Announcement', icon: Megaphone },
   { href: '/admin/cod-requests', label: 'COD Requests', icon: CheckSquare },
+  { href: '/admin/support-tickets', label: 'Support Tickets', icon: LifeBuoy },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 

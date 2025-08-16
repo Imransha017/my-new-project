@@ -10,7 +10,7 @@ import { redirect } from 'next/navigation';
 
 
 const TicketSchema = z.object({
-  orderId: z.string().min(1, 'Please select an order ID.'),
+  subject: z.string().min(5, 'Subject must be at least 5 characters long.'),
   message: z.string().min(10, 'Message must be at least 10 characters long.'),
 });
 
@@ -20,7 +20,7 @@ export async function handleCreateTicket(user: Reseller, prevState: any, formDat
     }
     
     const validatedFields = TicketSchema.safeParse({
-        orderId: formData.get('orderId'),
+        subject: formData.get('subject'),
         message: formData.get('message'),
     });
 
@@ -34,13 +34,12 @@ export async function handleCreateTicket(user: Reseller, prevState: any, formDat
     
     let ticketId = '';
     try {
-        const { orderId, message } = validatedFields.data;
+        const { subject, message } = validatedFields.data;
 
         const ticketData: Omit<SupportTicket, 'id'> = {
             resellerId: user.id,
             resellerName: user.name,
-            subject: `Issue with Order: ${orderId.slice(0,8)}`,
-            orderId: orderId,
+            subject,
             status: 'open',
             createdAt: Timestamp.now(),
         };

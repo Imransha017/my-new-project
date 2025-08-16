@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { Eye, Loader2, BookHead } from 'lucide-react';
+import { Eye, Loader2, BookHeart } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormStatus } from 'react-dom';
@@ -124,7 +124,7 @@ export default function OrderProblemPage() {
             
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-lg"><BookHead className="h-6 w-6 text-primary"/> সাপোর্ট টিকেট</CardTitle>
+                    <CardTitle className="flex items-center gap-2 text-lg"><BookHeart className="h-6 w-6 text-primary"/> সাপোর্ট টিকেট</CardTitle>
                 </CardHeader>
                 <form action={formAction} ref={formRef}>
                     <CardContent className="space-y-4">

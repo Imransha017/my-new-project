@@ -146,7 +146,6 @@ export type SupportTicket = {
     subject: string;
     status: 'open' | 'closed';
     createdAt: Timestamp | Date;
-    orderId?: string;
 };
 
 export type SupportMessage = {
