@@ -23,41 +23,61 @@ async function getResellersWithBalance(): Promise<ResellerWithBalance[]> {
     const ordersCol = collection(db, 'orders');
     const withdrawalsCol = collection(db, 'withdrawals');
 
-    const [resellerSnapshot, deliveredOrdersSnapshot, allWithdrawalsSnapshot] = await Promise.all([
+    const [resellerSnapshot, allOrdersSnapshot, allWithdrawalsSnapshot] = await Promise.all([
         getDocs(query(resellersCol, orderBy('name'))),
-        getDocs(query(ordersCol, where('status', '==', 'Delivered'))),
+        getDocs(query(ordersCol)), // Fetch all orders to calculate balance correctly
         getDocs(query(withdrawalsCol)) // Get all withdrawals
     ]);
 
     const resellers = resellerSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
-    const deliveredOrders = deliveredOrdersSnapshot.docs.map(doc => doc.data() as Order);
+    const allOrders = allOrdersSnapshot.docs.map(doc => doc.data() as Order);
     const allWithdrawals = allWithdrawalsSnapshot.docs.map(doc => doc.data() as Withdrawal);
 
-    const profitByReseller = deliveredOrders.reduce((acc, order) => {
+    // Group orders and withdrawals by reseller ID for efficient calculation
+    const ordersByReseller = allOrders.reduce((acc, order) => {
         if (!acc[order.resellerId]) {
-            acc[order.resellerId] = 0;
+            acc[order.resellerId] = [];
         }
-        acc[order.resellerId] += order.profit;
+        acc[order.resellerId].push(order);
         return acc;
-    }, {} as Record<string, number>);
+    }, {} as Record<string, Order[]>);
 
-    // Calculate total amount withdrawn or pending for each reseller
-    const withdrawalByReseller = allWithdrawals.reduce((acc, withdrawal) => {
-        if (withdrawal.status === 'completed' || withdrawal.status === 'pending') {
-            if (!acc[withdrawal.resellerId]) {
-                acc[withdrawal.resellerId] = 0;
-            }
-            acc[withdrawal.resellerId] += withdrawal.amount;
+    const withdrawalsByReseller = allWithdrawals.reduce((acc, withdrawal) => {
+        if (!acc[withdrawal.resellerId]) {
+            acc[withdrawal.resellerId] = [];
         }
+        acc[withdrawal.resellerId].push(withdrawal);
         return acc;
-    }, {} as Record<string, number>);
+    }, {} as Record<string, Withdrawal[]>);
+
 
     return resellers.map(reseller => {
-        const totalProfit = profitByReseller[reseller.id] || 0;
-        const totalWithdrawn = withdrawalByReseller[reseller.id] || 0;
+        const resellerOrders = ordersByReseller[reseller.id] || [];
+        const resellerWithdrawals = withdrawalsByReseller[reseller.id] || [];
+        
+        let totalProfit = 0;
+        let totalDeductions = 0;
+
+        resellerOrders.forEach(order => {
+            if (order.status === 'Delivered') {
+                totalProfit += order.profit;
+            } else if (order.status === 'Cancelled') {
+                totalDeductions += order.courierCharge;
+            }
+        });
+
+        const totalWithdrawn = resellerWithdrawals.reduce((sum, withdrawal) => {
+             if (withdrawal.status === 'completed' || withdrawal.status === 'pending') {
+                return sum + withdrawal.amount;
+            }
+            return sum;
+        }, 0);
+
+        const currentBalance = totalProfit - totalWithdrawn - totalDeductions;
+
         return {
             ...reseller,
-            currentBalance: totalProfit - totalWithdrawn
+            currentBalance
         };
     });
 }

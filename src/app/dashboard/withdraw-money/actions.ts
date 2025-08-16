@@ -16,16 +16,28 @@ async function getCurrentBalance(resellerId: string): Promise<number> {
     const ordersCol = collection(db, 'orders');
     const withdrawalsCol = collection(db, 'withdrawals');
 
-    const deliveredOrdersQuery = query(ordersCol, where('resellerId', '==', resellerId), where('status', '==', 'Delivered'));
+    const ordersQuery = query(ordersCol, where('resellerId', '==', resellerId));
     const allWithdrawalsQuery = query(withdrawalsCol, where('resellerId', '==', resellerId));
     
-    const [deliveredOrdersSnapshot, allWithdrawalsSnapshot] = await Promise.all([
-        getDocs(deliveredOrdersQuery),
+    const [ordersSnapshot, allWithdrawalsSnapshot] = await Promise.all([
+        getDocs(ordersQuery),
         getDocs(allWithdrawalsQuery),
     ]);
-
-    const totalProfit = deliveredOrdersSnapshot.docs.reduce((sum, doc) => sum + (doc.data() as Order).profit, 0);
     
+    const orders = ordersSnapshot.docs.map(doc => doc.data() as Order);
+    
+    let totalProfit = 0;
+    let totalDeductions = 0;
+
+    orders.forEach(order => {
+        if (order.status === 'Delivered') {
+            totalProfit += order.profit;
+        } else if (order.status === 'Cancelled') {
+            totalDeductions += order.courierCharge;
+        }
+        // For 'Returned' orders, profit is not added and courier charge is not deducted.
+    });
+
     const totalWithdrawn = allWithdrawalsSnapshot.docs.reduce((sum, doc) => {
         const withdrawal = doc.data() as Withdrawal;
         // Consider pending and completed withdrawals as deducted from balance
@@ -36,7 +48,7 @@ async function getCurrentBalance(resellerId: string): Promise<number> {
     }, 0);
 
 
-    return totalProfit - totalWithdrawn;
+    return totalProfit - totalWithdrawn - totalDeductions;
 }
 
 

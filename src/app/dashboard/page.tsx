@@ -92,10 +92,14 @@ async function getResellerDashboardData(resellerId: string, dateRange: DateRange
     }
 
     const ordersCollection = collection(db, 'orders');
-    const ordersQuery = query(ordersCollection, where('resellerId', '==', resellerId));
+    const withdrawalsCollection = collection(db, 'withdrawals');
     
-    const [orderSnapshot, announcements] = await Promise.all([
+    const ordersQuery = query(ordersCollection, where('resellerId', '==', resellerId));
+    const withdrawalsQuery = query(withdrawalsCollection, where('resellerId', '==', resellerId));
+    
+    const [orderSnapshot, withdrawalSnapshot, announcements] = await Promise.all([
         getDocs(ordersQuery),
+        getDocs(withdrawalsQuery),
         getAnnouncements()
     ]);
     
@@ -106,9 +110,32 @@ async function getResellerDashboardData(resellerId: string, dateRange: DateRange
             orderDate: data.orderDate instanceof Timestamp ? data.orderDate.toDate() : new Date(data.orderDate),
         } as Order;
     });
+    const withdrawals = withdrawalSnapshot.docs.map(doc => doc.data() as Withdrawal);
 
-    const deliveredOrdersList = orders.filter(order => order.status === 'Delivered');
-    const currentBalance = deliveredOrdersList.reduce((acc, order) => acc + order.profit, 0);
+
+    let totalProfit = 0;
+    let totalDeductions = 0;
+    orders.forEach(order => {
+        if (order.status === 'Delivered') {
+            totalProfit += order.profit;
+        } else if (order.status === 'Cancelled') {
+            totalDeductions += order.courierCharge;
+        }
+    });
+
+    const totalWithdrawnAllTime = withdrawals
+        .filter(w => w.status === 'completed')
+        .reduce((sum, w) => sum + w.amount, 0);
+
+    const pendingWithdrawalAmount = withdrawals
+        .filter(w => w.status === 'pending')
+        .reduce((sum, w) => sum + w.amount, 0);
+
+    const totalWithdrawnForBalance = withdrawals
+        .filter(w => w.status === 'completed' || w.status === 'pending')
+        .reduce((sum, w) => sum + w.amount, 0);
+
+    const currentBalance = totalProfit - totalWithdrawnForBalance - totalDeductions;
     
     let chartData: ChartData[] = [];
 
@@ -186,14 +213,14 @@ async function getResellerDashboardData(resellerId: string, dateRange: DateRange
 
     const dashboardData: DashboardData = {
         totalOrders: orders.length,
-        deliveredOrders: deliveredOrdersList.length,
+        deliveredOrders: orders.filter(order => order.status === 'Delivered').length,
         pendingOrders: orders.filter(order => order.status === 'Pending').length,
         processingOrders: orders.filter(order => order.status === 'Processing').length,
         returnedOrders: orders.filter(order => order.status === 'Returned').length,
         cancelledOrders: orders.filter(order => order.status === 'Cancelled').length,
-        pendingWithdrawal: 0, // Placeholder for now
-        currentBalance: currentBalance, // Sum of profit from delivered orders
-        totalWithdrawal: 0, // Placeholder for now
+        pendingWithdrawal: pendingWithdrawalAmount,
+        currentBalance: currentBalance,
+        totalWithdrawal: totalWithdrawnAllTime,
         chartData,
         announcements
     };
@@ -419,5 +446,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    
