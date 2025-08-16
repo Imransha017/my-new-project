@@ -397,7 +397,7 @@ export default function AdminDashboardPage() {
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <StatCard title="মোট রিসেলার" value={stats.totalResellers} icon={Users} />
-        <StatCard title="রিসেলার পেন্ডিং" value={stats.pendingResellers} icon={UserPlus} />
+        <StatCard title="রিসেলার পেন্ডিং" value={stats.pendingResellers} icon={UserPlus} className={stats.pendingResellers > 0 ? 'bg-red-100 dark:bg-red-900/50 border-red-200 dark:border-red-800' : ''} />
         <StatCard title="মোট অর্ডার" value={stats.totalOrders} icon={ShoppingCart} />
         <StatCard title="মোট ডেলিভারি" value={stats.deliveredOrders} icon={Truck} />
         <StatCard title="মোট ক্যানসেল" value={stats.cancelledOrders} icon={XCircle} />
@@ -411,7 +411,7 @@ export default function AdminDashboardPage() {
         <StatCard title="মোট লাভ" value={`৳${stats.totalProfit.toFixed(0)}`} icon={BarChart} />
         <StatCard title="মোট উইথড্র সংখ্যা" value={stats.totalWithdrawalCount} icon={Landmark} />
         <StatCard title="মোট উইথড্র টাকা" value={`৳${stats.totalWithdrawalAmount.toFixed(0)}`} icon={Landmark} />
-        <StatCard title="পেন্ডিং উইথড্র" value={stats.pendingWithdrawalCount} icon={Hourglass} />
+        <StatCard title="পেন্ডিং উইথড্র" value={stats.pendingWithdrawalCount} icon={Hourglass} className={stats.pendingWithdrawalCount > 0 ? 'bg-red-100 dark:bg-red-900/50 border-red-200 dark:border-red-800' : ''} />
         <StatCard title="কমপ্লিট উইথড্র" value={stats.completedWithdrawalCount} icon={CheckCircle} />
         
         <div className="lg:col-span-1">
