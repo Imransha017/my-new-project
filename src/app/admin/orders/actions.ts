@@ -43,7 +43,7 @@ const messageSchema = z.object({
   message: z.string().min(1, "Message cannot be empty."),
 });
 
-export async function handleSendMessage(orderId: string, formData: FormData) {
+export async function handleSendMessage(orderId: string, prevState: any, formData: FormData) {
   const validatedFields = messageSchema.safeParse({
     message: formData.get('message'),
   });
