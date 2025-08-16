@@ -60,8 +60,15 @@ export default function ProductForm({ product, formAction }: { product?: Product
               <Input id="product-name" name="name" placeholder="e.g., Premium Wireless Headphones" defaultValue={product?.name} required/>
             </div>
              <div className="space-y-2">
-                <Label htmlFor="image">Image URL</Label>
-                <Input id="image" name="image" placeholder="https://example.com/image.png" defaultValue={product?.image} required />
+                <Label htmlFor="image">Image URLs (one per line)</Label>
+                <Textarea 
+                    id="image" 
+                    name="image" 
+                    placeholder="https://example.com/image1.png&#10;https://example.com/image2.png" 
+                    defaultValue={product?.image?.join('\n')} 
+                    required 
+                    rows={4}
+                />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">

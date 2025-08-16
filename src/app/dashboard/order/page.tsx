@@ -203,7 +203,7 @@ export default function OrderPage() {
                                 <div key={`${item.id}-${item.size}`} className="flex items-start justify-between gap-4 border-b pb-4 last:border-b-0">
                                     <div className="flex items-center gap-3">
                                         <div className="relative h-16 w-16 rounded-md overflow-hidden border">
-                                            <Image src={item.image} alt={item.name} fill className="object-cover" />
+                                            <Image src={item.image || 'https://placehold.co/100x100.png'} alt={item.name} fill className="object-cover" />
                                         </div>
                                         <div>
                                             <p className="font-semibold text-sm">{item.name}</p>
@@ -225,7 +225,7 @@ export default function OrderPage() {
                                  <div className="flex justify-between font-semibold text-green-600">
                                     <span>আপনার লাভ:</span>
                                     <span>৳{profit.toFixed(0)}</span>
-                                </div>
+                                 </div>
                             </div>
                         </CardContent>
                     </Card>

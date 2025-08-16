@@ -10,11 +10,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Download, Heart, Info, ShoppingCart, Star, Copy } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Download, Heart, Info, ShoppingCart, Star, Copy, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCart } from '@/hooks/use-cart';
 import { useToast } from '@/hooks/use-toast';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel";
 
 async function getProduct(id: string): Promise<Product | null> {
     const productRef = doc(db, 'products', id);
@@ -36,6 +37,8 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
     const [quantity, setQuantity] = useState(1);
     const [selectedSize, setSelectedSize] = useState('No Size');
     const [sellPrice, setSellPrice] = useState(0);
+    const [api, setApi] = useState<CarouselApi>()
+    const [currentSlide, setCurrentSlide] = useState(0)
 
     useEffect(() => {
         if (!params.id) return;
@@ -52,15 +55,29 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
         fetchProduct();
     }, [params.id]);
 
+     useEffect(() => {
+        if (!api) {
+            return
+        }
+
+        setCurrentSlide(api.selectedScrollSnap())
+        api.on("select", () => {
+            setCurrentSlide(api.selectedScrollSnap())
+        })
+    }, [api])
+
     const handleDownload = async () => {
-        if (!product?.image) return;
+        if (!product?.image || product.image.length === 0) return;
+        const imageUrl = product.image[currentSlide];
+        if (!imageUrl) return;
+
         try {
-          const response = await fetch(product.image);
+          const response = await fetch(imageUrl);
           const blob = await response.blob();
           const url = window.URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = url;
-          const filename = product.image.split('/').pop()?.split('?')[0] || `${product.name.replace(/\s+/g, '_')}.png`;
+          const filename = imageUrl.split('/').pop()?.split('?')[0] || `${product.name.replace(/\s+/g, '_')}-${currentSlide + 1}.png`;
           link.setAttribute('download', filename);
           document.body.appendChild(link);
           link.click();
@@ -99,7 +116,7 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
         addItem({
             id: product.id,
             name: product.name,
-            image: product.image,
+            image: product.image?.[0] || '',
             quantity,
             size: selectedSize,
             price: sellPrice,
@@ -140,17 +157,45 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Left Side - Image */}
                 <div className="space-y-4">
-                    <div className="bg-white border rounded-lg overflow-hidden aspect-square relative">
-                        <Image
-                            src={product.image || 'https://placehold.co/600x400.png'}
-                            alt={product.name}
-                            fill
-                            className="object-contain"
-                            data-ai-hint="product photo"
-                        />
-                    </div>
+                    <Carousel setApi={setApi} className="w-full">
+                        <CarouselContent>
+                            {product.image && product.image.length > 0 ? (
+                                product.image.map((img, index) => (
+                                    <CarouselItem key={index}>
+                                        <div className="bg-white border rounded-lg overflow-hidden aspect-square relative">
+                                            <Image
+                                                src={img}
+                                                alt={`${product.name} - image ${index + 1}`}
+                                                fill
+                                                className="object-contain"
+                                                data-ai-hint="product photo"
+                                            />
+                                        </div>
+                                    </CarouselItem>
+                                ))
+                            ) : (
+                                 <CarouselItem>
+                                    <div className="bg-white border rounded-lg overflow-hidden aspect-square relative">
+                                        <Image
+                                            src={'https://placehold.co/600x600.png'}
+                                            alt={product.name}
+                                            fill
+                                            className="object-contain"
+                                            data-ai-hint="product photo placeholder"
+                                        />
+                                    </div>
+                                </CarouselItem>
+                            )}
+                        </CarouselContent>
+                         {product.image && product.image.length > 1 && (
+                            <>
+                                <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 z-10" />
+                                <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 z-10" />
+                            </>
+                        )}
+                    </Carousel>
                     <div className="grid grid-cols-2 gap-4">
-                        <Button variant="outline" onClick={handleDownload}>
+                        <Button variant="outline" onClick={handleDownload} disabled={!product.image || product.image.length === 0}>
                             <Download className="mr-2 h-4 w-4" />
                             ছবি ডাউনলোড
                         </Button>

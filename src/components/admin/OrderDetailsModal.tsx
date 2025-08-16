@@ -118,7 +118,7 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
                                               className="relative h-12 w-12 rounded-md overflow-hidden border cursor-pointer"
                                               onClick={() => setSelectedImage(item.image)}
                                           >
-                                              <Image src={item.image} alt={item.name} fill className="object-cover" />
+                                              <Image src={item.image || 'https://placehold.co/100x100.png'} alt={item.name} fill className="object-cover" />
                                           </div>
                                           <div>
                                             <span className='font-medium'>{item.name}</span>

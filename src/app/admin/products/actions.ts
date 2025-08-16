@@ -15,7 +15,7 @@ const ProductSchema = z.object({
   price: z.coerce.number().min(0, 'Retail price must be a positive number.'),
   sku: z.string().min(1, 'SKU is required.'),
   category: z.string().min(1, 'Category is required.'),
-  image: z.string().url('Must be a valid URL.').min(1, 'Image URL is required.'),
+  image: z.string().min(1, 'At least one image URL is required.'),
 });
 
 export async function handleAddProduct(prevState: any, formData: FormData) {
@@ -37,9 +37,11 @@ export async function handleAddProduct(prevState: any, formData: FormData) {
 
     try {
         const productData = validatedFields.data;
-        
+        const imageUrls = productData.image.split('\n').map(url => url.trim()).filter(url => url);
+
         const newProduct: Omit<Product, 'id'> = {
           ...productData,
+          image: imageUrls,
           resellerPrice: productData.price, 
           stock: 0 
         };
@@ -72,9 +74,11 @@ export async function handleUpdateProduct(productId: string, prevState: any, for
     try {
         const productRef = doc(db, 'products', productId);
         const productData = validatedFields.data;
+        const imageUrls = productData.image.split('\n').map(url => url.trim()).filter(url => url);
         
         const finalData: Partial<Omit<Product, 'id'>> = {
           ...productData,
+          image: imageUrls,
           resellerPrice: productData.price,
         };
 
