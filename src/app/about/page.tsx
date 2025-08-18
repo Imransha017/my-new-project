@@ -54,10 +54,35 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* How to do business Section */}
+      {/* What is Emran Shop BD Section */}
       <section className="w-full py-16 md:py-24">
         <div className="container mx-auto px-4 md:px-6 max-w-4xl">
             <Card className="border-none shadow-none">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-3 text-2xl md:text-3xl font-headline text-primary">
+                        <HelpCircle className="h-8 w-8" />
+                        Emran Shop BD কি?
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <p className="text-lg text-muted-foreground">
+                        Emran Shop BD একটি সম্পূর্ণ অটোমেটেড অনলাইন প্রোডাক্ট রিসেলিং বিজনেস এর সহযোগী প্লাটফর্ম।
+                    </p>
+                     <p className="text-lg text-muted-foreground">
+                       আপনি অনলাইন বিজনেস করতে চান, কিন্তু ইনভেস্টমেন্ট, পণ্য সংগ্রহ, স্টক এবং ডেলিভারি সংক্রান্ত জটিলতার কারণে শুরু করতে পারছেন না?
+                    </p>
+                    <p className="text-lg text-muted-foreground">
+                        এই ক্ষেত্রে Emran Shop BD আপনাকে দিচ্ছে, আপনার নিজস্ব অনলাইন বিজনেসটি বিনা পুঁজিতে শুরু এবং পরিচালনা করার সকল ধরনের সাপোর্ট।
+                    </p>
+                </CardContent>
+            </Card>
+        </div>
+      </section>
+
+      {/* How to do business Section */}
+      <section className="w-full py-16 md:py-24 bg-slate-50">
+        <div className="container mx-auto px-4 md:px-6 max-w-4xl">
+            <Card className="border-none shadow-none bg-transparent">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-3 text-2xl md:text-3xl font-headline text-primary">
                         <HelpCircle className="h-8 w-8" />
@@ -82,9 +107,9 @@ export default function AboutPage() {
       </section>
 
       {/* Why Choose Us Section */}
-      <section className="w-full py-16 md:py-24 bg-slate-50">
+      <section className="w-full py-16 md:py-24">
         <div className="container mx-auto px-4 md:px-6 max-w-4xl">
-            <Card className="border-none shadow-none bg-transparent">
+            <Card className="border-none shadow-none">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-3 text-2xl md:text-3xl font-headline text-primary">
                          <HelpCircle className="h-8 w-8" />
@@ -106,7 +131,7 @@ export default function AboutPage() {
       </section>
 
        {/* Call to Action Section */}
-      <section className="w-full py-16 md:py-24">
+      <section className="w-full py-16 md:py-24 bg-slate-50">
         <div className="container mx-auto px-4 md:px-6 max-w-4xl text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-primary mb-4">
                 আপনি যদি অনলাইনে বিজনেস করে ভালো প্রফিট অর্জন করতে চান, তাহলে Emran Shop BD হতে পারে আপনার জন্য একটি নির্ভরযোগ্য প্রতিষ্ঠান।
