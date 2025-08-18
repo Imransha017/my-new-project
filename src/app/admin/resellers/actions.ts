@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, updateDoc, deleteDoc, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 
 export async function approveReseller(resellerId: string) {
@@ -40,12 +40,46 @@ export async function deleteReseller(resellerId: string) {
       return { success: false, message: 'Reseller ID is missing.' };
     }
     try {
-        // Note: This deletes the reseller document but not their Firebase Auth user.
-        // For a full deletion, you would also need to delete the user from Firebase Authentication.
+        const batch = writeBatch(db);
+
+        // 1. Delete Orders
+        const ordersRef = collection(db, 'orders');
+        const ordersQuery = query(ordersRef, where('resellerId', '==', resellerId));
+        const ordersSnapshot = await getDocs(ordersQuery);
+        ordersSnapshot.forEach(doc => batch.delete(doc.ref));
+
+        // 2. Delete Withdrawals
+        const withdrawalsRef = collection(db, 'withdrawals');
+        const withdrawalsQuery = query(withdrawalsRef, where('resellerId', '==', resellerId));
+        const withdrawalsSnapshot = await getDocs(withdrawalsQuery);
+        withdrawalsSnapshot.forEach(doc => batch.delete(doc.ref));
+
+        // 3. Delete COD Requests
+        const codRequestsRef = collection(db, 'cod_requests');
+        const codRequestsQuery = query(codRequestsRef, where('resellerId', '==', resellerId));
+        const codRequestsSnapshot = await getDocs(codRequestsQuery);
+        codRequestsSnapshot.forEach(doc => batch.delete(doc.ref));
+
+        // 4. Delete Support Tickets and their sub-collections (messages)
+        const ticketsRef = collection(db, 'support_tickets');
+        const ticketsQuery = query(ticketsRef, where('resellerId', '==', resellerId));
+        const ticketsSnapshot = await getDocs(ticketsQuery);
+        for (const ticketDoc of ticketsSnapshot.docs) {
+            const messagesRef = collection(ticketDoc.ref, 'messages');
+            const messagesSnapshot = await getDocs(messagesRef);
+            messagesSnapshot.forEach(msgDoc => batch.delete(msgDoc.ref));
+            batch.delete(ticketDoc.ref);
+        }
+
+        // 5. Delete the reseller document itself
         const resellerRef = doc(db, 'resellers', resellerId);
-        await deleteDoc(resellerRef);
+        batch.delete(resellerRef);
+
+        // Commit the batch
+        await batch.commit();
+
         revalidatePath('/admin/resellers');
-        return { success: true, message: 'Reseller deleted successfully.' };
+        return { success: true, message: 'Reseller and all their associated data have been deleted successfully.' };
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
         return { success: false, message: `Failed to delete reseller: ${errorMessage}` };
