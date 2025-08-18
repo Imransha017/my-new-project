@@ -21,8 +21,6 @@ import { usePathname } from 'next/navigation';
 
 const navLinks: { href: string; label: string }[] = [
   { href: '/about', label: 'About' },
-  { href: '/contact', label: 'Contact' },
-  { href: '/privacy', label: 'Privacy Policy' },
 ];
 
 export default function Header() {
