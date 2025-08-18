@@ -52,7 +52,7 @@ export default function AboutPage() {
             </div>
             <div className="relative h-full min-h-[300px] md:min-h-[500px]">
                 <Image
-                    src="https://i.postimg.cc/8P4Y7B36/businessman-holding-phone.png"
+                    src="https://i.postimg.cc/ZRgLh3wG/Screenshot-2025-08-18-082410.png"
                     alt="Businessman showing app"
                     fill
                     className="object-contain object-bottom"
