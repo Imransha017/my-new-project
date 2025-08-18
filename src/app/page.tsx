@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowRight, Handshake, Target, TrendingUp, UserPlus, Bot, Rocket, ShieldCheck } from 'lucide-react';
+import Image from 'next/image';
 
 const features = [
   {
@@ -63,7 +64,14 @@ export default function Home() {
               </div>
             </div>
             <div className="flex items-center justify-center">
-              <Handshake className="w-48 h-48 text-primary/20" />
+              <Image 
+                src="https://i.postimg.cc/j57mJsnJ/Screenshot-2025-08-18-085819.png"
+                alt="Emran Shop BD Hero Image"
+                width={500}
+                height={500}
+                className="rounded-lg object-cover"
+                data-ai-hint="ecommerce marketing"
+              />
             </div>
           </div>
         </div>
