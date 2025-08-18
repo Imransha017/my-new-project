@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -10,7 +11,7 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>Platform Settings</CardTitle>
           <CardDescription>
-            Manage general settings for your application. More options will be added here in the future.
+            Manage general settings for your application. More options will be added here in the future. This page is currently active.
           </CardDescription>
         </CardHeader>
         <CardContent>
