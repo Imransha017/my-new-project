@@ -154,3 +154,7 @@ export type SupportMessage = {
     sender: 'admin' | 'reseller';
     timestamp: Timestamp | Date;
 };
+
+export type MenuItemStatus = {
+    [href: string]: boolean;
+};

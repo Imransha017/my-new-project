@@ -18,7 +18,7 @@ import {
 import Logo from '@/components/shared/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { LayoutDashboard, Package, Users, Settings, LogOut, ShoppingCart, Landmark, Megaphone, CheckSquare, LifeBuoy } from 'lucide-react';
+import { LayoutDashboard, Package, Users, Settings, LogOut, ShoppingCart, Landmark, Megaphone, CheckSquare, LifeBuoy, Network } from 'lucide-react';
 
 const menuItems = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
@@ -29,6 +29,7 @@ const menuItems = [
   { href: '/admin/announcement', label: 'Announcement', icon: Megaphone },
   { href: '/admin/cod-requests', label: 'COD Requests', icon: CheckSquare },
   { href: '/admin/support-tickets', label: 'Support Tickets', icon: LifeBuoy },
+  { href: '/admin/website-activities', label: 'Website Activities', icon: Network },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 

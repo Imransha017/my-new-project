@@ -22,8 +22,13 @@ import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, His
 import { cn } from '@/lib/utils';
 import { CartProvider, useCart } from '@/hooks/use-cart';
 import { useAuth } from '@/hooks/use-auth';
+import { useEffect, useState } from 'react';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import type { MenuItemStatus } from '@/lib/types';
 
-const menuItems = [
+
+const initialMenuItems = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/dashboard/products', label: 'Products', icon: Package },
   { href: '/dashboard/cart', label: 'Cart List', icon: ShoppingCart, isCart: true },
@@ -39,6 +44,29 @@ function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user } = useAuth();
   const { items } = useCart();
+  const [menuItems, setMenuItems] = useState(initialMenuItems);
+
+  useEffect(() => {
+    async function fetchMenuItemStatuses() {
+      try {
+        const settingsRef = doc(db, 'settings', 'resellerMenuItems');
+        const docSnap = await getDoc(settingsRef);
+        if (docSnap.exists()) {
+          const statuses = docSnap.data() as MenuItemStatus;
+          const visibleItems = initialMenuItems.filter(item => statuses[item.href] !== false); // Default to true if undefined
+          setMenuItems(visibleItems);
+        } else {
+          // If no settings doc, show all items by default
+          setMenuItems(initialMenuItems);
+        }
+      } catch (error) {
+        console.error("Error fetching menu item statuses:", error);
+        // Fallback to all items on error
+        setMenuItems(initialMenuItems);
+      }
+    }
+    fetchMenuItemStatuses();
+  }, []);
 
   return (
     <SidebarProvider>
