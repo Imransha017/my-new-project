@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -18,7 +19,11 @@ import { useAuth } from '@/hooks/use-auth';
 import { usePathname } from 'next/navigation';
 
 
-const navLinks: { href: string; label: string }[] = [];
+const navLinks: { href: string; label: string }[] = [
+  { href: '/about', label: 'About' },
+  { href: '/contact', label: 'Contact' },
+  { href: '/privacy', label: 'Privacy Policy' },
+];
 
 export default function Header() {
   const { user, loading, logout } = useAuth();
