@@ -10,11 +10,6 @@ export default function Footer() {
           <p className="text-sm text-muted-foreground">
             &copy; {new Date().getFullYear()} Emran Shop BD. All rights reserved.
           </p>
-          <nav className="flex gap-4">
-            <Link href="/about" className="text-sm hover:underline">About</Link>
-            <Link href="/contact" className="text-sm hover:underline">Contact</Link>
-            <Link href="/privacy" className="text-sm hover:underline">Privacy Policy</Link>
-          </nav>
         </div>
       </div>
     </footer>
