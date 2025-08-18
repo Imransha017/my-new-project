@@ -3,7 +3,7 @@
 
 import { z } from 'zod';
 import { db } from '@/lib/firebase';
-import { collection, doc, addDoc, Timestamp, updateDoc } from 'firebase/firestore';
+import { collection, doc, addDoc, Timestamp, updateDoc, getDocs, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 
 const replySchema = z.object({
@@ -49,5 +49,29 @@ export async function handleCloseTicket(ticketId: string) {
     } catch(e) {
         const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred';
         return { success: false, message: `Failed to close ticket: ${errorMessage}` };
+    }
+}
+
+
+export async function handleDeleteTicket(ticketId: string) {
+    if (!ticketId) {
+        return { success: false, message: 'Ticket ID is missing.' };
+    }
+    try {
+        const ticketRef = doc(db, 'support_tickets', ticketId);
+        const messagesRef = collection(db, 'support_tickets', ticketId, 'messages');
+
+        const messagesSnapshot = await getDocs(messagesRef);
+        for (const messageDoc of messagesSnapshot.docs) {
+            await deleteDoc(messageDoc.ref);
+        }
+
+        await deleteDoc(ticketRef);
+
+        revalidatePath('/admin/support-tickets');
+        return { success: true, message: 'Support ticket and its messages deleted successfully.' };
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+        return { success: false, message: `Failed to delete ticket: ${errorMessage}` };
     }
 }

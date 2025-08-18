@@ -10,8 +10,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { Eye } from 'lucide-react';
+import { Eye, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { useToast } from '@/hooks/use-toast';
+import { handleDeleteTicket } from './actions';
 
 async function getSupportTickets(): Promise<SupportTicket[]> {
     const ticketsCol = collection(db, 'support_tickets');
@@ -30,22 +34,46 @@ async function getSupportTickets(): Promise<SupportTicket[]> {
 export default function SupportTicketsPage() {
     const [tickets, setTickets] = useState<SupportTicket[]>([]);
     const [loading, setLoading] = useState(true);
+    const { toast } = useToast();
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+    const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+
+
+    const fetchTickets = async () => {
+        setLoading(true);
+        try {
+            const userTickets = await getSupportTickets();
+            setTickets(userTickets);
+        } catch (error) {
+            console.error("Failed to fetch tickets:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
-        const fetchTickets = async () => {
-            setLoading(true);
-            try {
-                const userTickets = await getSupportTickets();
-                setTickets(userTickets);
-            } catch (error) {
-                console.error("Failed to fetch tickets:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
         fetchTickets();
     }, []);
+
+    const handleDeleteClick = (ticketId: string) => {
+        setSelectedTicketId(ticketId);
+        setShowDeleteDialog(true);
+    };
+
+    const confirmDelete = async () => {
+        if (!selectedTicketId) return;
+        const result = await handleDeleteTicket(selectedTicketId);
+        toast({
+            title: result.success ? 'Success' : 'Error',
+            description: result.message,
+            variant: result.success ? 'default' : 'destructive',
+        });
+        if (result.success) {
+            fetchTickets();
+        }
+        setShowDeleteDialog(false);
+        setSelectedTicketId(null);
+    };
 
     if (loading) {
         return <div className="p-8">Loading support tickets...</div>;
@@ -72,6 +100,7 @@ export default function SupportTicketsPage() {
 
 
     return (
+        <>
         <div className="p-4 sm:p-6 lg:p-8">
             <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">Support Tickets</h1>
             <Card>
@@ -109,11 +138,24 @@ export default function SupportTicketsPage() {
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
-                                            <Button asChild variant="outline" size="sm">
-                                                <Link href={`/admin/support-tickets/${ticket.id}`}>
-                                                    <Eye className="mr-2 h-4 w-4" /> View
-                                                </Link>
-                                            </Button>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon">
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent>
+                                                    <DropdownMenuItem asChild>
+                                                        <Link href={`/admin/support-tickets/${ticket.id}`}>
+                                                            View
+                                                        </Link>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
+                                                    <DropdownMenuItem onSelect={() => handleDeleteClick(ticket.id)} className="text-red-500">
+                                                        Delete
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
                                 ))
@@ -123,5 +165,22 @@ export default function SupportTicketsPage() {
                 </CardContent>
             </Card>
         </div>
+        <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete this support ticket and all associated messages.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        </>
     );
 }
