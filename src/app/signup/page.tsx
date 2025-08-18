@@ -9,7 +9,7 @@ import Logo from '@/components/shared/Logo';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { addDoc, collection } from 'firebase/firestore';
+import { addDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 
@@ -41,6 +41,20 @@ export default function SignupPage() {
     }
 
     try {
+        // Check for existing phone number
+        const resellersRef = collection(db, 'resellers');
+        const phoneQuery = query(resellersRef, where("phoneNumber", "==", formData.phoneNumber));
+        const phoneQuerySnapshot = await getDocs(phoneQuery);
+        if (!phoneQuerySnapshot.empty) {
+             toast({
+                title: 'Signup Failed',
+                description: 'This phone number is already registered.',
+                variant: 'destructive'
+            });
+            setIsSubmitting(false);
+            return;
+        }
+
         const userCredential = await createUserWithEmailAndPassword(auth, formData.email, formData.password);
         const user = userCredential.user;
 
@@ -51,6 +65,7 @@ export default function SignupPage() {
             memberSince: new Date().toISOString(),
             status: 'pending' as const,
             uid: user.uid,
+            cashOnDeliveryActive: false,
         };
 
         await addDoc(collection(db, 'resellers'), resellerData);
