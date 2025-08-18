@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useActionState, useRef } from 'react';
@@ -13,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { ArrowLeft, Loader2, Send, User, Shield, CheckCircle, Clock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { handleReply, handleCloseTicket } from './actions';
+import { handleReply, handleCloseTicket } from '../actions';
 import { useFormStatus } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
