@@ -13,13 +13,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Trash2, Loader2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { districtUpazilas } from '@/lib/location-data';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, updateDoc, doc } from 'firebase/firestore';
+import { collection, addDoc, updateDoc, doc, getDoc } from 'firebase/firestore';
 import { useAuth } from '@/hooks/use-auth';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose, DialogFooter } from '@/components/ui/dialog';
-import type { AdvancePaymentInfo, CartItem as CartItemType } from '@/lib/types';
+import type { AdvancePaymentInfo, CartItem as CartItemType, PlatformSettings } from '@/lib/types';
 
 
 const districts = Object.keys(districtUpazilas);
@@ -29,6 +29,9 @@ export default function OrderPage() {
     const { toast } = useToast();
     const router = useRouter();
     const { user } = useAuth();
+    const [settings, setSettings] = useState<PlatformSettings | null>(null);
+    const [loadingSettings, setLoadingSettings] = useState(true);
+
     const [courierCharge, setCourierCharge] = useState(120);
     const [selectedDistrict, setSelectedDistrict] = useState<string>('');
     const [upazilas, setUpazilas] = useState<string[]>([]);
@@ -46,15 +49,35 @@ export default function OrderPage() {
     const [transactionId, setTransactionId] = useState('');
     const [paymentNumber, setPaymentNumber] = useState('');
 
+    useEffect(() => {
+        async function fetchSettings() {
+            const settingsRef = doc(db, 'settings', 'platformConfig');
+            const docSnap = await getDoc(settingsRef);
+            if (docSnap.exists()) {
+                setSettings(docSnap.data() as PlatformSettings);
+            }
+            setLoadingSettings(false);
+        }
+        fetchSettings();
+    }, []);
+
+    useEffect(() => {
+        if (settings) {
+            setCourierCharge(settings.courierChargeOutsideDhaka || 120);
+        }
+    }, [settings]);
+
 
     const handleDistrictChange = (district: string) => {
         setSelectedDistrict(district);
         setSelectedUpazila('');
         setUpazilas(districtUpazilas[district as keyof typeof districtUpazilas] || []);
-        if (district === 'ঢাকা') {
-            setCourierCharge(70);
-        } else {
-            setCourierCharge(120);
+        if (settings) {
+            if (district === 'ঢাকা') {
+                setCourierCharge(settings.courierChargeInsideDhaka || 70);
+            } else {
+                setCourierCharge(settings.courierChargeOutsideDhaka || 120);
+            }
         }
     };
 
@@ -187,6 +210,10 @@ export default function OrderPage() {
         )
     }
 
+    if (loadingSettings) {
+        return <div className="p-8">Loading settings...</div>
+    }
+
     const codAllowed = user?.cashOnDeliveryActive === true;
 
     return (
@@ -289,7 +316,7 @@ export default function OrderPage() {
                              <div className="space-y-2">
                                 <Label htmlFor="courier-charge" className="font-semibold">কুরিয়ার চার্জ <span className="text-red-500">*</span></Label>
                                 <Input id="courier-charge" type="number" value={courierCharge} required readOnly />
-                                <p className="text-xs text-muted-foreground">ঢাকার ভেতরে সিটি ৭০ টাকা, সাব ঢাকা ১০০ টাকা এবং ঢাকার বাহিরে ১২০ টাকা।</p>
+                                <p className="text-xs text-muted-foreground">ঢাকার ভেতরে সিটি {settings?.courierChargeInsideDhaka || 70} টাকা, এবং ঢাকার বাহিরে {settings?.courierChargeOutsideDhaka || 120} টাকা।</p>
                             </div>
                             <div className="space-y-2">
                                 <Label className="font-semibold">চার্জ অগ্রিম নিয়েছেন? <span className="text-red-500">*</span></Label>
@@ -341,7 +368,7 @@ export default function OrderPage() {
                     </DialogClose>
                 </DialogHeader>
                 <div className="p-4 text-center">
-                    <p className="font-semibold text-green-600">01759968476 নাম্বারে নগদ/বিকাশ/রকেট টাকা পেমেন্ট করুন</p>
+                    <p className="font-semibold text-green-600">{settings?.paymentNumber || '01759968476'} নাম্বারে নগদ/বিকাশ/রকেট টাকা পেমেন্ট করুন</p>
                     <p className="text-sm text-muted-foreground mt-2">অনুগ্রহ করে নিচের পেমেন্ট তথ্য পূরণ করে আপনার অগ্রিম পেমেন্ট নিশ্চিত করুন।</p>
                     <p className="text-2xl font-bold text-red-500 my-4">৳ {courierCharge}</p>
                 </div>
@@ -386,5 +413,7 @@ export default function OrderPage() {
         </>
     );
 }
+
+    
 
     

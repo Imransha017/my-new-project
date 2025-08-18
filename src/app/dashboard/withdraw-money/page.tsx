@@ -12,8 +12,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Landmark, Loader2, Info, AlertTriangle } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-import type { Order, Withdrawal } from '@/lib/types';
+import { collection, query, where, getDocs, doc, getDoc } from 'firebase/firestore';
+import type { Order, Withdrawal, PlatformSettings } from '@/lib/types';
 import React from 'react';
 import Link from 'next/link';
 
@@ -75,7 +75,8 @@ function SubmitButton({disabled}: {disabled?: boolean}) {
 export default function WithdrawMoneyPage() {
     const { user, loading: authLoading } = useAuth();
     const [balance, setBalance] = useState(0);
-    const [loadingBalance, setLoadingBalance] = useState(true);
+    const [loading, setLoading] = useState(true);
+    const [settings, setSettings] = useState<PlatformSettings | null>(null);
     const { toast } = useToast();
 
     const action = handleRequestWithdrawal.bind(null, user!);
@@ -92,22 +93,34 @@ export default function WithdrawMoneyPage() {
     }, [state, toast]);
 
     useEffect(() => {
-        if(user) {
-            setLoadingBalance(true);
-            getBalance(user.id).then(newBalance => {
+        async function fetchData() {
+            if(user) {
+                setLoading(true);
+                const settingsRef = doc(db, 'settings', 'platformConfig');
+                const [newBalance, settingsSnap] = await Promise.all([
+                    getBalance(user.id),
+                    getDoc(settingsRef)
+                ]);
+
+                if (settingsSnap.exists()) {
+                    setSettings(settingsSnap.data() as PlatformSettings);
+                }
                 setBalance(newBalance);
-                setLoadingBalance(false);
-            })
+                setLoading(false);
+            }
         }
+        fetchData();
     }, [user, state]);
 
-    if (authLoading || loadingBalance) {
+    if (authLoading || loading) {
         return <div className="p-8">Loading...</div>
     }
 
     if(!user) {
         return <div className="p-8">Please log in to view this page.</div>
     }
+
+    const minWithdrawalAmount = settings?.minimumWithdrawalAmount || 300;
 
     return (
         <div className="p-4 sm:p-6 lg:p-8">
@@ -136,7 +149,7 @@ export default function WithdrawMoneyPage() {
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="text-blue-900 space-y-2">
-                           <p>১. সর্বনিম্ন ৩০০ টাকা উত্তোলন করা যাবে।</p>
+                           <p>১. সর্বনিম্ন {minWithdrawalAmount} টাকা উত্তোলন করা যাবে।</p>
                            <p>২. টাকা উত্তোলনের অনুরোধ পাঠানোর ২৪ ঘন্টার মধ্যে পেমেন্ট করা হবে।</p>
                            <p>৩. ভুল নম্বর দিলে টাকা না পেলে কর্তৃপক্ষ দায়ী থাকবে না।</p>
                            <p>৪. যেকোনো প্রয়োজনে সাপোর্টে যোগাযোগ করুন।</p>
@@ -163,8 +176,8 @@ export default function WithdrawMoneyPage() {
                             ) : (
                                 <>
                                     <div className="space-y-2">
-                                        <Label htmlFor="amount">টাকার পরিমাণ (সর্বনিম্ন ৳300)</Label>
-                                        <Input id="amount" name="amount" type="number" placeholder="300" required/>
+                                        <Label htmlFor="amount">টাকার পরিমাণ (সর্বনিম্ন ৳{minWithdrawalAmount})</Label>
+                                        <Input id="amount" name="amount" type="number" placeholder={minWithdrawalAmount.toString()} required/>
                                         {state?.issues?.amount && <p className="text-sm text-red-500">{state.issues.amount[0]}</p>}
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -193,3 +206,5 @@ export default function WithdrawMoneyPage() {
         </div>
     )
 }
+
+    

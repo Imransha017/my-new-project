@@ -158,3 +158,13 @@ export type SupportMessage = {
 export type MenuItemStatus = {
     [href: string]: boolean;
 };
+
+export type PlatformSettings = {
+    paymentNumber: string;
+    codActivationFee: number;
+    courierChargeInsideDhaka: number;
+    courierChargeOutsideDhaka: number;
+    minimumWithdrawalAmount: number;
+};
+
+    

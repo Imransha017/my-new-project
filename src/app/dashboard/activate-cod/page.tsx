@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,10 @@ import { handleCodActivationRequest } from './actions';
 import { Loader2, Truck, CheckCircle } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { db } from '@/lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import type { PlatformSettings } from '@/lib/types';
+
 
 function SubmitButton({ disabled }: { disabled?: boolean }) {
     const { pending } = useFormStatus();
@@ -33,9 +37,23 @@ function SubmitButton({ disabled }: { disabled?: boolean }) {
 export default function ActivateCodPage() {
     const { user, loading } = useAuth();
     const { toast } = useToast();
+    const [settings, setSettings] = useState<PlatformSettings | null>(null);
+    const [loadingSettings, setLoadingSettings] = useState(true);
 
     const action = handleCodActivationRequest.bind(null, user!);
     const [state, formAction] = useActionState(action, { success: false, message: '' });
+
+    useEffect(() => {
+        async function fetchSettings() {
+            const settingsRef = doc(db, 'settings', 'platformConfig');
+            const docSnap = await getDoc(settingsRef);
+            if (docSnap.exists()) {
+                setSettings(docSnap.data() as PlatformSettings);
+            }
+            setLoadingSettings(false);
+        }
+        fetchSettings();
+    }, []);
 
     useEffect(() => {
         if (state.message) {
@@ -47,7 +65,7 @@ export default function ActivateCodPage() {
         }
     }, [state, toast]);
 
-    if (loading) {
+    if (loading || loadingSettings) {
         return <div className="p-8">Loading...</div>;
     }
     
@@ -69,6 +87,9 @@ export default function ActivateCodPage() {
         )
     }
 
+    const codFee = settings?.codActivationFee || 300;
+    const paymentNumber = settings?.paymentNumber || '01759968476';
+
     return (
         <div className="p-4 sm:p-6 lg:p-8 flex items-center justify-center">
             <div className="w-full max-w-xl">
@@ -80,13 +101,13 @@ export default function ActivateCodPage() {
                             </div>
                             <CardTitle className="text-2xl font-bold">ক্যাশ অন ডেলিভারি চালু করুন</CardTitle>
                             <CardDescription>
-                                ৩০০ টাকা পেমেন্ট করে আপনার ক্যাশ অন ডেলিভারি সার্ভিসটি চালু করুন।
+                                {codFee} টাকা পেমেন্ট করে আপনার ক্যাশ অন ডেলিভারি সার্ভিসটি চালু করুন।
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
                             <div className="text-center bg-secondary p-4 rounded-md">
-                                <p className="font-semibold text-green-600">01759968476 নাম্বারে নগদ/বিকাশ/রকেট-এ টাকা পেমেন্ট করুন</p>
-                                <p className="text-2xl font-bold text-red-500 my-2">৳৩০০</p>
+                                <p className="font-semibold text-green-600">{paymentNumber} নাম্বারে নগদ/বিকাশ/রকেট-এ টাকা পেমেন্ট করুন</p>
+                                <p className="text-2xl font-bold text-red-500 my-2">৳{codFee}</p>
                                 <p className="text-sm text-muted-foreground">অনুগ্রহ করে নিচের পেমেন্ট তথ্য পূরণ করে আপনার পেমেন্ট নিশ্চিত করুন।</p>
                             </div>
                              <div className="space-y-2">
@@ -123,3 +144,5 @@ export default function ActivateCodPage() {
         </div>
     );
 }
+
+    

@@ -3,9 +3,9 @@
 
 import { z } from 'zod';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, Timestamp, doc, getDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
-import type { Reseller, CodRequest } from '@/lib/types';
+import type { Reseller, CodRequest, PlatformSettings } from '@/lib/types';
 
 
 const CodRequestSchema = z.object({
@@ -13,6 +13,16 @@ const CodRequestSchema = z.object({
   transactionId: z.string().min(1, "Transaction ID is required."),
   paymentNumber: z.string().min(1, "Payment number is required."),
 });
+
+async function getCodActivationFee(): Promise<number> {
+    const settingsRef = doc(db, 'settings', 'platformConfig');
+    const docSnap = await getDoc(settingsRef);
+    if (docSnap.exists()) {
+        const settings = docSnap.data() as PlatformSettings;
+        return settings.codActivationFee || 300;
+    }
+    return 300; // Default value
+}
 
 export async function handleCodActivationRequest(user: Reseller, prevState: any, formData: FormData) {
     if (!user) {
@@ -39,12 +49,13 @@ export async function handleCodActivationRequest(user: Reseller, prevState: any,
     
     try {
         const { paymentMethod, transactionId, paymentNumber } = validatedFields.data;
+        const codFee = await getCodActivationFee();
 
         const codRequestData: Omit<CodRequest, 'id'> = {
             resellerId: user.id,
             resellerName: user.name,
             resellerEmail: user.email,
-            amount: 300,
+            amount: codFee,
             paymentDetails: {
                 method: paymentMethod,
                 transactionId: transactionId,
@@ -67,3 +78,5 @@ export async function handleCodActivationRequest(user: Reseller, prevState: any,
         return { success: false, message: 'Failed to submit your request.' };
     }
 }
+
+    

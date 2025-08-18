@@ -3,13 +3,24 @@
 
 import { z } from 'zod';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, query, where, getDocs, Timestamp, doc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
-import type { Order, Withdrawal } from '@/lib/types';
+import type { Order, Withdrawal, PlatformSettings } from '@/lib/types';
 import { Reseller } from '@/lib/types';
 
+async function getMinimumWithdrawalAmount(): Promise<number> {
+    const settingsRef = doc(db, 'settings', 'platformConfig');
+    const docSnap = await getDocs(query(collection(db, 'settings'), where('__name__', '==', 'platformConfig')));
+    if (!docSnap.empty) {
+        const settings = docSnap.docs[0].data() as PlatformSettings;
+        return settings.minimumWithdrawalAmount || 300;
+    }
+    return 300; // Default value
+}
+
+
 const WithdrawalSchema = z.object({
-  amount: z.coerce.number().min(300, 'Minimum withdrawal amount is ৳300.'),
+  amount: z.coerce.number(),
 });
 
 async function getCurrentBalance(resellerId: string): Promise<number> {
@@ -60,8 +71,14 @@ export async function handleRequestWithdrawal(user: Reseller, prevState: any, fo
     if (!user.paymentDetails) {
         return { success: false, message: 'Please set your payment details in your profile first.' };
     }
+    
+    const minWithdrawalAmount = await getMinimumWithdrawalAmount();
 
-    const validatedFields = WithdrawalSchema.safeParse({
+    const DynamicWithdrawalSchema = WithdrawalSchema.extend({
+        amount: z.coerce.number().min(minWithdrawalAmount, `Minimum withdrawal amount is ৳${minWithdrawalAmount}.`)
+    })
+
+    const validatedFields = DynamicWithdrawalSchema.safeParse({
         amount: formData.get('amount'),
     });
 
@@ -107,3 +124,5 @@ export async function handleRequestWithdrawal(user: Reseller, prevState: any, fo
         return { success: false, message: 'Failed to submit withdrawal request.' };
     }
 }
+
+    
