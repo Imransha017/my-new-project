@@ -31,12 +31,12 @@ export default function AboutPage() {
       {/* Hero Section */}
       <section className="w-full bg-secondary/30">
         <div className="container mx-auto px-4 md:px-6">
-          <div className="grid md:grid-cols-2 gap-8 items-center">
-            <div className="flex flex-col justify-center space-y-6 py-12 md:py-24">
+          <div className="grid grid-cols-1 gap-8 items-center text-center">
+            <div className="flex flex-col justify-center items-center space-y-6 py-12 md:py-24">
               <h1 className="text-4xl md:text-5xl font-bold tracking-tighter text-primary font-headline">
                 Emran Shop BD রিসেলার-প্লেস
               </h1>
-              <p className="text-xl md:text-2xl text-muted-foreground">
+              <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl">
                 ৬৪ জেলার অনলাইন উদ্যোক্তার স্বপ্ন পূরণের পাশে আছে Emran Shop BD
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
@@ -49,15 +49,6 @@ export default function AboutPage() {
                <p className="text-lg font-semibold text-gray-800">
                 কোন রকম পুঁজি বা ইনভেস্ট ছাড়াই বিজনেস করুন Emran Shop BD'র মাধ্যমে।
               </p>
-            </div>
-            <div className="relative h-full min-h-[300px] md:min-h-[500px]">
-                <Image
-                    src="https://i.postimg.cc/ZRgLh3wG/Screenshot-2025-08-18-082410.png"
-                    alt="Businessman showing app"
-                    fill
-                    className="object-contain object-bottom"
-                    data-ai-hint="smiling businessman"
-                />
             </div>
           </div>
         </div>
