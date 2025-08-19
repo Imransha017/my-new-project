@@ -340,15 +340,15 @@ export default function AdminDashboardPage() {
               </CardHeader>
               <CardContent>
                 <ChartContainer config={chartConfig} className="h-[300px] w-full">
-                  <BarChart accessibilityLayer data={data.financialChartData}>
+                  <LineChart accessibilityLayer data={data.financialChartData}>
                     <CartesianGrid vertical={false} />
                     <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} />
                      <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `৳${value}`} />
                     <ChartTooltip content={<ChartTooltipContent />} />
                     <ChartLegend content={<ChartLegendContent />} />
-                    <Bar dataKey="Delivered" fill="var(--color-Delivered)" radius={4} />
-                    <Bar dataKey="Profit" fill="var(--color-Profit)" radius={4} />
-                  </BarChart>
+                    <Line dataKey="Delivered" type="monotone" stroke="var(--color-Delivered)" strokeWidth={2} dot={false} />
+                    <Line dataKey="Profit" type="monotone" stroke="var(--color-Profit)" strokeWidth={2} dot={false} />
+                  </LineChart>
                 </ChartContainer>
               </CardContent>
             </Card>
@@ -359,16 +359,16 @@ export default function AdminDashboardPage() {
               </CardHeader>
               <CardContent>
                  <ChartContainer config={withdrawalChartConfig} className="h-[300px] w-full">
-                    <BarChart accessibilityLayer data={data.withdrawalChartData}>
+                    <LineChart accessibilityLayer data={data.withdrawalChartData}>
                         <CartesianGrid vertical={false} />
                         <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} />
                         <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `৳${value}`} />
                         <ChartTooltip content={<ChartTooltipContent />} />
                         <ChartLegend content={<ChartLegendContent />} />
-                        <Bar dataKey="Completed" stackId="a" fill="var(--color-Completed)" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="Pending" stackId="a" fill="var(--color-Pending)" radius={[0, 0, 0, 0]} />
-                        <Bar dataKey="Rejected" stackId="a" fill="var(--color-Rejected)" radius={[0, 0, 0, 0]} />
-                    </BarChart>
+                        <Line dataKey="Completed" type="monotone" stroke="var(--color-Completed)" strokeWidth={2} dot={false} />
+                        <Line dataKey="Pending" type="monotone" stroke="var(--color-Pending)" strokeWidth={2} dot={false} />
+                        <Line dataKey="Rejected" type="monotone" stroke="var(--color-Rejected)" strokeWidth={2} dot={false} />
+                    </LineChart>
                 </ChartContainer>
               </CardContent>
             </Card>
