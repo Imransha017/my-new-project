@@ -9,82 +9,26 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MoreHorizontal, Search } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import type { Order, Reseller, Withdrawal } from '@/lib/types';
+import type { Reseller } from '@/lib/types';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, orderBy, where } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { approveReseller, suspendReseller, deleteReseller, toggleCashOnDelivery } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 
-type ResellerWithBalance = Reseller & { currentBalance: number };
-
-async function getResellersWithBalance(): Promise<ResellerWithBalance[]> {
+async function getResellers(): Promise<Reseller[]> {
     const resellersCol = collection(db, 'resellers');
-    const ordersCol = collection(db, 'orders');
-    const withdrawalsCol = collection(db, 'withdrawals');
+    const q = query(resellersCol, orderBy('name'));
 
-    const [resellerSnapshot, allOrdersSnapshot, allWithdrawalsSnapshot] = await Promise.all([
-        getDocs(query(resellersCol, orderBy('name'))),
-        getDocs(query(ordersCol)), // Fetch all orders to calculate balance correctly
-        getDocs(query(withdrawalsCol)) // Get all withdrawals
-    ]);
-
+    const resellerSnapshot = await getDocs(q);
     const resellers = resellerSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
-    const allOrders = allOrdersSnapshot.docs.map(doc => doc.data() as Order);
-    const allWithdrawals = allWithdrawalsSnapshot.docs.map(doc => doc.data() as Withdrawal);
-
-    // Group orders and withdrawals by reseller ID for efficient calculation
-    const ordersByReseller = allOrders.reduce((acc, order) => {
-        if (!acc[order.resellerId]) {
-            acc[order.resellerId] = [];
-        }
-        acc[order.resellerId].push(order);
-        return acc;
-    }, {} as Record<string, Order[]>);
-
-    const withdrawalsByReseller = allWithdrawals.reduce((acc, withdrawal) => {
-        if (!acc[withdrawal.resellerId]) {
-            acc[withdrawal.resellerId] = [];
-        }
-        acc[withdrawal.resellerId].push(withdrawal);
-        return acc;
-    }, {} as Record<string, Withdrawal[]>);
-
-
-    return resellers.map(reseller => {
-        const resellerOrders = ordersByReseller[reseller.id] || [];
-        const resellerWithdrawals = withdrawalsByReseller[reseller.id] || [];
-        
-        let totalProfit = 0;
-        let totalDeductions = 0;
-
-        resellerOrders.forEach(order => {
-            if (order.status === 'Delivered') {
-                totalProfit += order.profit;
-            } else if (order.status === 'Cancelled' || order.status === 'Returned') {
-                totalDeductions += order.courierCharge;
-            }
-        });
-
-        const totalWithdrawn = resellerWithdrawals.reduce((sum, withdrawal) => {
-             if (withdrawal.status === 'completed' || withdrawal.status === 'pending') {
-                return sum + withdrawal.amount;
-            }
-            return sum;
-        }, 0);
-
-        const currentBalance = totalProfit - totalWithdrawn - totalDeductions;
-
-        return {
-            ...reseller,
-            currentBalance
-        };
-    });
+    
+    return resellers;
 }
 
 export default function AdminResellersPage() {
-  const [resellers, setResellers] = useState<ResellerWithBalance[]>([]);
-  const [filteredResellers, setFilteredResellers] = useState<ResellerWithBalance[]>([]);
+  const [resellers, setResellers] = useState<Reseller[]>([]);
+  const [filteredResellers, setFilteredResellers] = useState<Reseller[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
@@ -92,7 +36,7 @@ export default function AdminResellersPage() {
   const fetchResellers = async () => {
     setLoading(true);
     try {
-      const resellerList = await getResellersWithBalance();
+      const resellerList = await getResellers();
       setResellers(resellerList);
       setFilteredResellers(resellerList);
     } catch (e) {
@@ -170,7 +114,6 @@ export default function AdminResellersPage() {
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Phone Number</TableHead>
-                <TableHead>Current Balance</TableHead>
                 <TableHead>Member Since</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>COD Status</TableHead>
@@ -190,7 +133,6 @@ export default function AdminResellersPage() {
                   <TableCell className="font-medium">{reseller.name}</TableCell>
                   <TableCell>{reseller.email}</TableCell>
                   <TableCell>{reseller.phoneNumber}</TableCell>
-                   <TableCell className="font-medium">৳{reseller.currentBalance.toFixed(2)}</TableCell>
                   <TableCell>{new Date(reseller.memberSince).toLocaleDateString()}</TableCell>
                   <TableCell>
                     <Badge
@@ -251,5 +193,3 @@ export default function AdminResellersPage() {
     </div>
   );
 }
-
-    
