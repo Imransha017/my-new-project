@@ -44,7 +44,9 @@ export default function OrderPage() {
     const [customerAddress, setCustomerAddress] = useState('');
     const [otherInfo, setOtherInfo] = useState('');
     const [advanceCharge, setAdvanceCharge] = useState('yes');
-
+    
+    // New state for payment modal
+    const [advancePaymentType, setAdvancePaymentType] = useState<'delivery' | 'full'>('delivery');
     const [paymentMethod, setPaymentMethod] = useState('');
     const [transactionId, setTransactionId] = useState('');
     const [paymentNumber, setPaymentNumber] = useState('');
@@ -82,6 +84,9 @@ export default function OrderPage() {
     }, 0);
     
     const finalTotal = total + courierCharge;
+
+    const advanceAmount = advancePaymentType === 'full' ? finalTotal : courierCharge;
+
 
     const validateOrderForm = () => {
         if (!user) {
@@ -190,6 +195,8 @@ export default function OrderPage() {
             method: paymentMethod,
             transactionId: transactionId,
             paymentNumber: paymentNumber,
+            type: advancePaymentType,
+            amount: advanceAmount,
         };
         handleOrderSubmit(paymentInfo);
     }
@@ -363,10 +370,27 @@ export default function OrderPage() {
                         </Button>
                     </DialogClose>
                 </DialogHeader>
-                <div className="p-4 text-center">
-                    <p className="font-semibold text-green-600">{settings?.paymentNumber || '01759968476'} নাম্বারে নগদ/বিকাশ/রকেট টাকা পেমেন্ট করুন</p>
-                    <p className="text-sm text-muted-foreground mt-2">অনুগ্রহ করে নিচের পেমেন্ট তথ্য পূরণ করে আপনার অগ্রিম পেমেন্ট নিশ্চিত করুন।</p>
-                    <p className="text-2xl font-bold text-red-500 my-4">৳ {courierCharge}</p>
+                <div className="p-4 space-y-4">
+                    <RadioGroup value={advancePaymentType} onValueChange={(v) => setAdvancePaymentType(v as 'delivery' | 'full')} className="grid grid-cols-2 gap-4">
+                        <div>
+                            <RadioGroupItem value="delivery" id="delivery" className="peer sr-only" />
+                            <Label htmlFor="delivery" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                শুধু ডেলিভারি চার্জ
+                            </Label>
+                        </div>
+                        <div>
+                            <RadioGroupItem value="full" id="full" className="peer sr-only" />
+                            <Label htmlFor="full" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                সম্পূর্ণ পেমেন্ট
+                            </Label>
+                        </div>
+                    </RadioGroup>
+
+                    <div className="text-center">
+                        <p className="font-semibold text-green-600">{settings?.paymentNumber || '01759968476'} নাম্বারে নগদ/বিকাশ/রকেট টাকা পেমেন্ট করুন</p>
+                        <p className="text-sm text-muted-foreground mt-2">অনুগ্রহ করে নিচের পেমেন্ট তথ্য পূরণ করে আপনার অগ্রিম পেমেন্ট নিশ্চিত করুন।</p>
+                        <p className="text-2xl font-bold text-red-500 my-4">৳ {advanceAmount.toFixed(0)}</p>
+                    </div>
                 </div>
                 <div className="px-4 space-y-4">
                      <div className="space-y-2">

@@ -56,6 +56,8 @@ export type AdvancePaymentInfo = {
     method: string;
     transactionId: string;
     paymentNumber: string;
+    type: 'delivery' | 'full';
+    amount: number;
 };
 
 export type Order = {
