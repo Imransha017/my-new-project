@@ -202,52 +202,6 @@ export default function AdminDashboardPage() {
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
       <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
         <h1 className="text-3xl font-bold tracking-tight font-headline">Admin Dashboard</h1>
-         <div className="flex items-center gap-4">
-            <Tabs defaultValue="daily" onValueChange={(value) => setChartView(value as ChartView)}>
-                <TabsList>
-                    <TabsTrigger value="daily">Daily</TabsTrigger>
-                    <TabsTrigger value="monthly">Monthly</TabsTrigger>
-                </TabsList>
-            </Tabs>
-            <Popover>
-                <PopoverTrigger asChild>
-                <Button
-                    id="date"
-                    variant={"outline"}
-                    className={cn(
-                    "w-[300px] justify-start text-left font-normal",
-                    !date && "text-muted-foreground",
-                     chartView === 'monthly' && 'opacity-50 cursor-not-allowed'
-                    )}
-                    disabled={chartView === 'monthly'}
-                >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date?.from ? (
-                    date.to ? (
-                        <>
-                        {format(date.from, "LLL dd, y")} -{" "}
-                        {format(date.to, "LLL dd, y")}
-                        </>
-                    ) : (
-                        format(date.from, "LLL dd, y")
-                    )
-                    ) : (
-                    <span>Pick a date</span>
-                    )}
-                </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="end">
-                <Calendar
-                    initialFocus
-                    mode="range"
-                    defaultMonth={date?.from}
-                    selected={date}
-                    onSelect={setDate}
-                    numberOfMonths={2}
-                />
-                </PopoverContent>
-            </Popover>
-        </div>
       </div>
       
       {/* Stat Cards */}
