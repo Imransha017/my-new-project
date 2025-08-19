@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { MoreHorizontal, Search, LayoutDashboard, User, History } from "lucide-react";
+import { MoreHorizontal, Search, LayoutDashboard, User, History, ShoppingCart, Truck } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import type { Reseller, Order, Withdrawal } from '@/lib/types';
@@ -229,6 +229,24 @@ export default function AdminResellersPage() {
                             <Link href={`/dashboard/money-history?viewAsReseller=${reseller.id}`}>
                                 <History className="mr-2 h-4 w-4" />
                                 Withdrawal History
+                            </Link>
+                        </DropdownMenuItem>
+                         <DropdownMenuItem asChild>
+                            <Link href={`/dashboard/cart?viewAsReseller=${reseller.id}`}>
+                                <ShoppingCart className="mr-2 h-4 w-4" />
+                                Cart List
+                            </Link>
+                        </DropdownMenuItem>
+                         <DropdownMenuItem asChild>
+                            <Link href={`/dashboard/my-orders?viewAsReseller=${reseller.id}`}>
+                                <History className="mr-2 h-4 w-4" />
+                                Order History
+                            </Link>
+                        </DropdownMenuItem>
+                         <DropdownMenuItem asChild>
+                            <Link href={`/dashboard/activate-cod?viewAsReseller=${reseller.id}`}>
+                                <Truck className="mr-2 h-4 w-4" />
+                                Activate COD
                             </Link>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
