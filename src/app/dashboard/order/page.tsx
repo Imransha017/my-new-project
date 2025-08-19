@@ -51,34 +51,30 @@ export default function OrderPage() {
 
     useEffect(() => {
         async function fetchSettings() {
+            setLoadingSettings(true);
             const settingsRef = doc(db, 'settings', 'platformConfig');
             const docSnap = await getDoc(settingsRef);
             if (docSnap.exists()) {
-                setSettings(docSnap.data() as PlatformSettings);
+                const fetchedSettings = docSnap.data() as PlatformSettings;
+                setSettings(fetchedSettings);
+                // Set initial courier charge based on settings for outside Dhaka
+                setCourierCharge(fetchedSettings.courierChargeOutsideDhaka || 120);
             }
             setLoadingSettings(false);
         }
         fetchSettings();
     }, []);
 
-    useEffect(() => {
-        if (settings) {
-            setCourierCharge(settings.courierChargeOutsideDhaka || 120);
-        }
-    }, [settings]);
-
-
     const handleDistrictChange = (district: string) => {
         setSelectedDistrict(district);
         setSelectedUpazila('');
         setUpazilas(districtUpazilas[district as keyof typeof districtUpazilas] || []);
-        if (settings) {
-            if (district === 'ঢাকা') {
-                setCourierCharge(settings.courierChargeInsideDhaka || 70);
-            } else {
-                setCourierCharge(settings.courierChargeOutsideDhaka || 120);
-            }
+        
+        let charge = settings?.courierChargeOutsideDhaka || 120;
+        if (district === 'ঢাকা') {
+            charge = settings?.courierChargeInsideDhaka || 70;
         }
+        setCourierCharge(charge);
     };
 
     const profit = items.reduce((acc, item) => {
@@ -413,7 +409,3 @@ export default function OrderPage() {
         </>
     );
 }
-
-    
-
-    
