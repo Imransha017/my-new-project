@@ -3,12 +3,12 @@
 
 import * as React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { DollarSign, Landmark, ShoppingCart, Users, RefreshCw, Undo, XCircle, Hourglass, Calendar as CalendarIcon, CheckCircle } from "lucide-react";
+import { DollarSign, Landmark, ShoppingCart, Users, RefreshCw, Undo, XCircle, Hourglass, Calendar as CalendarIcon, CheckCircle, UserCheck, HandCoins, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { collection, getDocs, query, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, query, Timestamp, where } from 'firebase/firestore';
 import { db } from "@/lib/firebase";
-import type { Order, Reseller, Withdrawal } from '@/lib/types';
-import { Bar, BarChart, Line, LineChart, CartesianGrid, XAxis, YAxis, Legend, ResponsiveContainer } from "recharts"
+import type { Order, Reseller, Withdrawal, CodRequest } from '@/lib/types';
+import { Line, LineChart, CartesianGrid, XAxis, YAxis, Legend } from "recharts"
 import {
   ChartContainer,
   ChartTooltip,
@@ -48,9 +48,13 @@ interface WithdrawalChartData {
 }
 interface AdminDashboardData {
     totalResellers: number;
+    pendingResellers: number;
     totalOrders: number;
     totalProfit: number;
     totalWithdrawn: number;
+    pendingWithdrawals: number;
+    totalDeliveryBalance: number;
+    pendingCodRequests: number;
     orderStatusCounts: {
         Pending: number;
         Processing: number;
@@ -71,16 +75,19 @@ interface AdminDashboardData {
 type ChartView = 'daily' | 'monthly';
 
 async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Promise<AdminDashboardData> {
-    const [orderSnapshot, resellerSnapshot, withdrawalSnapshot] = await Promise.all([
+    const [orderSnapshot, resellerSnapshot, withdrawalSnapshot, codRequestSnapshot] = await Promise.all([
         getDocs(collection(db, 'orders')),
         getDocs(collection(db, 'resellers')),
         getDocs(collection(db, 'withdrawals')),
+        getDocs(query(collection(db, 'cod_requests'), where('status', '==', 'pending')))
     ]);
 
     const orders = orderSnapshot.docs.map(doc => {
         const data = doc.data();
         return { ...data, orderDate: data.orderDate.toDate() } as Order;
     });
+    
+    const resellers = resellerSnapshot.docs.map(doc => doc.data() as Reseller);
 
     const withdrawals = withdrawalSnapshot.docs.map(doc => {
         const data = doc.data();
@@ -95,6 +102,10 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
 
     const totalProfit = orders.filter(o => o.status === 'Delivered').reduce((sum, o) => sum + o.profit, 0);
     const totalWithdrawn = withdrawals.filter(w => w.status === 'completed').reduce((sum, w) => sum + w.amount, 0);
+    const totalDeliveryBalance = orders.reduce((sum, o) => sum + o.courierCharge, 0);
+    const pendingResellers = resellers.filter(r => r.status === 'pending').length;
+    const pendingWithdrawals = withdrawals.filter(w => w.status === 'pending').length;
+
 
     const generateChartData = (items: (Order | Withdrawal)[], dateKey: 'orderDate' | 'requestDate') => {
         let dataByDate: Record<string, any> = {};
@@ -172,9 +183,13 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
 
     return {
         totalResellers: resellerSnapshot.size,
+        pendingResellers,
         totalOrders: orders.length,
         totalProfit,
         totalWithdrawn,
+        pendingWithdrawals,
+        totalDeliveryBalance,
+        pendingCodRequests: codRequestSnapshot.size,
         orderStatusCounts,
         withdrawalStatusCounts,
         orderChartData: chartData,
@@ -296,9 +311,13 @@ export default function AdminDashboardPage() {
       {/* Stat Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard title="Total Resellers" value={data.totalResellers} icon={Users} />
+        <StatCard title="Pending Resellers" value={data.pendingResellers} icon={UserCheck} />
         <StatCard title="Total Orders" value={data.totalOrders} icon={ShoppingCart} />
         <StatCard title="Total Profit" value={`৳${data.totalProfit.toFixed(0)}`} icon={DollarSign} />
         <StatCard title="Total Withdrawn" value={`৳${data.totalWithdrawn.toFixed(0)}`} icon={Landmark} />
+        <StatCard title="Pending Withdrawals" value={data.pendingWithdrawals} icon={HandCoins} />
+        <StatCard title="Total Delivery Balance" value={`৳${data.totalDeliveryBalance.toFixed(0)}`} icon={Truck} />
+        <StatCard title="Cash on Delivery Request" value={data.pendingCodRequests} icon={CheckCircle} />
       </div>
 
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
@@ -378,3 +397,4 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+

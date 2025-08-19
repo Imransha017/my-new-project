@@ -149,9 +149,13 @@ export type CodRequest = {
 
 export type AdminDashboardData = {
     totalResellers: number;
+    pendingResellers: number;
     totalOrders: number;
     totalProfit: number;
     totalWithdrawn: number;
+    pendingWithdrawals: number;
+    totalDeliveryBalance: number;
+    pendingCodRequests: number;
     orderStatusCounts: { [key in Order['status']]: number };
     withdrawalStatusCounts: { [key in Withdrawal['status']]: number };
     orderChartData: any[];
