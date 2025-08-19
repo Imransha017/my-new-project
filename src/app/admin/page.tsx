@@ -60,7 +60,7 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
     const totalProfit = deliveredOrders.reduce((sum, o) => sum + o.profit, 0);
     
     const totalWithdrawn = withdrawals.filter(w => w.status === 'completed').reduce((sum, w) => sum + w.amount, 0);
-    const totalDeliveryBalance = orders.reduce((sum, o) => sum + o.courierCharge, 0);
+    const totalDeliveryBalance = deliveredOrders.reduce((sum, o) => sum + o.courierCharge, 0);
     const pendingResellers = resellers.filter(r => r.status === 'pending').length;
     const pendingWithdrawals = withdrawals.filter(w => w.status === 'pending').length;
 
@@ -83,10 +83,12 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
             if(itemDate) {
                 const dateStr = format(startOfDay(itemDate), dateFormat);
                 if (dateStr in dataByDate) {
-                    if(item.status === 'Delivered') dataByDate[dateStr].Profit += item.profit;
+                    if(item.status === 'Delivered') {
+                        dataByDate[dateStr].Profit += item.profit;
+                        dataByDate[dateStr].DeliveryBalance += item.courierCharge;
+                    }
                     dataByDate[dateStr][item.status] = (dataByDate[dateStr][item.status] || 0) + 1;
                     dataByDate[dateStr]["New Orders"] += 1;
-                    dataByDate[dateStr].DeliveryBalance += item.courierCharge;
                 }
             }
         });
@@ -277,7 +279,7 @@ export default function AdminDashboardPage() {
         <StatCard title="Total Reseller Profit" value={`৳${data.totalProfit.toFixed(0)}`} icon={DollarSign} />
         <StatCard title="Total Withdrawn" value={`৳${data.totalWithdrawn.toFixed(0)}`} icon={Landmark} />
         <StatCard title="Pending Withdrawals" value={data.pendingWithdrawals} icon={HandCoins} className={data.pendingWithdrawals > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''}/>
-        <StatCard title="Total Delivery Balance" value={`৳${data.totalDeliveryBalance.toFixed(0)}`} icon={Truck} />
+        <StatCard title="Total Delivery Balance" value={`৳${data.totalDeliveryBalance.toFixed(0)}`} icon={Truck} description="From delivered orders" />
         <StatCard title="Cash on Delivery Request" value={data.pendingCodRequests} icon={CheckCircle} className={data.pendingCodRequests > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''}/>
         <StatCard title="Support Tickets" value={data.totalSupportTickets} icon={LifeBuoy} className={data.totalSupportTickets > 0 ? 'bg-orange-100 dark:bg-orange-900/50' : ''} />
       </div>
