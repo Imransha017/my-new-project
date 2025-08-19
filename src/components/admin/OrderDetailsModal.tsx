@@ -102,6 +102,8 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
                 <div className="mb-8">
                     <h3 className="font-semibold text-lg mb-2 flex items-center gap-2"><CreditCard className="h-5 w-5" /> অগ্রিম পেমেন্টের তথ্য</h3>
                     <div className="text-sm space-y-1 bg-slate-50 p-4 rounded-md border">
+                        <p><span className="font-medium">পেমেন্টের ধরণ:</span> <span className="font-semibold">{order.advancePaymentInfo.type === 'full' ? 'সম্পূর্ণ পেমেন্ট' : 'শুধু ডেলিভারি চার্জ'}</span></p>
+                        <p><span className="font-medium">পেমেন্টের পরিমাণ:</span> <span className="font-semibold">৳{order.advancePaymentInfo.amount.toFixed(0)}</span></p>
                         <p><span className="font-medium">পেমেন্ট মাধ্যম:</span> {order.advancePaymentInfo.method}</p>
                         <p><span className="font-medium">ট্রানজেকশন আইডি:</span> {order.advancePaymentInfo.transactionId}</p>
                         <p><span className="font-medium">পেমেন্ট নাম্বার:</span> {order.advancePaymentInfo.paymentNumber}</p>
@@ -194,5 +196,3 @@ export default function OrderDetailsModal({ order, isOpen, onClose }: OrderDetai
     </>
   );
 }
-
-    
