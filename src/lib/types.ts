@@ -156,6 +156,7 @@ export type AdminDashboardData = {
     pendingWithdrawals: number;
     totalDeliveryBalance: number;
     pendingCodRequests: number;
+    totalSupportTickets: number;
     orderStatusCounts: { [key in Order['status']]: number };
     orderChartData: any[];
     financialChartData: any[];
