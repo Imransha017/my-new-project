@@ -193,8 +193,8 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
         orderStatusCounts,
         withdrawalStatusCounts,
         orderChartData: chartData,
-        financialChartData,
-        withdrawalChartData,
+        financialChartData: financialChartData,
+        withdrawalChartData: withdrawalChartData,
     };
 }
 
@@ -311,17 +311,17 @@ export default function AdminDashboardPage() {
       {/* Stat Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard title="Total Resellers" value={data.totalResellers} icon={Users} />
-        <StatCard title="Pending Resellers" value={data.pendingResellers} icon={UserCheck} />
+        <StatCard title="Pending Resellers" value={data.pendingResellers} icon={UserCheck} className={data.pendingResellers > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''} />
         <StatCard title="Total Orders" value={data.totalOrders} icon={ShoppingCart} />
         <StatCard title="Total Profit" value={`৳${data.totalProfit.toFixed(0)}`} icon={DollarSign} />
         <StatCard title="Total Withdrawn" value={`৳${data.totalWithdrawn.toFixed(0)}`} icon={Landmark} />
-        <StatCard title="Pending Withdrawals" value={data.pendingWithdrawals} icon={HandCoins} />
+        <StatCard title="Pending Withdrawals" value={data.pendingWithdrawals} icon={HandCoins} className={data.pendingWithdrawals > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''}/>
         <StatCard title="Total Delivery Balance" value={`৳${data.totalDeliveryBalance.toFixed(0)}`} icon={Truck} />
-        <StatCard title="Cash on Delivery Request" value={data.pendingCodRequests} icon={CheckCircle} />
+        <StatCard title="Cash on Delivery Request" value={data.pendingCodRequests} icon={CheckCircle} className={data.pendingCodRequests > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''}/>
       </div>
 
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-        <StatCard title="Pending Orders" value={data.orderStatusCounts.Pending} icon={Hourglass} />
+        <StatCard title="Pending Orders" value={data.orderStatusCounts.Pending} icon={Hourglass} className={data.orderStatusCounts.Pending > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''}/>
         <StatCard title="Processing Orders" value={data.orderStatusCounts.Processing} icon={RefreshCw} />
         <StatCard title="Delivered Orders" value={data.orderStatusCounts.Delivered} icon={CheckCircle} />
         <StatCard title="Cancelled Orders" value={data.orderStatusCounts.Cancelled} icon={XCircle} />
