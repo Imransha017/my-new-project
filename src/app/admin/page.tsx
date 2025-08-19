@@ -197,6 +197,64 @@ export default function AdminDashboardPage() {
   if (loading || !data) {
     return <div className="p-8">Loading dashboard...</div>
   }
+  
+  const ChartHeader = ({ title, description }: { title: string, description: string }) => (
+    <CardHeader>
+        <div className="flex flex-col md:flex-row justify-between md:items-start gap-4">
+            <div>
+                <CardTitle>{title}</CardTitle>
+                <CardDescription>{description}</CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+                <Tabs defaultValue={chartView} onValueChange={(value) => setChartView(value as ChartView)} className="w-auto">
+                    <TabsList className="h-9">
+                        <TabsTrigger value="daily">Daily</TabsTrigger>
+                        <TabsTrigger value="monthly">Monthly</TabsTrigger>
+                    </TabsList>
+                </Tabs>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button
+                            id="date"
+                            variant={"outline"}
+                            className={cn(
+                                "w-[260px] h-9 justify-start text-left font-normal",
+                                !date && "text-muted-foreground",
+                                chartView === 'monthly' && 'opacity-50 cursor-not-allowed'
+                            )}
+                            disabled={chartView === 'monthly'}
+                        >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {date?.from ? (
+                                date.to ? (
+                                    <>
+                                        {format(date.from, "LLL dd, y")} -{" "}
+                                        {format(date.to, "LLL dd, y")}
+                                    </>
+                                ) : (
+                                    format(date.from, "LLL dd, y")
+                                )
+                            ) : (
+                                <span>Pick a date</span>
+                            )}
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="end">
+                        <Calendar
+                            initialFocus
+                            mode="range"
+                            defaultMonth={date?.from}
+                            selected={date}
+                            onSelect={setDate}
+                            numberOfMonths={2}
+                        />
+                    </PopoverContent>
+                </Popover>
+            </div>
+        </div>
+    </CardHeader>
+  );
+
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
@@ -227,10 +285,7 @@ export default function AdminDashboardPage() {
       {/* Charts */}
       <div className="grid gap-6 lg:grid-cols-1">
         <Card>
-          <CardHeader>
-            <CardTitle>Order Status Overview</CardTitle>
-            <CardDescription>{chartView === 'daily' ? 'Last 30 days' : 'Last 12 months'} order status trends.</CardDescription>
-          </CardHeader>
+          <ChartHeader title="Order Status Overview" description={`${chartView === 'daily' ? 'Daily' : 'Monthly'} order status trends.`} />
           <CardContent>
             <ChartContainer config={orderChartConfig} className="h-[300px] w-full">
                 <LineChart accessibilityLayer data={data.orderChartData}>
@@ -240,7 +295,7 @@ export default function AdminDashboardPage() {
                     <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
                     <ChartLegend content={<ChartLegendContent />} />
                     {Object.keys(orderChartConfig).map(key => (
-                         <Line key={key} dataKey={key} type="monotone" stroke={`var(--color-${key})`} strokeWidth={2} dot={false} />
+                         <Line key={key} dataKey={key} type="monotone" stroke={`var(--color-${key.replace(/\s/g, '')})`} strokeWidth={2} dot={false} />
                     ))}
                 </LineChart>
             </ChartContainer>
@@ -248,10 +303,7 @@ export default function AdminDashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Platform Growth (Orders vs Resellers)</CardTitle>
-              <CardDescription>{chartView === 'daily' ? 'Daily' : 'Monthly'} new orders and new resellers.</CardDescription>
-          </CardHeader>
+            <ChartHeader title="Platform Growth (Orders vs Resellers)" description={`${chartView === 'daily' ? 'Daily' : 'Monthly'} new orders and new resellers.`} />
           <CardContent>
             <ChartContainer config={financialChartConfig} className="h-[300px] w-full">
               <LineChart accessibilityLayer data={data.financialChartData}>
@@ -260,18 +312,15 @@ export default function AdminDashboardPage() {
                   <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
                 <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
                 <ChartLegend content={<ChartLegendContent />} />
-                <Line dataKey="Total Orders" type="monotone" stroke="var(--color-Total Orders)" strokeWidth={2} dot={false} />
-                <Line dataKey="Total Resellers" type="monotone" stroke="var(--color-Total Resellers)" strokeWidth={2} dot={false} />
+                <Line dataKey="Total Orders" type="monotone" stroke="var(--color-Total-Orders)" strokeWidth={2} dot={false} />
+                <Line dataKey="Total Resellers" type="monotone" stroke="var(--color-Total-Resellers)" strokeWidth={2} dot={false} />
               </LineChart>
             </ChartContainer>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Withdrawals</CardTitle>
-              <CardDescription>{chartView === 'daily' ? 'Daily' : 'Monthly'} profit, withdrawals, and delivery balance.</CardDescription>
-          </CardHeader>
+          <ChartHeader title="Withdrawals" description={`${chartView === 'daily' ? 'Daily' : 'Monthly'} profit, withdrawals, and delivery balance.`} />
           <CardContent>
             <ChartContainer config={withdrawalChartConfig} className="h-[300px] w-full">
               <LineChart accessibilityLayer data={data.withdrawalChartData}>
@@ -291,4 +340,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-
