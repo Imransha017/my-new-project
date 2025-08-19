@@ -152,6 +152,7 @@ export type AdminDashboardData = {
     totalResellers: number;
     pendingResellers: number;
     totalOrders: number;
+    totalSales: number;
     totalProfit: number;
     totalWithdrawn: number;
     pendingWithdrawals: number;

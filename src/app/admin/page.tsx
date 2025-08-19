@@ -55,7 +55,10 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
     const orderStatusCounts = { Pending: 0, Processing: 0, Delivered: 0, Cancelled: 0, Returned: 0 };
     orders.forEach(o => { orderStatusCounts[o.status]++; });
 
-    const totalProfit = orders.filter(o => o.status === 'Delivered').reduce((sum, o) => sum + o.profit, 0);
+    const deliveredOrders = orders.filter(o => o.status === 'Delivered');
+    const totalSales = deliveredOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+    const totalProfit = deliveredOrders.reduce((sum, o) => sum + o.profit, 0);
+    
     const totalWithdrawn = withdrawals.filter(w => w.status === 'completed').reduce((sum, w) => sum + w.amount, 0);
     const totalDeliveryBalance = orders.reduce((sum, o) => sum + o.courierCharge, 0);
     const pendingResellers = resellers.filter(r => r.status === 'pending').length;
@@ -129,6 +132,7 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
         totalResellers: resellerSnapshot.size,
         pendingResellers,
         totalOrders: orders.length,
+        totalSales,
         totalProfit,
         totalWithdrawn,
         pendingWithdrawals,
@@ -269,6 +273,7 @@ export default function AdminDashboardPage() {
         <StatCard title="Total Resellers" value={data.totalResellers} icon={Users} />
         <StatCard title="Pending Resellers" value={data.pendingResellers} icon={UserCheck} className={data.pendingResellers > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''} />
         <StatCard title="Total Orders" value={data.totalOrders} icon={ShoppingCart} />
+        <StatCard title="Total Sales" value={`৳${data.totalSales.toFixed(0)}`} icon={DollarSign} description="From delivered orders" />
         <StatCard title="Total Profit" value={`৳${data.totalProfit.toFixed(0)}`} icon={DollarSign} />
         <StatCard title="Total Withdrawn" value={`৳${data.totalWithdrawn.toFixed(0)}`} icon={Landmark} />
         <StatCard title="Pending Withdrawals" value={data.pendingWithdrawals} icon={HandCoins} className={data.pendingWithdrawals > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''}/>
@@ -343,5 +348,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-
-    
