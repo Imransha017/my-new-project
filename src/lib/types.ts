@@ -132,6 +132,21 @@ export type PlatformSettings = {
     minimumWithdrawalAmount: number;
 };
 
+export type CodRequest = {
+    id: string;
+    resellerId: string;
+    resellerName: string;
+    resellerEmail: string;
+    amount: number;
+    paymentDetails: {
+        method: string;
+        transactionId: string;
+        number: string;
+    };
+    requestDate: Timestamp | Date;
+    status: 'pending' | 'completed' | 'rejected';
+};
+
 export type AdminDashboardData = {
     totalResellers: number;
     totalOrders: number;
@@ -143,5 +158,3 @@ export type AdminDashboardData = {
     financialChartData: any[];
     withdrawalChartData: any[];
 }
-
-    
