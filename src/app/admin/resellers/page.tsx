@@ -9,26 +9,61 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MoreHorizontal, Search } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import type { Reseller } from '@/lib/types';
+import type { Reseller, Order, Withdrawal } from '@/lib/types';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy, where } from 'firebase/firestore';
 import { approveReseller, suspendReseller, deleteReseller, toggleCashOnDelivery } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 
-async function getResellers(): Promise<Reseller[]> {
+
+type ResellerWithBalance = Reseller & { currentBalance: number };
+
+async function getResellersWithBalance(): Promise<ResellerWithBalance[]> {
     const resellersCol = collection(db, 'resellers');
     const q = query(resellersCol, orderBy('name'));
-
     const resellerSnapshot = await getDocs(q);
     const resellers = resellerSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
-    
-    return resellers;
+
+    const ordersSnapshot = await getDocs(collection(db, 'orders'));
+    const withdrawalsSnapshot = await getDocs(collection(db, 'withdrawals'));
+
+    const orders = ordersSnapshot.docs.map(doc => doc.data() as Order);
+    const withdrawals = withdrawalsSnapshot.docs.map(doc => doc.data() as Withdrawal);
+
+    const resellersWithBalance = resellers.map(reseller => {
+        const resellerOrders = orders.filter(o => o.resellerId === reseller.id);
+        const resellerWithdrawals = withdrawals.filter(w => w.resellerId === reseller.id);
+
+        let totalProfit = 0;
+        let totalDeductions = 0;
+
+        resellerOrders.forEach(order => {
+            if (order.status === 'Delivered') {
+                totalProfit += order.profit;
+            } else if (order.status === 'Cancelled') {
+                totalDeductions += order.courierCharge;
+            }
+        });
+
+        const totalWithdrawn = resellerWithdrawals.reduce((sum, w) => {
+            if (w.status === 'completed' || w.status === 'pending') {
+                return sum + w.amount;
+            }
+            return sum;
+        }, 0);
+
+        const currentBalance = totalProfit - totalWithdrawn - totalDeductions;
+        return { ...reseller, currentBalance };
+    });
+
+    return resellersWithBalance;
 }
 
+
 export default function AdminResellersPage() {
-  const [resellers, setResellers] = useState<Reseller[]>([]);
-  const [filteredResellers, setFilteredResellers] = useState<Reseller[]>([]);
+  const [resellers, setResellers] = useState<ResellerWithBalance[]>([]);
+  const [filteredResellers, setFilteredResellers] = useState<ResellerWithBalance[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
@@ -36,7 +71,7 @@ export default function AdminResellersPage() {
   const fetchResellers = async () => {
     setLoading(true);
     try {
-      const resellerList = await getResellers();
+      const resellerList = await getResellersWithBalance();
       setResellers(resellerList);
       setFilteredResellers(resellerList);
     } catch (e) {
@@ -112,8 +147,7 @@ export default function AdminResellersPage() {
                 <TableHead>Reseller ID</TableHead>
                 <TableHead className="w-[80px]">Avatar</TableHead>
                 <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Phone Number</TableHead>
+                <TableHead>Current Balance</TableHead>
                 <TableHead>Member Since</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>COD Status</TableHead>
@@ -130,9 +164,12 @@ export default function AdminResellersPage() {
                       <AvatarFallback>{reseller.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                   </TableCell>
-                  <TableCell className="font-medium">{reseller.name}</TableCell>
-                  <TableCell>{reseller.email}</TableCell>
-                  <TableCell>{reseller.phoneNumber}</TableCell>
+                  <TableCell>
+                     <div className="font-medium">{reseller.name}</div>
+                     <div className="text-sm text-muted-foreground">{reseller.email}</div>
+                     <div className="text-sm text-muted-foreground">{reseller.phoneNumber}</div>
+                  </TableCell>
+                  <TableCell className="font-medium">৳{reseller.currentBalance.toFixed(2)}</TableCell>
                   <TableCell>{new Date(reseller.memberSince).toLocaleDateString()}</TableCell>
                   <TableCell>
                     <Badge
@@ -177,7 +214,11 @@ export default function AdminResellersPage() {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem 
                           className="text-red-600 focus:text-red-600"
-                          onClick={() => handleAction(deleteReseller, reseller.id)}
+                          onClick={() => {
+                            if (window.confirm('Are you sure you want to delete this reseller and all their data? This action cannot be undone.')) {
+                                handleAction(deleteReseller, reseller.id)
+                            }
+                           }}
                         >
                           Delete
                         </DropdownMenuItem>
@@ -193,3 +234,5 @@ export default function AdminResellersPage() {
     </div>
   );
 }
+
+    
