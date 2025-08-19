@@ -274,7 +274,7 @@ export default function AdminDashboardPage() {
         <StatCard title="Pending Resellers" value={data.pendingResellers} icon={UserCheck} className={data.pendingResellers > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''} />
         <StatCard title="Total Orders" value={data.totalOrders} icon={ShoppingCart} />
         <StatCard title="Total Sales" value={`৳${data.totalSales.toFixed(0)}`} icon={DollarSign} description="From delivered orders" />
-        <StatCard title="Total Profit" value={`৳${data.totalProfit.toFixed(0)}`} icon={DollarSign} />
+        <StatCard title="Total Reseller Profit" value={`৳${data.totalProfit.toFixed(0)}`} icon={DollarSign} />
         <StatCard title="Total Withdrawn" value={`৳${data.totalWithdrawn.toFixed(0)}`} icon={Landmark} />
         <StatCard title="Pending Withdrawals" value={data.pendingWithdrawals} icon={HandCoins} className={data.pendingWithdrawals > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''}/>
         <StatCard title="Total Delivery Balance" value={`৳${data.totalDeliveryBalance.toFixed(0)}`} icon={Truck} />
