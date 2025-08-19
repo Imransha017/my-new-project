@@ -153,7 +153,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
                     const dayData = orderDataByDay[dateStr];
                     dayData.Orders += 1;
                     if (order.status) {
-                        dayData[order.status] = (dayData[order.status] || 0) + 1;
+                        dayData[order.status as keyof typeof dayData] = (dayData[order.status as keyof typeof dayData] || 0) + 1;
                     }
                 }
             }
@@ -229,7 +229,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
                     const monthData = orderDataByMonth[monthStr];
                     monthData.Orders += 1;
                     if (order.status) {
-                        monthData[order.status] = (monthData[order.status] || 0) + 1;
+                        monthData[order.status as keyof typeof monthData] = (monthData[order.status as keyof typeof monthData] || 0) + 1;
                     }
                 }
             }
