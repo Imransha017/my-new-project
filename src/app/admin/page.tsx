@@ -18,7 +18,7 @@ import {
   ChartLegendContent,
 } from "@/components/ui/chart"
 import { DateRange } from "react-day-picker"
-import { format, subDays, startOfDay, eachDayOfInterval, startOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
+import { format, subDays, startOfDay, eachDayOfInterval, startOfMonth, eachMonthOfInterval, subMonths, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
@@ -41,7 +41,10 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
         return { ...data, orderDate: data.orderDate.toDate() } as Order;
     });
     
-    const resellers = resellerSnapshot.docs.map(doc => doc.data() as Reseller);
+    const resellers = resellerSnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { ...data, memberSince: data.memberSince } as Reseller;
+    });
 
     const withdrawals = withdrawalSnapshot.docs.map(doc => {
         const data = doc.data();
@@ -68,7 +71,7 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
 
         interval.forEach(dt => {
             const dateStr = format(view === 'daily' ? startOfDay(dt) : startOfMonth(dt), dateFormat);
-            dataByDate[dateStr] = { Profit: 0, Withdrawn: 0, DeliveryBalance: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
+            dataByDate[dateStr] = { Profit: 0, Withdrawn: 0, DeliveryBalance: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0, "New Resellers": 0, "New Orders": 0 };
         });
 
         orders.forEach(item => {
@@ -78,6 +81,7 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
                 if (dateStr in dataByDate) {
                     if(item.status === 'Delivered') dataByDate[dateStr].Profit += item.profit;
                     dataByDate[dateStr][item.status] = (dataByDate[dateStr][item.status] || 0) + 1;
+                    dataByDate[dateStr]["New Orders"] += 1;
                     dataByDate[dateStr].DeliveryBalance += item.courierCharge;
                 }
             }
@@ -93,6 +97,14 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
              }
         });
 
+         resellers.forEach(reseller => {
+            const joinDate = reseller.memberSince ? parseISO(reseller.memberSince) : new Date();
+            const dateStr = format(startOfDay(joinDate), dateFormat);
+            if (dateStr in dataByDate) {
+                dataByDate[dateStr]["New Resellers"] += 1;
+            }
+        });
+
         return Object.entries(dataByDate).map(([date, data]) => ({ date: format(new Date(date), outputDateFormat), ...data }));
     };
     
@@ -100,8 +112,8 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
     
     const financialChartData = chartData.map(d => ({
         date: d.date,
-        Profit: d.Profit,
-        Revenue: orders.filter(o => format(o.orderDate, view === 'daily' ? 'MMM d' : 'MMM yy') === d.date && o.status === 'Delivered').reduce((acc, o) => acc + o.totalAmount, 0),
+        "Total Orders": d["New Orders"],
+        "Total Resellers": d["New Resellers"],
     }));
 
     const withdrawalChartData = chartData.map(d => ({
@@ -143,8 +155,8 @@ const StatCard = ({ title, value, icon: Icon, className, description }: { title:
 );
 
 const financialChartConfig = {
-  Revenue: { label: "Revenue", color: "hsl(var(--chart-2))" },
-  Profit: { label: "Profit", color: "hsl(var(--chart-1))" },
+  "Total Orders": { label: "Total Orders", color: "hsl(var(--chart-2))" },
+  "Total Resellers": { label: "Total Resellers", color: "hsl(var(--chart-1))" },
 } satisfies ChartConfig
 
 const orderChartConfig = {
@@ -283,19 +295,19 @@ export default function AdminDashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Financials (Revenue vs Profit)</CardTitle>
-              <CardDescription>{chartView === 'daily' ? 'Daily' : 'Monthly'} revenue from delivered orders vs profit.</CardDescription>
+            <CardTitle>Platform Growth (Orders vs Resellers)</CardTitle>
+              <CardDescription>{chartView === 'daily' ? 'Daily' : 'Monthly'} new orders and new resellers.</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer config={financialChartConfig} className="h-[300px] w-full">
               <LineChart accessibilityLayer data={data.financialChartData}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} />
-                  <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `৳${value}`} />
+                  <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
                 <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
                 <ChartLegend content={<ChartLegendContent />} />
-                <Line dataKey="Revenue" type="monotone" stroke="var(--color-Revenue)" strokeWidth={2} dot={false} />
-                <Line dataKey="Profit" type="monotone" stroke="var(--color-Profit)" strokeWidth={2} dot={false} />
+                <Line dataKey="Total Orders" type="monotone" stroke="var(--color-Total Orders)" strokeWidth={2} dot={false} />
+                <Line dataKey="Total Resellers" type="monotone" stroke="var(--color-Total Resellers)" strokeWidth={2} dot={false} />
               </LineChart>
             </ChartContainer>
           </CardContent>
@@ -325,3 +337,4 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
