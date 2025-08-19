@@ -5,8 +5,8 @@ import * as React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Users, UserPlus, ShoppingCart, List, RefreshCw, Undo, XCircle, Truck, DollarSign, BarChart, Landmark, Hourglass, CheckCircle, Ticket, Calendar as CalendarIcon } from "lucide-react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, query, Timestamp } from 'firebase/firestore';
-import type { Order, Reseller, Withdrawal } from '@/lib/types';
+import { collection, getDocs, query, Timestamp, where } from 'firebase/firestore';
+import type { Order, Reseller, Withdrawal, SupportTicket } from '@/lib/types';
 import { Line, LineChart, CartesianGrid, XAxis, YAxis, Legend } from "recharts";
 import {
   ChartContainer,
@@ -77,11 +77,13 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
     const resellersCollection = collection(db, 'resellers');
     const ordersCollection = collection(db, 'orders');
     const withdrawalsCollection = collection(db, 'withdrawals');
+    const ticketsCollection = collection(db, 'support_tickets');
 
-    const [resellerSnapshot, orderSnapshot, withdrawalSnapshot] = await Promise.all([
+    const [resellerSnapshot, orderSnapshot, withdrawalSnapshot, ticketSnapshot] = await Promise.all([
         getDocs(resellersCollection),
         getDocs(query(ordersCollection)),
-        getDocs(query(withdrawalsCollection))
+        getDocs(query(withdrawalsCollection)),
+        getDocs(query(ticketsCollection, where('status', '==', 'open'))),
     ]);
 
     const resellers = resellerSnapshot.docs.map(doc => doc.data() as Omit<Reseller, 'id'>);
@@ -125,7 +127,7 @@ async function getDashboardData(dateRange: DateRange, view: ChartView): Promise<
         totalWithdrawalAmount: completedWithdrawals.reduce((sum, w) => sum + w.amount, 0),
         pendingWithdrawalCount: pendingWithdrawals.length,
         completedWithdrawalCount: completedWithdrawals.length,
-        openSupportTickets: 0,
+        openSupportTickets: ticketSnapshot.size,
     };
     
     let orderChartData: OrderChartData[] = [];
@@ -712,3 +714,5 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    

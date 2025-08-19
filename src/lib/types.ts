@@ -103,42 +103,6 @@ export type Announcement = {
     date: Timestamp | Date;
 };
 
-export interface DashboardData {
-    totalOrders: number;
-    deliveredOrders: number;
-    pendingOrders: number;
-    processingOrders: number;
-    returnedOrders: number;
-    cancelledOrders: number;
-    pendingWithdrawal: number;
-    currentBalance: number;
-    totalWithdrawal: number;
-    announcements: Announcement[];
-}
-
-export type Message = {
-    id: string;
-    text: string;
-    sender: 'admin' | 'reseller';
-    timestamp: Timestamp | Date;
-    read: boolean;
-};
-
-export type CodRequest = {
-    id: string;
-    resellerId: string;
-    resellerName: string;
-    resellerEmail: string;
-    amount: number;
-    paymentDetails: {
-        method: string;
-        transactionId: string;
-        number: string;
-    };
-    requestDate: Timestamp | Date;
-    status: 'pending' | 'completed' | 'rejected';
-};
-
 export type SupportTicket = {
     id: string;
     resellerId: string;
@@ -146,6 +110,7 @@ export type SupportTicket = {
     subject: string;
     status: 'open' | 'closed';
     createdAt: Timestamp | Date;
+    orderId?: string;
 };
 
 export type SupportMessage = {
@@ -166,5 +131,7 @@ export type PlatformSettings = {
     courierChargeOutsideDhaka: number;
     minimumWithdrawalAmount: number;
 };
+
+    
 
     

@@ -61,7 +61,7 @@ async function getResellersWithBalance(): Promise<ResellerWithBalance[]> {
         resellerOrders.forEach(order => {
             if (order.status === 'Delivered') {
                 totalProfit += order.profit;
-            } else if (order.status === 'Cancelled') {
+            } else if (order.status === 'Cancelled' || order.status === 'Returned') {
                 totalDeductions += order.courierCharge;
             }
         });
@@ -251,3 +251,5 @@ export default function AdminResellersPage() {
     </div>
   );
 }
+
+    
