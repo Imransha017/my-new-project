@@ -159,4 +159,5 @@ export type AdminDashboardData = {
     orderStatusCounts: { [key in Order['status']]: number };
     orderChartData: any[];
     financialChartData: any[];
+    withdrawalChartData: any[];
 }

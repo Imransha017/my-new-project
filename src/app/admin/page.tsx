@@ -7,7 +7,7 @@ import { DollarSign, Landmark, ShoppingCart, Users, RefreshCw, Undo, XCircle, Ho
 import { useEffect, useState } from "react";
 import { collection, getDocs, query, Timestamp, where } from 'firebase/firestore';
 import { db } from "@/lib/firebase";
-import type { Order, Reseller, Withdrawal, CodRequest } from '@/lib/types';
+import type { Order, Reseller, Withdrawal, CodRequest, AdminDashboardData } from '@/lib/types';
 import { Line, LineChart, CartesianGrid, XAxis, YAxis, Legend } from "recharts"
 import {
   ChartContainer,
@@ -25,40 +25,6 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
-
-interface OrderChartData {
-    date: string;
-    Pending: number;
-    Processing: number;
-    Delivered: number;
-    Returned: number;
-    Cancelled: number;
-}
-interface FinancialChartData {
-    date: string;
-    Profit: number;
-    Delivered: number;
-    Cancelled: number;
-}
-interface AdminDashboardData {
-    totalResellers: number;
-    pendingResellers: number;
-    totalOrders: number;
-    totalProfit: number;
-    totalWithdrawn: number;
-    pendingWithdrawals: number;
-    totalDeliveryBalance: number;
-    pendingCodRequests: number;
-    orderStatusCounts: {
-        Pending: number;
-        Processing: number;
-        Delivered: number;
-        Cancelled: number;
-        Returned: number;
-    };
-    orderChartData: OrderChartData[];
-    financialChartData: FinancialChartData[];
-}
 
 type ChartView = 'daily' | 'monthly';
 
@@ -91,62 +57,58 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
     const pendingResellers = resellers.filter(r => r.status === 'pending').length;
     const pendingWithdrawals = withdrawals.filter(w => w.status === 'pending').length;
 
-
-    const generateChartData = (items: Order[]) => {
+    const generateChartData = () => {
         let dataByDate: Record<string, any> = {};
+        const interval = view === 'daily'
+            ? (dateRange.from && dateRange.to ? eachDayOfInterval({ start: dateRange.from, end: dateRange.to }) : Array.from({ length: 30 }, (_, i) => subDays(new Date(), i)).reverse())
+            : eachMonthOfInterval({ start: subMonths(new Date(), 11), end: new Date() });
 
-        if (view === 'daily') {
-            const dateInterval = dateRange.from && dateRange.to
-                ? eachDayOfInterval({ start: dateRange.from, end: dateRange.to })
-                : Array.from({ length: 30 }, (_, i) => subDays(new Date(), i)).reverse();
+        const dateFormat = view === 'daily' ? 'yyyy-MM-dd' : 'yyyy-MM';
+        const outputDateFormat = view === 'daily' ? 'MMM d' : 'MMM yy';
 
-            dateInterval.forEach(dt => {
-                const dateStr = format(startOfDay(dt), 'yyyy-MM-dd');
-                dataByDate[dateStr] = { Profit: 0, Delivered: 0, Cancelled: 0, Pending: 0, Processing: 0, Returned: 0 };
-            });
+        interval.forEach(dt => {
+            const dateStr = format(view === 'daily' ? startOfDay(dt) : startOfMonth(dt), dateFormat);
+            dataByDate[dateStr] = { Profit: 0, Withdrawn: 0, DeliveryBalance: 0, Pending: 0, Processing: 0, Delivered: 0, Returned: 0, Cancelled: 0 };
+        });
 
-            items.forEach(item => {
-                const itemDate = item.orderDate as Date;
-                if(itemDate) {
-                    const dateStr = format(startOfDay(itemDate), 'yyyy-MM-dd');
-                    if (dateStr in dataByDate) {
-                        if(item.status === 'Delivered') dataByDate[dateStr].Profit += item.profit;
-                        dataByDate[dateStr][item.status] = (dataByDate[dateStr][item.status] || 0) + 1;
-                    }
+        orders.forEach(item => {
+            const itemDate = item.orderDate as Date;
+            if(itemDate) {
+                const dateStr = format(startOfDay(itemDate), dateFormat);
+                if (dateStr in dataByDate) {
+                    if(item.status === 'Delivered') dataByDate[dateStr].Profit += item.profit;
+                    dataByDate[dateStr][item.status] = (dataByDate[dateStr][item.status] || 0) + 1;
+                    dataByDate[dateStr].DeliveryBalance += item.courierCharge;
                 }
-            });
-             return Object.entries(dataByDate).map(([date, data]) => ({ date: format(new Date(date), 'MMM d'), ...data }));
+            }
+        });
+        
+        withdrawals.forEach(item => {
+             const itemDate = item.requestDate as Date;
+             if(itemDate) {
+                 const dateStr = format(startOfDay(itemDate), dateFormat);
+                 if(dateStr in dataByDate && item.status === 'completed') {
+                    dataByDate[dateStr].Withdrawn += item.amount;
+                 }
+             }
+        });
 
-        } else { // Monthly view
-            const today = new Date();
-            const last12MonthsInterval = eachMonthOfInterval({ start: subMonths(today, 11), end: today });
-            
-            last12MonthsInterval.forEach(dt => {
-                const monthStr = format(startOfMonth(dt), 'yyyy-MM');
-                dataByDate[monthStr] = { Profit: 0, Delivered: 0, Cancelled: 0, Pending: 0, Processing: 0, Returned: 0 };
-            });
-
-            items.forEach(item => {
-                const itemDate = item.orderDate as Date;
-                if(itemDate) {
-                    const monthStr = format(startOfMonth(itemDate), 'yyyy-MM');
-                    if (monthStr in dataByDate) {
-                         if(item.status === 'Delivered') dataByDate[monthStr].Profit += item.profit;
-                         dataByDate[monthStr][item.status] = (dataByDate[monthStr][item.status] || 0) + 1;
-                    }
-                }
-            });
-            return Object.entries(dataByDate).map(([date, data]) => ({ date: format(new Date(date), 'MMM yy'), ...data }));
-        }
+        return Object.entries(dataByDate).map(([date, data]) => ({ date: format(new Date(date), outputDateFormat), ...data }));
     };
     
-    const chartData = generateChartData(orders);
+    const chartData = generateChartData();
     
     const financialChartData = chartData.map(d => ({
         date: d.date,
         Profit: d.Profit,
-        Delivered: orders.filter(o => format(o.orderDate, view === 'daily' ? 'MMM d' : 'MMM yy') === d.date && o.status === 'Delivered').reduce((acc, o) => acc + o.totalAmount, 0),
-        Cancelled: orders.filter(o => format(o.orderDate, view === 'daily' ? 'MMM d' : 'MMM yy') === d.date && o.status === 'Cancelled').reduce((acc, o) => acc + o.courierCharge, 0)
+        Revenue: orders.filter(o => format(o.orderDate, view === 'daily' ? 'MMM d' : 'MMM yy') === d.date && o.status === 'Delivered').reduce((acc, o) => acc + o.totalAmount, 0),
+    }));
+
+    const withdrawalChartData = chartData.map(d => ({
+        date: d.date,
+        Profit: d.Profit,
+        Withdrawn: d.Withdrawn,
+        DeliveryBalance: d.DeliveryBalance,
     }));
 
 
@@ -162,6 +124,7 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
         orderStatusCounts,
         orderChartData: chartData,
         financialChartData: financialChartData,
+        withdrawalChartData: withdrawalChartData,
     };
 }
 
@@ -179,10 +142,9 @@ const StatCard = ({ title, value, icon: Icon, className, description }: { title:
     </Card>
 );
 
-const chartConfig = {
+const financialChartConfig = {
+  Revenue: { label: "Revenue", color: "hsl(var(--chart-2))" },
   Profit: { label: "Profit", color: "hsl(var(--chart-1))" },
-  Delivered: { label: "Delivered", color: "hsl(var(--chart-2))" },
-  Cancelled: { label: "Cancelled", color: "hsl(var(--destructive))" },
 } satisfies ChartConfig
 
 const orderChartConfig = {
@@ -192,6 +154,13 @@ const orderChartConfig = {
     Returned: { label: "Returned", color: "hsl(var(--chart-5))" },
     Cancelled: { label: "Cancelled", color: "hsl(var(--destructive))" },
 } satisfies ChartConfig
+
+const withdrawalChartConfig = {
+    Profit: { label: "Profit", color: "hsl(var(--chart-1))" },
+    Withdrawn: { label: "Withdrawn", color: "hsl(var(--chart-2))" },
+    DeliveryBalance: { label: "Delivery Balance", color: "hsl(var(--chart-4))" },
+} satisfies ChartConfig
+
 
 export default function AdminDashboardPage() {
   const [data, setData] = useState<AdminDashboardData | null>(null);
@@ -318,15 +287,36 @@ export default function AdminDashboardPage() {
               <CardDescription>{chartView === 'daily' ? 'Daily' : 'Monthly'} revenue from delivered orders vs profit.</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={chartConfig} className="h-[300px] w-full">
+            <ChartContainer config={financialChartConfig} className="h-[300px] w-full">
               <LineChart accessibilityLayer data={data.financialChartData}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} />
                   <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `৳${value}`} />
-                <ChartTooltip content={<ChartTooltipContent />} />
+                <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
                 <ChartLegend content={<ChartLegendContent />} />
-                <Line dataKey="Delivered" type="monotone" stroke="var(--color-Delivered)" strokeWidth={2} dot={false} />
+                <Line dataKey="Revenue" type="monotone" stroke="var(--color-Revenue)" strokeWidth={2} dot={false} />
                 <Line dataKey="Profit" type="monotone" stroke="var(--color-Profit)" strokeWidth={2} dot={false} />
+              </LineChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Withdrawals</CardTitle>
+              <CardDescription>{chartView === 'daily' ? 'Daily' : 'Monthly'} profit, withdrawals, and delivery balance.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer config={withdrawalChartConfig} className="h-[300px] w-full">
+              <LineChart accessibilityLayer data={data.withdrawalChartData}>
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} />
+                  <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `৳${value}`} />
+                <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Line dataKey="Profit" type="monotone" stroke="var(--color-Profit)" strokeWidth={2} dot={false} />
+                <Line dataKey="Withdrawn" type="monotone" stroke="var(--color-Withdrawn)" strokeWidth={2} dot={false} />
+                <Line dataKey="DeliveryBalance" type="monotone" stroke="var(--color-DeliveryBalance)" strokeWidth={2} dot={false} />
               </LineChart>
             </ChartContainer>
           </CardContent>
