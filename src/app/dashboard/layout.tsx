@@ -2,7 +2,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   SidebarProvider,
   Sidebar,
@@ -18,7 +18,7 @@ import {
 import Logo from '@/components/shared/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, History, User, BookText, Truck, LifeBuoy } from 'lucide-react';
+import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, History, User, BookText, Truck, LifeBuoy, X, Home } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CartProvider, useCart } from '@/hooks/use-cart';
 import { useAuth } from '@/hooks/use-auth';
@@ -42,7 +42,9 @@ const initialMenuItems = [
 
 function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { user, viewingAsReseller } = useAuth();
   const { items } = useCart();
   const [menuItems, setMenuItems] = useState(initialMenuItems);
 
@@ -68,7 +70,25 @@ function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
     fetchMenuItemStatuses();
   }, []);
 
+  const getMenuItemHref = (href: string) => {
+    if (viewingAsReseller) {
+      const viewAsParam = searchParams.get('viewAsReseller');
+      return `${href}?viewAsReseller=${viewAsParam}`;
+    }
+    return href;
+  }
+
   return (
+    <>
+    {viewingAsReseller && (
+      <div className="bg-yellow-400 text-black py-2 px-4 text-center text-sm font-semibold flex items-center justify-center gap-4">
+        <p>You are currently viewing as {user?.name}.</p>
+        <Button size="sm" variant="secondary" onClick={() => router.push('/admin/resellers')} className="h-7">
+          <X className="mr-2 h-4 w-4"/>
+          Exit View
+        </Button>
+      </div>
+    )}
     <SidebarProvider>
       <div className="flex min-h-screen">
         <Sidebar>
@@ -89,7 +109,7 @@ function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
                     isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/dashboard')}
                     tooltip={item.label}
                   >
-                    <Link href={item.href}>
+                    <Link href={getMenuItemHref(item.href)}>
                       <item.icon className="h-5 w-5" />
                       <span>{item.label}</span>
                        {item.isCart && items.length > 0 && <SidebarMenuBadge>{items.length}</SidebarMenuBadge>}
@@ -107,18 +127,26 @@ function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
               </Avatar>
               <div className="flex flex-col group-data-[collapsible=icon]:hidden">
                 <span className="text-sm font-semibold">{user?.name}</span>
-                <span className="text-xs text-muted-foreground">Reseller</span>
+                <span className="text-xs text-muted-foreground">{viewingAsReseller ? 'Viewing as Reseller' : 'Reseller'}</span>
               </div>
             </div>
-            <Button variant="ghost" className="w-full justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:aspect-square">
-              <LogOut className="h-5 w-5 group-data-[collapsible=icon]:m-0 mr-2" />
-              <span className="group-data-[collapsible=icon]:hidden">Logout</span>
-            </Button>
+             {viewingAsReseller ? (
+                <Button variant="ghost" className="w-full justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:aspect-square" onClick={() => router.push('/admin')}>
+                  <Home className="h-5 w-5 group-data-[collapsible=icon]:m-0 mr-2" />
+                  <span className="group-data-[collapsible=icon]:hidden">Admin Home</span>
+                </Button>
+              ) : (
+                <Button variant="ghost" className="w-full justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:aspect-square">
+                  <LogOut className="h-5 w-5 group-data-[collapsible=icon]:m-0 mr-2" />
+                  <span className="group-data-[collapsible=icon]:hidden">Logout</span>
+                </Button>
+              )}
           </SidebarFooter>
         </Sidebar>
         <main className="flex-1 bg-background">{children}</main>
       </div>
     </SidebarProvider>
+    </>
   )
 }
 

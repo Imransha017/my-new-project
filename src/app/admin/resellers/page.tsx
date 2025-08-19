@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { MoreHorizontal, Search } from "lucide-react";
+import { MoreHorizontal, Search, LayoutDashboard, User, History } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import type { Reseller, Order, Withdrawal } from '@/lib/types';
@@ -15,6 +15,7 @@ import { collection, getDocs, query, orderBy, where } from 'firebase/firestore';
 import { approveReseller, suspendReseller, deleteReseller, toggleCashOnDelivery } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
+import Link from 'next/link';
 
 
 type ResellerWithBalance = Reseller & { currentBalance: number };
@@ -210,6 +211,25 @@ export default function AdminResellersPage() {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => handleAction(toggleCashOnDelivery, reseller.id, !!reseller.cashOnDeliveryActive)}>
                           {reseller.cashOnDeliveryActive ? 'Deactivate COD' : 'Activate COD'}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild>
+                            <Link href={`/dashboard?viewAsReseller=${reseller.id}`}>
+                                <LayoutDashboard className="mr-2 h-4 w-4" />
+                                Dashboard
+                            </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <Link href={`/dashboard/profile?viewAsReseller=${reseller.id}`}>
+                                <User className="mr-2 h-4 w-4" />
+                                Profile
+                            </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <Link href={`/dashboard/money-history?viewAsReseller=${reseller.id}`}>
+                                <History className="mr-2 h-4 w-4" />
+                                Withdrawal History
+                            </Link>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem 
