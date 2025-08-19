@@ -310,15 +310,15 @@ const orderChartConfig = {
 } satisfies ChartConfig;
 
 const withdrawalChartConfig = {
-  totalAmount: { label: "মোট টাকা", color: "hsl(var(--chart-1))" },
-  completed: { label: "কমপ্লিট", color: "hsl(var(--chart-2))" },
-  pending: { label: "পেন্ডিং", color: "hsl(var(--chart-3))" },
+  totalAmount: { label: "Total Amount", color: "hsl(var(--chart-1))" },
+  completed: { label: "Completed", color: "hsl(var(--chart-2))" },
+  pending: { label: "Pending", color: "hsl(var(--chart-3))" },
 } satisfies ChartConfig;
 
 const financialChartConfig = {
-  profit: { label: "লাভ", color: "hsl(var(--chart-1))" },
-  deliveredAmount: { label: "ডেলিভারি টাকা", color: "hsl(var(--chart-2))" },
-  cancelCharge: { label: "ক্যানসেল চার্জ", color: "hsl(var(--destructive))" },
+  profit: { label: "Profit", color: "hsl(var(--chart-1))" },
+  deliveredAmount: { label: "Delivered Amount", color: "hsl(var(--chart-2))" },
+  cancelCharge: { label: "Cancel Charge", color: "hsl(var(--destructive))" },
 } satisfies ChartConfig;
 
 
@@ -391,31 +391,31 @@ export default function AdminDashboardPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
       <div>
-          <h1 className="text-3xl font-bold tracking-tight font-headline">অ্যাডমিন ড্যাশবোর্ড</h1>
-          <p className="text-muted-foreground">আপনার প্ল্যাটফর্মের কার্যক্রমের সারসংক্ষেপ।</p>
+          <h1 className="text-3xl font-bold tracking-tight font-headline">Admin Dashboard</h1>
+          <p className="text-muted-foreground">An overview of your platform's activities.</p>
       </div>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-        <StatCard title="মোট রিসেলার" value={stats.totalResellers} icon={Users} />
-        <StatCard title="রিসেলার পেন্ডিং" value={stats.pendingResellers} icon={UserPlus} className={stats.pendingResellers > 0 ? 'bg-red-100 dark:bg-red-900/50 border-red-200 dark:border-red-800' : ''} />
-        <StatCard title="মোট অর্ডার" value={stats.totalOrders} icon={ShoppingCart} />
-        <StatCard title="মোট ডেলিভারি" value={stats.deliveredOrders} icon={Truck} />
-        <StatCard title="মোট ক্যানসেল" value={stats.cancelledOrders} icon={XCircle} />
+        <StatCard title="Total Resellers" value={stats.totalResellers} icon={Users} />
+        <StatCard title="Pending Resellers" value={stats.pendingResellers} icon={UserPlus} className={stats.pendingResellers > 0 ? 'bg-red-100 dark:bg-red-900/50 border-red-200 dark:border-red-800' : ''} />
+        <StatCard title="Total Orders" value={stats.totalOrders} icon={ShoppingCart} />
+        <StatCard title="Total Delivered" value={stats.deliveredOrders} icon={Truck} />
+        <StatCard title="Total Cancelled" value={stats.cancelledOrders} icon={XCircle} />
 
-        <StatCard title="মোট প্রসেসিং" value={stats.processingOrders} icon={RefreshCw} className={stats.processingOrders > 0 ? 'bg-orange-100 dark:bg-orange-900/50 border-orange-200 dark:border-orange-800' : ''} />
-        <StatCard title="মোট রিটার্ন" value={stats.returnedOrders} icon={Undo} />
-        <StatCard title="মোট পেন্ডিং অর্ডার" value={stats.pendingOrders} icon={List} className={stats.pendingOrders > 0 ? 'bg-red-100 dark:bg-red-900/50 border-red-200 dark:border-red-800' : ''} />
-        <StatCard title="মোট ডেলিভারি টাকা" value={`৳${stats.totalDeliveredAmount.toFixed(0)}`} icon={DollarSign} />
-        <StatCard title="মোট ক্যানসেল চার্জ" value={`৳${stats.totalCancelCharge.toFixed(0)}`} icon={DollarSign} />
+        <StatCard title="Total Processing" value={stats.processingOrders} icon={RefreshCw} className={stats.processingOrders > 0 ? 'bg-orange-100 dark:bg-orange-900/50 border-orange-200 dark:border-orange-800' : ''} />
+        <StatCard title="Total Returned" value={stats.returnedOrders} icon={Undo} />
+        <StatCard title="Total Pending Orders" value={stats.pendingOrders} icon={List} className={stats.pendingOrders > 0 ? 'bg-red-100 dark:bg-red-900/50 border-red-200 dark:border-red-800' : ''} />
+        <StatCard title="Total Delivered Amount" value={`৳${stats.totalDeliveredAmount.toFixed(0)}`} icon={DollarSign} />
+        <StatCard title="Total Cancel Charge" value={`৳${stats.totalCancelCharge.toFixed(0)}`} icon={DollarSign} />
 
-        <StatCard title="মোট লাভ" value={`৳${stats.totalProfit.toFixed(0)}`} icon={BarChart} />
-        <StatCard title="মোট উইথড্র সংখ্যা" value={stats.totalWithdrawalCount} icon={Landmark} />
-        <StatCard title="মোট উইথড্র টাকা" value={`৳${stats.totalWithdrawalAmount.toFixed(0)}`} icon={Landmark} />
-        <StatCard title="পেন্ডিং উইথড্র" value={stats.pendingWithdrawalCount} icon={Hourglass} className={stats.pendingWithdrawalCount > 0 ? 'bg-red-100 dark:bg-red-900/50 border-red-200 dark:border-red-800' : ''} />
-        <StatCard title="কমপ্লিট উইথড্র" value={stats.completedWithdrawalCount} icon={CheckCircle} />
+        <StatCard title="Total Profit" value={`৳${stats.totalProfit.toFixed(0)}`} icon={BarChart} />
+        <StatCard title="Total Withdrawals" value={stats.totalWithdrawalCount} icon={Landmark} />
+        <StatCard title="Total Withdrawn Amount" value={`৳${stats.totalWithdrawalAmount.toFixed(0)}`} icon={Landmark} />
+        <StatCard title="Pending Withdrawals" value={stats.pendingWithdrawalCount} icon={Hourglass} className={stats.pendingWithdrawalCount > 0 ? 'bg-red-100 dark:bg-red-900/50 border-red-200 dark:border-red-800' : ''} />
+        <StatCard title="Completed Withdrawals" value={stats.completedWithdrawalCount} icon={CheckCircle} />
         
         <div className="lg:col-span-1">
-            <StatCard title="খোলা সাপোর্ট টিকেট" value={stats.openSupportTickets} icon={Ticket} />
+            <StatCard title="Open Support Tickets" value={stats.openSupportTickets} icon={Ticket} />
         </div>
       </div>
 
@@ -424,15 +424,15 @@ export default function AdminDashboardPage() {
              <Tabs defaultValue="daily" onValueChange={(value) => setOrderChartView(value as ChartView)}>
                 <div className="flex justify-between items-start">
                   <div>
-                    <CardTitle>অর্ডার ট্রেন্ড</CardTitle>
+                    <CardTitle>Order Trends</CardTitle>
                     <CardDescription>
-                        আপনার নির্বাচিত সময়সীমার মধ্যে অর্ডারের একটি চিত্র। সর্বশেষ আপডেট: {format(lastUpdated, 'PPpp')}
+                        A visual representation of orders over your selected time period. Last updated: {format(lastUpdated, 'PPpp')}
                     </CardDescription>
                   </div>
                   <div className="flex items-center gap-4">
                      <TabsList>
-                        <TabsTrigger value="daily">দৈনিক</TabsTrigger>
-                        <TabsTrigger value="monthly">মাসিক</TabsTrigger>
+                        <TabsTrigger value="daily">Daily</TabsTrigger>
+                        <TabsTrigger value="monthly">Monthly</TabsTrigger>
                     </TabsList>
                     <Popover>
                         <PopoverTrigger asChild>
@@ -457,7 +457,7 @@ export default function AdminDashboardPage() {
                                 format(orderDate.from, "LLL dd, y")
                             )
                             ) : (
-                            <span>একটি তারিখ নির্বাচন করুন</span>
+                            <span>Pick a date</span>
                             )}
                         </Button>
                         </PopoverTrigger>
@@ -519,15 +519,15 @@ export default function AdminDashboardPage() {
                <Tabs defaultValue="daily" onValueChange={(value) => setWithdrawalChartView(value as ChartView)}>
                 <div className="flex justify-between items-start">
                   <div>
-                    <CardTitle>উইথড্র ট্রেন্ড</CardTitle>
+                    <CardTitle>Withdrawal Trends</CardTitle>
                     <CardDescription>
-                        আপনার নির্বাচিত সময়সীমার মধ্যে উইথড্র পরিসংখ্যান। সর্বশেষ আপডেট: {format(lastUpdated, 'PPpp')}
+                        A visual representation of withdrawals over your selected time period. Last updated: {format(lastUpdated, 'PPpp')}
                     </CardDescription>
                   </div>
                   <div className="flex items-center gap-4">
                      <TabsList>
-                        <TabsTrigger value="daily">দৈনিক</TabsTrigger>
-                        <TabsTrigger value="monthly">মাসিক</TabsTrigger>
+                        <TabsTrigger value="daily">Daily</TabsTrigger>
+                        <TabsTrigger value="monthly">Monthly</TabsTrigger>
                     </TabsList>
                     <Popover>
                         <PopoverTrigger asChild>
@@ -552,7 +552,7 @@ export default function AdminDashboardPage() {
                                 format(withdrawalDate.from, "LLL dd, y")
                             )
                             ) : (
-                            <span>একটি তারিখ নির্বাচন করুন</span>
+                            <span>Pick a date</span>
                             )}
                         </Button>
                         </PopoverTrigger>
@@ -622,15 +622,15 @@ export default function AdminDashboardPage() {
                <Tabs defaultValue="daily" onValueChange={(value) => setFinancialChartView(value as ChartView)}>
                 <div className="flex justify-between items-start">
                   <div>
-                    <CardTitle>আর্থিক ট্রেন্ড</CardTitle>
+                    <CardTitle>Financial Trends</CardTitle>
                     <CardDescription>
-                        আপনার নির্বাচিত সময়সীমার মধ্যে আর্থিক পরিসংখ্যান। সর্বশেষ আপডেট: {format(lastUpdated, 'PPpp')}
+                        A visual representation of financials over your selected time period. Last updated: {format(lastUpdated, 'PPpp')}
                     </CardDescription>
                   </div>
                   <div className="flex items-center gap-4">
                      <TabsList>
-                        <TabsTrigger value="daily">দৈনিক</TabsTrigger>
-                        <TabsTrigger value="monthly">মাসিক</TabsTrigger>
+                        <TabsTrigger value="daily">Daily</TabsTrigger>
+                        <TabsTrigger value="monthly">Monthly</TabsTrigger>
                     </TabsList>
                     <Popover>
                         <PopoverTrigger asChild>
@@ -655,7 +655,7 @@ export default function AdminDashboardPage() {
                                 format(financialDate.from, "LLL dd, y")
                             )
                             ) : (
-                            <span>একটি তারিখ নির্বাচন করুন</span>
+                            <span>Pick a date</span>
                             )}
                         </Button>
                         </PopoverTrigger>
@@ -701,9 +701,9 @@ export default function AdminDashboardPage() {
                                 content={<ChartTooltipContent />} 
                             />
                             <ChartLegend content={<ChartLegendContent />} />
-                            <Line dataKey="profit" type="monotone" stroke="var(--color-profit)" strokeWidth={2} dot={false} name="লাভ" />
-                            <Line dataKey="deliveredAmount" type="monotone" stroke="var(--color-deliveredAmount)" strokeWidth={2} dot={false} name="ডেলিভারি টাকা" />
-                            <Line dataKey="cancelCharge" type="monotone" stroke="var(--color-cancelCharge)" strokeWidth={2} dot={false} name="ক্যানসেল চার্জ" />
+                            <Line dataKey="profit" type="monotone" stroke="var(--color-profit)" strokeWidth={2} dot={false} name="Profit" />
+                            <Line dataKey="deliveredAmount" type="monotone" stroke="var(--color-deliveredAmount)" strokeWidth={2} dot={false} name="Delivered Amount" />
+                            <Line dataKey="cancelCharge" type="monotone" stroke="var(--color-cancelCharge)" strokeWidth={2} dot={false} name="Cancel Charge" />
                         </LineChart>
                     </ChartContainer>
                 )}
@@ -712,5 +712,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-
-    
