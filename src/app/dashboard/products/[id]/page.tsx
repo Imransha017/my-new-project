@@ -15,6 +15,7 @@ import { useEffect, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCart } from '@/hooks/use-cart';
 import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 
 async function getProduct(id: string): Promise<Product | null> {
     const productRef = doc(db, 'products', id);
@@ -36,6 +37,8 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
     const [quantity, setQuantity] = useState(1);
     const [selectedSize, setSelectedSize] = useState('No Size');
     const [sellPrice, setSellPrice] = useState(0);
+    const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+
 
     useEffect(() => {
         if (!params.id) return;
@@ -138,12 +141,16 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
     const suggestedPrice = calculateSuggestedPrice(product.price);
 
     return (
+        <>
         <div className="p-4 sm:p-6 lg:p-8 bg-slate-50 min-h-full">
             <h1 className="text-3xl font-bold tracking-tighter font-headline mb-6">পণ্যের বিবরণ</h1>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Left Side - Image */}
                 <div className="space-y-4">
-                     <div className="bg-white border rounded-lg overflow-hidden aspect-square relative">
+                     <div 
+                        className="bg-white border rounded-lg overflow-hidden aspect-square relative cursor-pointer"
+                        onClick={() => setIsImageModalOpen(true)}
+                    >
                         <Image
                             src={product.image || 'https://placehold.co/600x600.png'}
                             alt={product.name}
@@ -255,5 +262,20 @@ export default function ResellerProductDetailsPage({ params }: { params: { id: s
                 </Card>
             </div>
         </div>
+
+        <Dialog open={isImageModalOpen} onOpenChange={setIsImageModalOpen}>
+            <DialogContent className="max-w-3xl p-2">
+                <div className="relative aspect-square">
+                    <Image 
+                        src={product.image || 'https://placehold.co/600x600.png'} 
+                        alt={product.name} 
+                        fill 
+                        className="object-contain" 
+                    />
+                </div>
+            </DialogContent>
+        </Dialog>
+        </>
     );
 }
+
