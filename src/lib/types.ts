@@ -113,11 +113,12 @@ export type SupportTicket = {
     orderId?: string;
 };
 
-export type SupportMessage = {
+export type Message = {
     id: string;
     text: string;
     sender: 'admin' | 'reseller';
     timestamp: Timestamp | Date;
+    read?: boolean;
 };
 
 export type MenuItemStatus = {
@@ -162,3 +163,11 @@ export type AdminDashboardData = {
     financialChartData: any[];
     withdrawalChartData: any[];
 }
+
+export type NotificationCounts = {
+  orders: number;
+  resellers: number;
+  withdrawals: number;
+  codRequests: number;
+  supportTickets: number;
+};

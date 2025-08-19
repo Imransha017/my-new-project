@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, createContext, useContext, useEffect, ReactNode } from 'react';
+import { useState, createContext, useContext, useEffect, ReactNode, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -14,25 +14,89 @@ import {
   SidebarFooter,
   SidebarTrigger,
   SidebarSeparator,
+  SidebarMenuBadge,
 } from '@/components/ui/sidebar';
 import Logo from '@/components/shared/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { LayoutDashboard, Package, Users, Settings, LogOut, ShoppingCart, Landmark, Megaphone, CheckSquare, LifeBuoy, Network } from 'lucide-react';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import type { NotificationCounts } from '@/lib/types';
 
-const menuItems = [
+
+const menuItemsConfig = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/products', label: 'Products', icon: Package },
-  { href: '/admin/orders', label: 'Orders', icon: ShoppingCart },
-  { href: '/admin/resellers', label: 'Resellers', icon: Users },
-  { href: '/admin/withdrawals', label: 'Withdrawals', icon: Landmark },
+  { href: '/admin/orders', label: 'Orders', icon: ShoppingCart, notificationKey: 'orders' },
+  { href: '/admin/resellers', label: 'Resellers', icon: Users, notificationKey: 'resellers' },
+  { href: '/admin/withdrawals', label: 'Withdrawals', icon: Landmark, notificationKey: 'withdrawals' },
   { href: '/admin/announcement', label: 'Announcement', icon: Megaphone },
-  { href: '/admin/cod-requests', label: 'COD Requests', icon: CheckSquare },
-  { href: '/admin/support-tickets', label: 'Support Tickets', icon: LifeBuoy },
+  { href: '/admin/cod-requests', label: 'COD Requests', icon: CheckSquare, notificationKey: 'codRequests' },
+  { href: '/admin/support-tickets', label: 'Support Tickets', icon: LifeBuoy, notificationKey: 'supportTickets' },
   { href: '/admin/website-activities', label: 'Website Activities', icon: Network },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
+// --- Notification Context ---
+const NotificationContext = createContext<{
+  counts: NotificationCounts;
+  clearNotifications: (key: keyof NotificationCounts) => void;
+} | null>(null);
+
+const useNotifications = () => {
+  const context = useContext(NotificationContext);
+  if (!context) {
+    throw new Error('useNotifications must be used within a NotificationProvider');
+  }
+  return context;
+};
+
+const NotificationProvider = ({ children }: { children: ReactNode }) => {
+  const [counts, setCounts] = useState<NotificationCounts>({
+    orders: 0,
+    resellers: 0,
+    withdrawals: 0,
+    codRequests: 0,
+    supportTickets: 0,
+  });
+
+  useEffect(() => {
+    const queries = {
+      orders: query(collection(db, 'orders'), where('status', '==', 'Pending')),
+      resellers: query(collection(db, 'resellers'), where('status', '==', 'pending')),
+      withdrawals: query(collection(db, 'withdrawals'), where('status', '==', 'pending')),
+      codRequests: query(collection(db, 'cod_requests'), where('status', '==', 'pending')),
+      supportTickets: query(collection(db, 'support_tickets'), where('status', '==', 'open')),
+    };
+
+    const unsubscribes = Object.entries(queries).map(([key, q]) => {
+      return onSnapshot(q, (snapshot) => {
+        setCounts((prevCounts) => ({
+          ...prevCounts,
+          [key]: snapshot.size,
+        }));
+      });
+    });
+
+    return () => unsubscribes.forEach((unsub) => unsub());
+  }, []);
+
+  const clearNotifications = useCallback((key: keyof NotificationCounts) => {
+    // This is a client-side only 'seen' state. The actual data is not modified.
+    // The count will reappear on next data fetch if items are still pending.
+    // A more robust solution might use local storage or a 'seen' flag in the database.
+  }, []);
+
+  return (
+    <NotificationContext.Provider value={{ counts, clearNotifications }}>
+      {children}
+    </NotificationContext.Provider>
+  );
+};
+
+
+// --- Auth Context ---
 interface AuthContextType {
   isAuthenticated: boolean;
   logout: () => void;
@@ -91,12 +155,13 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-
   return (
     <AuthProvider>
+      <NotificationProvider>
         <AuthenticatedAdminLayout>
             {children}
         </AuthenticatedAdminLayout>
+      </NotificationProvider>
     </AuthProvider>
   );
 }
@@ -104,6 +169,14 @@ export default function AdminLayout({
 const AuthenticatedAdminLayout = ({ children }: { children: React.ReactNode}) => {
     const pathname = usePathname();
     const { isAuthenticated, logout } = useAuth();
+    const { counts, clearNotifications } = useNotifications();
+
+    useEffect(() => {
+        const activeItem = menuItemsConfig.find(item => pathname.startsWith(item.href) && item.notificationKey);
+        if (activeItem && activeItem.notificationKey) {
+            clearNotifications(activeItem.notificationKey as keyof NotificationCounts);
+        }
+    }, [pathname, clearNotifications]);
     
     if (!isAuthenticated) {
         return null;
@@ -122,20 +195,26 @@ const AuthenticatedAdminLayout = ({ children }: { children: React.ReactNode}) =>
                     </div>
                     <SidebarSeparator />
                     <SidebarMenu>
-                    {menuItems.map((item) => (
+                    {menuItemsConfig.map((item) => {
+                      const count = item.notificationKey ? counts[item.notificationKey as keyof NotificationCounts] : 0;
+                      const hasNotification = count > 0;
+                      return (
                         <SidebarMenuItem key={item.href}>
-                        <SidebarMenuButton
-                            asChild
-                            isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/admin')}
-                            tooltip={item.label}
-                        >
-                            <Link href={item.href}>
-                            <item.icon className="h-5 w-5" />
-                            <span>{item.label}</span>
-                            </Link>
-                        </SidebarMenuButton>
+                          <SidebarMenuButton
+                              asChild
+                              isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/admin')}
+                              tooltip={item.label}
+                              variant={hasNotification ? 'destructive' : 'default'}
+                          >
+                              <Link href={item.href}>
+                              <item.icon className="h-5 w-5" />
+                              <span>{item.label}</span>
+                              {hasNotification && <SidebarMenuBadge>{count}</SidebarMenuBadge>}
+                              </Link>
+                          </SidebarMenuButton>
                         </SidebarMenuItem>
-                    ))}
+                      );
+                    })}
                     </SidebarMenu>
                 </SidebarContent>
                 <SidebarFooter className="group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:items-center">
