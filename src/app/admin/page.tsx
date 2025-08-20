@@ -3,11 +3,11 @@
 
 import * as React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { DollarSign, Landmark, ShoppingCart, Users, RefreshCw, Undo, XCircle, Hourglass, Calendar as CalendarIcon, CheckCircle, UserCheck, HandCoins, Truck } from "lucide-react";
+import { DollarSign, Landmark, ShoppingCart, Users, RefreshCw, Undo, XCircle, Hourglass, Calendar as CalendarIcon, CheckCircle, UserCheck, HandCoins, Truck, MessageSquare } from "lucide-react";
 import { useEffect, useState } from "react";
 import { collection, getDocs, query, Timestamp, where } from 'firebase/firestore';
 import { db } from "@/lib/firebase";
-import type { Order, Reseller, Withdrawal, CodRequest, AdminDashboardData } from '@/lib/types';
+import type { Order, Reseller, Withdrawal, CodRequest, AdminDashboardData, ProblemTicket } from '@/lib/types';
 import { Line, LineChart, CartesianGrid, XAxis, YAxis, Legend } from "recharts"
 import {
   ChartContainer,
@@ -29,11 +29,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 type ChartView = 'daily' | 'monthly';
 
 async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Promise<AdminDashboardData> {
-    const [orderSnapshot, resellerSnapshot, withdrawalSnapshot, codRequestSnapshot] = await Promise.all([
+    const [orderSnapshot, resellerSnapshot, withdrawalSnapshot, codRequestSnapshot, problemTicketSnapshot] = await Promise.all([
         getDocs(collection(db, 'orders')),
         getDocs(collection(db, 'resellers')),
         getDocs(collection(db, 'withdrawals')),
         getDocs(query(collection(db, 'cod_requests'), where('status', '==', 'pending'))),
+        getDocs(query(collection(db, 'problemTickets'), where('status', '==', 'Open'))),
     ]);
 
     const orders = orderSnapshot.docs.map(doc => {
@@ -149,6 +150,7 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
         pendingWithdrawals,
         totalDeliveryBalance,
         pendingCodRequests: codRequestSnapshot.size,
+        openProblemTickets: problemTicketSnapshot.size,
         orderStatusCounts,
         orderChartData: chartData,
         financialChartData: financialChartData,
@@ -289,6 +291,7 @@ export default function AdminDashboardPage() {
         <StatCard title="Pending Withdrawals" value={data.pendingWithdrawals} icon={HandCoins} className={data.pendingWithdrawals > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''}/>
         <StatCard title="Total Delivery Balance" value={`৳${data.totalDeliveryBalance.toFixed(0)}`} icon={Truck} description="From delivered orders" />
         <StatCard title="Cash on Delivery Request" value={data.pendingCodRequests} icon={CheckCircle} className={data.pendingCodRequests > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''}/>
+        <StatCard title="Open Support Tickets" value={data.openProblemTickets} icon={MessageSquare} className={data.openProblemTickets > 0 ? 'bg-red-100 dark:bg-red-900/50' : ''}/>
       </div>
 
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">

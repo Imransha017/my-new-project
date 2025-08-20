@@ -19,7 +19,7 @@ import {
 import Logo from '@/components/shared/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { LayoutDashboard, Package, Users, Settings, LogOut, ShoppingCart, Landmark, Megaphone, CheckSquare, Network } from 'lucide-react';
+import { LayoutDashboard, Package, Users, Settings, LogOut, ShoppingCart, Landmark, Megaphone, CheckSquare, Network, MessageSquare } from 'lucide-react';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { NotificationCounts } from '@/lib/types';
@@ -33,6 +33,7 @@ const menuItemsConfig = [
   { href: '/admin/withdrawals', label: 'Withdrawals', icon: Landmark, notificationKey: 'withdrawals' },
   { href: '/admin/announcement', label: 'Announcement', icon: Megaphone },
   { href: '/admin/cod-requests', label: 'COD Requests', icon: CheckSquare, notificationKey: 'codRequests' },
+  { href: '/admin/problem-tickets', label: 'Problem Tickets', icon: MessageSquare, notificationKey: 'problemTickets' },
   { href: '/admin/website-activities', label: 'Website Activities', icon: Network },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
@@ -57,6 +58,7 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
     resellers: 0,
     withdrawals: 0,
     codRequests: 0,
+    problemTickets: 0,
   });
 
   useEffect(() => {
@@ -65,6 +67,7 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
       resellers: query(collection(db, 'resellers'), where('status', '==', 'pending')),
       withdrawals: query(collection(db, 'withdrawals'), where('status', '==', 'pending')),
       codRequests: query(collection(db, 'cod_requests'), where('status', '==', 'pending')),
+      problemTickets: query(collection(db, 'problemTickets'), where('hasUnreadAdminMessage', '==', true)),
     };
 
     const unsubscribes = Object.entries(queries).map(([key, q]) => {

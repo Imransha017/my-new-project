@@ -84,9 +84,9 @@ export default function TicketDetailsPage({ params }: { params: { id: string } }
       }
       setTicket(ticketData);
 
-      if (ticketData.hasUnreadAdminMessage) {
+      if (ticketData.hasUnreadResellerMessage) {
         await updateDoc(doc(db, 'problemTickets', ticketData.id), {
-          hasUnreadAdminMessage: false,
+          hasUnreadResellerMessage: false,
         });
       }
     }

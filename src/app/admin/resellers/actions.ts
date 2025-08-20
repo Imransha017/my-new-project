@@ -59,8 +59,14 @@ export async function deleteReseller(resellerId: string) {
         const codRequestsQuery = query(codRequestsRef, where('resellerId', '==', resellerId));
         const codRequestsSnapshot = await getDocs(codRequestsQuery);
         codRequestsSnapshot.forEach(doc => batch.delete(doc.ref));
+        
+        // 4. Delete Problem Tickets
+        const ticketsRef = collection(db, 'problemTickets');
+        const ticketsQuery = query(ticketsRef, where('resellerId', '==', resellerId));
+        const ticketsSnapshot = await getDocs(ticketsQuery);
+        ticketsSnapshot.forEach(doc => batch.delete(doc.ref));
 
-        // 4. Delete the reseller document itself
+        // 5. Delete the reseller document itself
         const resellerRef = doc(db, 'resellers', resellerId);
         batch.delete(resellerRef);
 
@@ -91,4 +97,3 @@ export async function toggleCashOnDelivery(resellerId: string, currentStatus: bo
         return { success: false, message: `Failed to update COD status: ${errorMessage}` };
     }
 }
-
