@@ -12,10 +12,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Send, MessageSquare } from 'lucide-react';
-import type { Order, ProblemTicket } from '@/lib/types';
+import type { ProblemTicket } from '@/lib/types';
 import { collection, query, where, getDocs, orderBy, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
@@ -40,21 +39,14 @@ function SubmitButton() {
   );
 }
 
-async function getResellerData(resellerId: string): Promise<{ orders: Order[], tickets: ProblemTicket[] }> {
-    if (!resellerId) return { orders: [], tickets: [] };
+async function getResellerData(resellerId: string): Promise<{ tickets: ProblemTicket[] }> {
+    if (!resellerId) return { tickets: [] };
 
-    const ordersCol = collection(db, 'orders');
     const ticketsCol = collection(db, 'problemTickets');
-
-    const ordersQuery = query(ordersCol, where('resellerId', '==', resellerId), where('status', '==', 'Delivered'));
     const ticketsQuery = query(ticketsCol, where('resellerId', '==', resellerId), orderBy('createdAt', 'desc'));
 
-    const [orderSnapshot, ticketSnapshot] = await Promise.all([
-        getDocs(ordersQuery),
-        getDocs(ticketsQuery),
-    ]);
-
-    const orders = orderSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
+    const ticketSnapshot = await getDocs(ticketsQuery);
+    
     const tickets = ticketSnapshot.docs.map(doc => {
         const data = doc.data();
         return {
@@ -64,7 +56,7 @@ async function getResellerData(resellerId: string): Promise<{ orders: Order[], t
         } as ProblemTicket
     });
 
-    return { orders, tickets };
+    return { tickets };
 }
 
 
@@ -73,7 +65,6 @@ export default function ProblemCenterPage() {
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   
-  const [orders, setOrders] = useState<Order[]>([]);
   const [tickets, setTickets] = useState<ProblemTicket[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
 
@@ -83,8 +74,7 @@ export default function ProblemCenterPage() {
   const fetchTickets = async () => {
     if (!user) return;
     setDataLoading(true);
-    const { orders, tickets } = await getResellerData(user.id);
-    setOrders(orders);
+    const { tickets } = await getResellerData(user.id);
     setTickets(tickets);
     setDataLoading(false);
   }
@@ -141,22 +131,6 @@ export default function ProblemCenterPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="orderId">Related Order (Optional)</Label>
-                  <Select name="orderId">
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select an order if applicable" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">None</SelectItem>
-                      {orders.map(order => (
-                        <SelectItem key={order.id} value={order.id}>
-                          Order #{order.id.slice(0, 8)} - {order.customerName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
                   <Label htmlFor="subject">Subject</Label>
                   <Input id="subject" name="subject" placeholder="e.g., Late Delivery" required />
                   {state?.issues?.subject && <p className="text-sm text-red-500">{state.issues.subject[0]}</p>}
@@ -186,7 +160,6 @@ export default function ProblemCenterPage() {
                       <TableRow>
                         <TableHead>Date</TableHead>
                         <TableHead>Subject</TableHead>
-                        <TableHead>Order ID</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Action</TableHead>
                       </TableRow>
@@ -196,7 +169,6 @@ export default function ProblemCenterPage() {
                             <TableRow key={ticket.id}>
                                 <TableCell>{format(new Date(ticket.createdAt), 'PP')}</TableCell>
                                 <TableCell>{ticket.subject}</TableCell>
-                                <TableCell>{ticket.orderId ? `#${ticket.orderId.slice(0,8)}` : 'N/A'}</TableCell>
                                 <TableCell>
                                     <Badge variant={getStatusBadgeVariant(ticket.status)}>{ticket.status}</Badge>
                                 </TableCell>
@@ -214,7 +186,7 @@ export default function ProblemCenterPage() {
                             </TableRow>
                         )) : (
                              <TableRow>
-                                <TableCell colSpan={5} className="h-24 text-center">No tickets found.</TableCell>
+                                <TableCell colSpan={4} className="h-24 text-center">No tickets found.</TableCell>
                             </TableRow>
                         )}
                     </TableBody>

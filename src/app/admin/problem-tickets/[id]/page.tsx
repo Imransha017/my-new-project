@@ -220,14 +220,6 @@ export default function TicketDetailsPage({ params }: { params: { id: string } }
                         <Label>Created At</Label>
                         <p className="text-sm">{format(new Date(ticket.createdAt), 'PPpp')}</p>
                     </div>
-                     {ticket.orderId && (
-                        <div>
-                            <Label>Related Order</Label>
-                             <Button variant="link" asChild className="p-0 h-auto">
-                                <Link href={`/admin/orders`}>#{ticket.orderId.slice(0, 8)}</Link>
-                             </Button>
-                        </div>
-                    )}
                 </CardContent>
             </Card>
         </div>

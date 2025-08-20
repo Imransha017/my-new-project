@@ -110,7 +110,6 @@ export default function AdminProblemTicketsPage() {
                 <TableHead>Date</TableHead>
                 <TableHead>Reseller</TableHead>
                 <TableHead>Subject</TableHead>
-                <TableHead>Order ID</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -125,7 +124,6 @@ export default function AdminProblemTicketsPage() {
                      <div className="text-sm text-muted-foreground">{ticket.resellerPhone}</div>
                   </TableCell>
                   <TableCell>{ticket.subject}</TableCell>
-                  <TableCell>{ticket.orderId ? `#${ticket.orderId.slice(0, 8)}` : 'N/A'}</TableCell>
                   <TableCell>
                     <Badge variant={getStatusBadgeVariant(ticket.status)}>
                       {ticket.status}
