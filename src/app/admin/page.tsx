@@ -57,7 +57,15 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
 
     const deliveredOrders = orders.filter(o => o.status === 'Delivered');
     const totalSales = deliveredOrders.reduce((sum, o) => sum + o.totalAmount, 0);
-    const totalProfit = deliveredOrders.reduce((sum, o) => sum + o.profit, 0);
+
+    let totalProfit = 0;
+    orders.forEach(order => {
+        if (order.status === 'Delivered') {
+            totalProfit += order.profit;
+        } else if (order.status === 'Cancelled') {
+            totalProfit -= order.courierCharge;
+        }
+    });
     
     const totalWithdrawn = withdrawals.filter(w => w.status === 'completed').reduce((sum, w) => sum + w.amount, 0);
     const totalDeliveryBalance = deliveredOrders.reduce((sum, o) => sum + o.courierCharge, 0);
@@ -350,5 +358,7 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    
 
     
