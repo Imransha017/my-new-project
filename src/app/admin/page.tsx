@@ -91,9 +91,11 @@ async function getAdminDashboardData(dateRange: DateRange, view: ChartView): Pro
             if(itemDate) {
                 const dateStr = format(startOfDay(itemDate), dateFormat);
                 if (dateStr in dataByDate) {
-                    if(item.status === 'Delivered') {
+                    if (item.status === 'Delivered') {
                         dataByDate[dateStr].Profit += item.profit;
                         dataByDate[dateStr].DeliveryBalance += item.courierCharge;
+                    } else if (item.status === 'Cancelled') {
+                        dataByDate[dateStr].Profit -= item.courierCharge;
                     }
                     dataByDate[dateStr][item.status] = (dataByDate[dateStr][item.status] || 0) + 1;
                     dataByDate[dateStr]["New Orders"] += 1;
