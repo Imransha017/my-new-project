@@ -60,18 +60,7 @@ export async function deleteReseller(resellerId: string) {
         const codRequestsSnapshot = await getDocs(codRequestsQuery);
         codRequestsSnapshot.forEach(doc => batch.delete(doc.ref));
 
-        // 4. Delete Support Tickets and their sub-collections (messages)
-        const ticketsRef = collection(db, 'support_tickets');
-        const ticketsQuery = query(ticketsRef, where('resellerId', '==', resellerId));
-        const ticketsSnapshot = await getDocs(ticketsQuery);
-        for (const ticketDoc of ticketsSnapshot.docs) {
-            const messagesRef = collection(ticketDoc.ref, 'messages');
-            const messagesSnapshot = await getDocs(messagesRef);
-            messagesSnapshot.forEach(msgDoc => batch.delete(msgDoc.ref));
-            batch.delete(ticketDoc.ref);
-        }
-
-        // 5. Delete the reseller document itself
+        // 4. Delete the reseller document itself
         const resellerRef = doc(db, 'resellers', resellerId);
         batch.delete(resellerRef);
 
@@ -102,3 +91,4 @@ export async function toggleCashOnDelivery(resellerId: string, currentStatus: bo
         return { success: false, message: `Failed to update COD status: ${errorMessage}` };
     }
 }
+

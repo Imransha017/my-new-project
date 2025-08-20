@@ -105,18 +105,6 @@ export type Announcement = {
     date: Timestamp | Date;
 };
 
-export type SupportTicket = {
-    id: string;
-    resellerId: string;
-    resellerName: string;
-    resellerEmail: string;
-    resellerPhone: string;
-    subject: string;
-    status: 'open' | 'closed';
-    createdAt: Timestamp | Date;
-    orderId?: string;
-};
-
 export type Message = {
     id: string;
     text: string;
@@ -162,7 +150,6 @@ export type AdminDashboardData = {
     pendingWithdrawals: number;
     totalDeliveryBalance: number;
     pendingCodRequests: number;
-    totalSupportTickets: number;
     orderStatusCounts: { [key in Order['status']]: number };
     orderChartData: any[];
     financialChartData: any[];
@@ -174,5 +161,5 @@ export type NotificationCounts = {
   resellers: number;
   withdrawals: number;
   codRequests: number;
-  supportTickets: number;
 };
+
