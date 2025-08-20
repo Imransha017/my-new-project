@@ -153,4 +153,29 @@ export type NotificationCounts = {
   resellers: number;
   withdrawals: number;
   codRequests: number;
+  problemTickets: number;
+};
+
+
+export type ProblemTicket = {
+    id: string;
+    resellerId: string;
+    resellerName: string;
+    resellerEmail: string;
+    resellerPhone: string;
+    subject: string;
+    message: string;
+    orderId?: string;
+    status: 'Open' | 'In Progress' | 'Closed';
+    createdAt: Timestamp | Date;
+    hasUnreadAdminMessage: boolean;
+    hasUnreadResellerMessage: boolean;
+};
+
+export type Message = {
+    id: string;
+    text: string;
+    sender: 'reseller' | 'admin';
+    timestamp: Timestamp | Date;
+    read: boolean;
 };
