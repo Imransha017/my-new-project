@@ -25,14 +25,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 async function getSupportTickets(resellerId: string): Promise<SupportTicket[]> {
     if (!resellerId) return [];
     const ticketsCol = collection(db, 'support_tickets');
+    // Fetch all tickets for the reseller and filter client-side
+    // This avoids needing a composite index on (resellerId, orderId)
     const q = query(
         ticketsCol, 
         where('resellerId', '==', resellerId), 
-        where('orderId', '==', null), // Fetch only general support tickets
         orderBy('createdAt', 'desc')
     );
     const ticketSnapshot = await getDocs(q);
-    return ticketSnapshot.docs.map(doc => {
+    
+    const allTickets = ticketSnapshot.docs.map(doc => {
         const data = doc.data();
         return {
             id: doc.id,
@@ -40,6 +42,9 @@ async function getSupportTickets(resellerId: string): Promise<SupportTicket[]> {
             createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : new Date(),
         } as SupportTicket;
     });
+
+    // Filter for general support tickets (where orderId is not present)
+    return allTickets.filter(ticket => !ticket.orderId);
 }
 
 function CreateTicketButton() {
@@ -204,4 +209,5 @@ export default function SupportCenterPage() {
             </Card>
         </div>
     );
-}
+
+    
