@@ -18,7 +18,7 @@ import {
 import Logo from '@/components/shared/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, History, User, BookText, Truck, X, Home, AlertTriangle } from 'lucide-react';
+import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, History, User, BookText, Truck, X, Home } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CartProvider, useCart } from '@/hooks/use-cart';
 import { useAuth } from '@/hooks/use-auth';
@@ -163,4 +163,3 @@ export default function DashboardLayout({
       </CartProvider>
   );
 }
-

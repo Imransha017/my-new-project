@@ -105,14 +105,6 @@ export type Announcement = {
     date: Timestamp | Date;
 };
 
-export type Message = {
-    id: string;
-    text: string;
-    sender: 'admin' | 'reseller';
-    timestamp: Timestamp | Date;
-    read?: boolean;
-};
-
 export type MenuItemStatus = {
     [href: string]: boolean;
 };
@@ -162,4 +154,3 @@ export type NotificationCounts = {
   withdrawals: number;
   codRequests: number;
 };
-
