@@ -39,6 +39,8 @@ export async function handleCreateTicket(user: Reseller, prevState: any, formDat
         const ticketData: Omit<SupportTicket, 'id'> = {
             resellerId: user.id,
             resellerName: user.name,
+            resellerEmail: user.email,
+            resellerPhone: user.phoneNumber,
             subject: `Issue with Order: ${orderId.slice(0,8)}`,
             orderId: orderId,
             status: 'open',
