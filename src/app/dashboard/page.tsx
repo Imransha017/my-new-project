@@ -301,14 +301,14 @@ export default function DashboardPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       {announcements.length > 0 && (
-          <Carousel className="w-full mb-6 bg-primary/10 rounded-lg" opts={{ loop: true }}>
+          <Carousel className="w-full mb-6 bg-orange-100 dark:bg-orange-900/50 rounded-lg" opts={{ loop: true }}>
               <CarouselContent>
                   {announcements.map((ann) => (
                   <CarouselItem key={ann.id}>
                       <div className="p-4 flex items-center gap-4">
-                        <Megaphone className="h-8 w-8 text-primary" />
+                        <Megaphone className="h-8 w-8 text-orange-500" />
                         <div>
-                            <h3 className="font-bold text-primary">{ann.title}</h3>
+                            <h3 className="font-bold text-orange-600">{ann.title}</h3>
                             <p className="text-sm text-foreground">{ann.message}</p>
                         </div>
                       </div>
@@ -446,3 +446,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+    
