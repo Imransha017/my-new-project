@@ -37,7 +37,6 @@ const initialMenuItems = [
   { href: '/dashboard/money-history', label: 'Money History', icon: BookText },
   { href: '/dashboard/profile', label: 'Profile', icon: User },
   { href: '/dashboard/activate-cod', label: 'Activate Cash on Delivery', icon: Truck },
-  { href: '/dashboard/order-problem', label: 'Order Problem', icon: AlertTriangle },
   { href: '/dashboard/support-center', label: 'Support Center', icon: LifeBuoy },
 ];
 

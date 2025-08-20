@@ -11,6 +11,7 @@ import { redirect } from 'next/navigation';
 
 const TicketSchema = z.object({
   subject: z.string().min(5, 'Subject must be at least 5 characters long.'),
+  orderId: z.string().optional(),
   message: z.string().min(10, 'Message must be at least 10 characters long.'),
 });
 
@@ -21,6 +22,7 @@ export async function handleCreateTicket(user: Reseller, prevState: any, formDat
     
     const validatedFields = TicketSchema.safeParse({
         subject: formData.get('subject'),
+        orderId: formData.get('orderId') || undefined,
         message: formData.get('message'),
     });
 
@@ -34,7 +36,7 @@ export async function handleCreateTicket(user: Reseller, prevState: any, formDat
     
     let ticketId = '';
     try {
-        const { subject, message } = validatedFields.data;
+        const { subject, orderId, message } = validatedFields.data;
 
         const ticketData: Omit<SupportTicket, 'id'> = {
             resellerId: user.id,
@@ -44,6 +46,7 @@ export async function handleCreateTicket(user: Reseller, prevState: any, formDat
             subject,
             status: 'open',
             createdAt: Timestamp.now(),
+            ...(orderId && { orderId }),
         };
 
         const docRef = await addDoc(collection(db, 'support_tickets'), ticketData);

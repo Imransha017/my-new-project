@@ -5,7 +5,7 @@ import { useState, useEffect, useActionState, useRef } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, Timestamp, orderBy } from 'firebase/firestore';
 import { useAuth } from '@/hooks/use-auth';
-import type { SupportTicket } from '@/lib/types';
+import type { SupportTicket, Order } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from '@/components/ui/badge';
@@ -21,12 +21,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { handleCreateTicket } from './actions';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 async function getSupportTickets(resellerId: string): Promise<SupportTicket[]> {
     if (!resellerId) return [];
     const ticketsCol = collection(db, 'support_tickets');
-    // Fetch all tickets for the reseller and filter client-side
-    // This avoids needing a composite index on (resellerId, orderId)
     const q = query(
         ticketsCol, 
         where('resellerId', '==', resellerId), 
@@ -43,8 +42,15 @@ async function getSupportTickets(resellerId: string): Promise<SupportTicket[]> {
         } as SupportTicket;
     });
 
-    // Filter for general support tickets (where orderId is not present)
-    return allTickets.filter(ticket => !ticket.orderId);
+    return allTickets;
+}
+
+async function getCompletedOrders(resellerId: string): Promise<Order[]> {
+    if (!resellerId) return [];
+    const ordersCol = collection(db, 'orders');
+    const q = query(ordersCol, where('resellerId', '==', resellerId), where('status', '==', 'Delivered'));
+    const orderSnapshot = await getDocs(q);
+    return orderSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
 }
 
 function CreateTicketButton() {
@@ -59,6 +65,7 @@ function CreateTicketButton() {
 export default function SupportCenterPage() {
     const { user, loading: authLoading } = useAuth();
     const [tickets, setTickets] = useState<SupportTicket[]>([]);
+    const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
     const router = useRouter();
     const { toast } = useToast();
@@ -75,11 +82,15 @@ export default function SupportCenterPage() {
             return;
         }
 
-        const fetchTickets = async () => {
+        const fetchData = async () => {
             setLoading(true);
             try {
-                const userTickets = await getSupportTickets(user.id);
+                const [userTickets, userOrders] = await Promise.all([
+                    getSupportTickets(user.id),
+                    getCompletedOrders(user.id)
+                ]);
                 setTickets(userTickets);
+                setOrders(userOrders);
             } catch (error) {
                 console.error("Failed to fetch support tickets:", error);
             } finally {
@@ -87,7 +98,7 @@ export default function SupportCenterPage() {
             }
         };
 
-        fetchTickets();
+        fetchData();
     }, [user, authLoading, router]);
 
     useEffect(() => {
@@ -135,7 +146,7 @@ export default function SupportCenterPage() {
                              <DialogHeader>
                                 <DialogTitle>Create a New Support Ticket</DialogTitle>
                                 <DialogDescription>
-                                    Please describe your issue below. Our support team will get back to you shortly. For order-related issues, please use the 'Order Problem' page.
+                                    Please describe your issue below. Our support team will get back to you shortly.
                                 </DialogDescription>
                             </DialogHeader>
                             <div className="py-4 space-y-4">
@@ -143,6 +154,23 @@ export default function SupportCenterPage() {
                                     <Label htmlFor="subject">Subject</Label>
                                     <Input id="subject" name="subject" placeholder="e.g., Issue with my last withdrawal" required />
                                     {createState?.issues?.subject && <p className="text-sm text-red-500">{createState.issues.subject[0]}</p>}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="orderId">Order ID (Optional)</Label>
+                                     <Select name="orderId">
+                                        <SelectTrigger id="orderId">
+                                            <SelectValue placeholder="Select an order ID if applicable" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">None</SelectItem>
+                                            {orders.map(order => (
+                                                <SelectItem key={order.id} value={order.id}>
+                                                    {order.id.slice(0, 8)}... - {order.customerName}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    {createState?.issues?.orderId && <p className="text-sm text-red-500">{createState.issues.orderId[0]}</p>}
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="message">Message</Label>
@@ -164,7 +192,7 @@ export default function SupportCenterPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>My Support Tickets</CardTitle>
-                    <CardDescription>A list of all your general support tickets and their status.</CardDescription>
+                    <CardDescription>A list of all your support tickets and their status.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -180,7 +208,7 @@ export default function SupportCenterPage() {
                             {tickets.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={4} className="text-center h-24">
-                                        You have not created any general support tickets yet.
+                                        You have not created any support tickets yet.
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -209,5 +237,4 @@ export default function SupportCenterPage() {
             </Card>
         </div>
     );
-
-    
+}

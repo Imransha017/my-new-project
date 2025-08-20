@@ -189,6 +189,12 @@ export default function TicketDetailsPage({ params }: { params: { id: string } }
                                     {ticket.status === 'open' ? 'Open' : 'Closed'}
                                 </Badge>
                             </div>
+                             {ticket.orderId && (
+                                <div>
+                                    <h4 className="text-sm font-semibold mb-1">Related Order</h4>
+                                    <p className="text-sm text-muted-foreground font-mono">{ticket.orderId.slice(0, 8)}</p>
+                                </div>
+                            )}
                             <div>
                                 <h4 className="text-sm font-semibold mb-1">Reseller</h4>
                                 <p className="text-sm text-muted-foreground">{ticket.resellerName}</p>
