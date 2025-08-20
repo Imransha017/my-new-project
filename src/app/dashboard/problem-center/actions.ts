@@ -18,10 +18,12 @@ export async function handleSubmitTicket(user: Reseller, prevState: any, formDat
     return { success: false, message: 'User not authenticated.' };
   }
 
+  const rawOrderId = formData.get('orderId');
+
   const validatedFields = TicketSchema.safeParse({
     subject: formData.get('subject'),
     message: formData.get('message'),
-    orderId: formData.get('orderId') || undefined,
+    orderId: rawOrderId === 'none' ? undefined : rawOrderId,
   });
 
   if (!validatedFields.success) {

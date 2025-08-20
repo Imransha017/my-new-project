@@ -147,7 +147,7 @@ export default function ProblemCenterPage() {
                       <SelectValue placeholder="Select an order if applicable" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">None</SelectItem>
+                      <SelectItem value="none">None</SelectItem>
                       {orders.map(order => (
                         <SelectItem key={order.id} value={order.id}>
                           Order #{order.id.slice(0, 8)} - {order.customerName}
