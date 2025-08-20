@@ -65,19 +65,31 @@ export default function ActivateCodPage() {
     const fetchData = async () => {
         if (!user) return;
         setLoadingData(true);
-        const [settingsDoc, requestsData] = await Promise.all([
-             getDoc(doc(db, 'settings', 'platformConfig')),
-             getCodRequests(user.id)
-        ]);
-        if (settingsDoc.exists()) {
-            setSettings(settingsDoc.data() as PlatformSettings);
+        try {
+            const [settingsDoc, requestsData] = await Promise.all([
+                 getDoc(doc(db, 'settings', 'platformConfig')),
+                 getCodRequests(user.id)
+            ]);
+            if (settingsDoc.exists()) {
+                setSettings(settingsDoc.data() as PlatformSettings);
+            }
+            setRequests(requestsData);
+        } catch (error) {
+            console.error("Failed to fetch data for COD page:", error);
+            toast({
+                title: 'Error',
+                description: 'Could not load page data. Please try again.',
+                variant: 'destructive',
+            });
+        } finally {
+            setLoadingData(false);
         }
-        setRequests(requestsData);
-        setLoadingData(false);
     }
 
     useEffect(() => {
-        fetchData();
+        if (user) {
+            fetchData();
+        }
     }, [user]);
 
     useEffect(() => {
