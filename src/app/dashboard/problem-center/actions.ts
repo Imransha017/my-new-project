@@ -40,7 +40,6 @@ export async function handleSubmitTicket(user: Reseller, prevState: any, formDat
       resellerPhone: user.phoneNumber,
       subject,
       message,
-      orderId: null,
       status: 'Open',
       createdAt: Timestamp.now(),
       hasUnreadAdminMessage: true,

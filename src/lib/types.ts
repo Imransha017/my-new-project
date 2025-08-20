@@ -166,7 +166,6 @@ export type ProblemTicket = {
     resellerPhone: string;
     subject: string;
     message: string;
-    orderId?: string;
     status: 'Open' | 'In Progress' | 'Closed';
     createdAt: Timestamp | Date;
     hasUnreadAdminMessage: boolean;

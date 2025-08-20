@@ -39,8 +39,8 @@ function SubmitButton() {
   );
 }
 
-async function getResellerData(resellerId: string): Promise<{ tickets: ProblemTicket[] }> {
-    if (!resellerId) return { tickets: [] };
+async function getResellerTickets(resellerId: string): Promise<ProblemTicket[]> {
+    if (!resellerId) return [];
 
     const ticketsCol = collection(db, 'problemTickets');
     const ticketsQuery = query(ticketsCol, where('resellerId', '==', resellerId), orderBy('createdAt', 'desc'));
@@ -56,7 +56,7 @@ async function getResellerData(resellerId: string): Promise<{ tickets: ProblemTi
         } as ProblemTicket
     });
 
-    return { tickets };
+    return tickets;
 }
 
 
@@ -74,8 +74,8 @@ export default function ProblemCenterPage() {
   const fetchTickets = async () => {
     if (!user) return;
     setDataLoading(true);
-    const { tickets } = await getResellerData(user.id);
-    setTickets(tickets);
+    const ticketsData = await getResellerTickets(user.id);
+    setTickets(ticketsData);
     setDataLoading(false);
   }
 
