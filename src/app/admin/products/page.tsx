@@ -14,6 +14,8 @@ import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import type { Product } from '@/lib/types';
 import ProductActions from '@/components/admin/ProductActions';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { categories } from '@/lib/category-data';
 
 async function getProducts(): Promise<Product[]> {
   const productsCol = collection(db, 'products');
@@ -28,6 +30,8 @@ export default function AdminProductsPage() {
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedMainCategory, setSelectedMainCategory] = useState<string>('all');
+  const [selectedSubCategory, setSelectedSubCategory] = useState<string>('all');
 
   const fetchProducts = async () => {
     setLoading(true);
@@ -45,20 +49,44 @@ export default function AdminProductsPage() {
   useEffect(() => {
     fetchProducts();
   }, []);
+  
+  const subCategories = categories.find(c => c.value === selectedMainCategory)?.subCategories || [];
 
   useEffect(() => {
-    if (searchTerm === '') {
-      setFilteredProducts(products);
-    } else {
-      const lowercasedFilter = searchTerm.toLowerCase();
-      const filtered = products.filter(product =>
-        product.name.toLowerCase().includes(lowercasedFilter) ||
-        product.sku.toLowerCase().includes(lowercasedFilter) ||
-        product.category.toLowerCase().includes(lowercasedFilter)
-      );
-      setFilteredProducts(filtered);
+    let tempProducts = [...products];
+
+    // Filter by main category
+    if (selectedMainCategory !== 'all') {
+        const mainCategory = categories.find(c => c.value === selectedMainCategory);
+        if (mainCategory) {
+            const subCategoryNames = mainCategory.subCategories.map(sc => sc.name);
+            tempProducts = tempProducts.filter(p => subCategoryNames.includes(p.category));
+        }
     }
-  }, [searchTerm, products]);
+    
+    // Filter by sub category
+    if (selectedSubCategory !== 'all') {
+        tempProducts = tempProducts.filter(p => p.category === selectedSubCategory);
+    }
+
+    // Filter by search term
+    if (searchTerm) {
+        const lowercasedFilter = searchTerm.toLowerCase();
+        tempProducts = tempProducts.filter(product =>
+            product.name.toLowerCase().includes(lowercasedFilter) ||
+            product.sku.toLowerCase().includes(lowercasedFilter)
+        );
+    }
+    
+    setFilteredProducts(tempProducts);
+
+  }, [searchTerm, selectedMainCategory, selectedSubCategory, products]);
+  
+  const handleMainCategoryChange = (value: string) => {
+    setSelectedMainCategory(value);
+    setSelectedSubCategory('all'); // Reset sub-category when main changes
+  }
+
 
   if (loading) {
     return <div className="p-8">Loading products...</div>
@@ -81,20 +109,41 @@ export default function AdminProductsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Product List</CardTitle>
-          <CardDescription>A list of all products currently available for resellers.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="mb-4">
-            <div className="relative">
+          <div className="flex flex-col md:flex-row gap-4 mt-4">
+            <div className="relative flex-grow">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
-                placeholder="Search by Name, SKU, or Category..."
+                placeholder="Search by Name or SKU..."
                 className="pl-10 h-11"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
+             <Select onValueChange={handleMainCategoryChange} value={selectedMainCategory}>
+                <SelectTrigger className="w-full md:w-[200px]">
+                    <SelectValue placeholder="Select Main Category" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">All Main Categories</SelectItem>
+                    {categories.map((cat) => (
+                        <SelectItem key={cat.value} value={cat.value}>{cat.name}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            <Select onValueChange={setSelectedSubCategory} value={selectedSubCategory} disabled={selectedMainCategory === 'all'}>
+                <SelectTrigger className="w-full md:w-[200px]">
+                    <SelectValue placeholder="Select Sub Category" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">All Sub Categories</SelectItem>
+                    {subCategories.map((sub) => (
+                         <SelectItem key={sub.value} value={sub.name}>{sub.name}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
           </div>
+        </CardHeader>
+        <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
