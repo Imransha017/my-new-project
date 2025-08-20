@@ -130,7 +130,11 @@ export default function SupportTicketsPage() {
                                 tickets.map((ticket) => (
                                     <TableRow key={ticket.id}>
                                         <TableCell>{format(new Date(ticket.createdAt), 'PP')}</TableCell>
-                                        <TableCell>{ticket.resellerName}</TableCell>
+                                        <TableCell>
+                                            <div className="font-medium">{ticket.resellerName}</div>
+                                            <div className="text-sm text-muted-foreground">{ticket.resellerEmail}</div>
+                                            <div className="text-sm text-muted-foreground">{ticket.resellerPhone}</div>
+                                        </TableCell>
                                         <TableCell className="font-medium">{ticket.subject}</TableCell>
                                         <TableCell>
                                             <Badge variant={getStatusBadgeVariant(ticket.status)} className={getStatusBadgeClass(ticket.status)}>
