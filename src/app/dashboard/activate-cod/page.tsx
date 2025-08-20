@@ -14,8 +14,11 @@ import { Loader2, Truck, CheckCircle } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
-import type { PlatformSettings } from '@/lib/types';
+import { doc, getDoc, collection, query, where, getDocs, orderBy, Timestamp } from 'firebase/firestore';
+import type { PlatformSettings, CodRequest } from '@/lib/types';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { format } from 'date-fns';
 
 
 function SubmitButton({ disabled }: { disabled?: boolean }) {
@@ -34,26 +37,48 @@ function SubmitButton({ disabled }: { disabled?: boolean }) {
     )
 }
 
+async function getCodRequests(resellerId: string): Promise<CodRequest[]> {
+  const requestsCol = collection(db, 'cod_requests');
+  const q = query(requestsCol, where('resellerId', '==', resellerId), orderBy('requestDate', 'desc'));
+  const requestSnapshot = await getDocs(q);
+  const requestList = requestSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return { 
+          id: doc.id, 
+          ...data,
+          requestDate: data.requestDate instanceof Timestamp ? data.requestDate.toDate() : new Date(),
+      } as CodRequest
+  });
+  return requestList;
+}
+
 export default function ActivateCodPage() {
     const { user, loading } = useAuth();
     const { toast } = useToast();
     const [settings, setSettings] = useState<PlatformSettings | null>(null);
-    const [loadingSettings, setLoadingSettings] = useState(true);
+    const [requests, setRequests] = useState<CodRequest[]>([]);
+    const [loadingData, setLoadingData] = useState(true);
 
     const action = handleCodActivationRequest.bind(null, user!);
     const [state, formAction] = useActionState(action, { success: false, message: '' });
 
-    useEffect(() => {
-        async function fetchSettings() {
-            const settingsRef = doc(db, 'settings', 'platformConfig');
-            const docSnap = await getDoc(settingsRef);
-            if (docSnap.exists()) {
-                setSettings(docSnap.data() as PlatformSettings);
-            }
-            setLoadingSettings(false);
+    const fetchData = async () => {
+        if (!user) return;
+        setLoadingData(true);
+        const [settingsDoc, requestsData] = await Promise.all([
+             getDoc(doc(db, 'settings', 'platformConfig')),
+             getCodRequests(user.id)
+        ]);
+        if (settingsDoc.exists()) {
+            setSettings(settingsDoc.data() as PlatformSettings);
         }
-        fetchSettings();
-    }, []);
+        setRequests(requestsData);
+        setLoadingData(false);
+    }
+
+    useEffect(() => {
+        fetchData();
+    }, [user]);
 
     useEffect(() => {
         if (state.message) {
@@ -62,10 +87,30 @@ export default function ActivateCodPage() {
                 description: state.message,
                 variant: state.success ? 'default' : 'destructive',
             });
+            if (state.success) {
+                fetchData();
+            }
         }
     }, [state, toast]);
+    
+    const getStatusBadgeVariant = (status: CodRequest['status']) => {
+        switch (status) {
+          case 'pending': return 'secondary';
+          case 'completed': return 'default';
+          case 'rejected': return 'destructive';
+          default: return 'outline';
+        }
+    };
+    
+    const getStatusBadgeClass = (status: CodRequest['status']) => {
+        switch (status) {
+            case 'completed': return 'bg-green-100 text-green-800';
+            case 'pending': return 'bg-yellow-100 text-yellow-800';
+            default: return '';
+        }
+    };
 
-    if (loading || loadingSettings) {
+    if (loading || loadingData) {
         return <div className="p-8">Loading...</div>;
     }
     
@@ -91,7 +136,7 @@ export default function ActivateCodPage() {
     const paymentNumber = settings?.paymentNumber || '01759968476';
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 flex items-center justify-center">
+        <div className="p-4 sm:p-6 lg:p-8 flex flex-col items-center justify-center gap-8">
             <div className="w-full max-w-xl">
                  <form action={formAction}>
                     <Card>
@@ -141,8 +186,51 @@ export default function ActivateCodPage() {
                     </Card>
                 </form>
             </div>
+            
+            <div className="w-full max-w-4xl">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>আবেদনের ইতিহাস</CardTitle>
+                        <CardDescription>আপনার পূর্ববর্তী এবং বর্তমান COD অ্যাক্টিভেশন অনুরোধের তালিকা।</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>অনুরোধের তারিখ</TableHead>
+                                    <TableHead>পরিমাণ</TableHead>
+                                    <TableHead>পেমেন্ট মাধ্যম</TableHead>
+                                    <TableHead>ট্রানজেকশন আইডি</TableHead>
+                                    <TableHead>স্ট্যাটাস</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {requests.length > 0 ? (
+                                    requests.map(req => (
+                                        <TableRow key={req.id}>
+                                            <TableCell>{format(new Date(req.requestDate), 'PPp')}</TableCell>
+                                            <TableCell>৳{req.amount.toFixed(2)}</TableCell>
+                                            <TableCell>{req.paymentDetails.method}</TableCell>
+                                            <TableCell className="font-mono text-xs">{req.paymentDetails.transactionId}</TableCell>
+                                            <TableCell>
+                                                <Badge variant={getStatusBadgeVariant(req.status)} className={getStatusBadgeClass(req.status)}>
+                                                    {req.status.charAt(0).toUpperCase() + req.status.slice(1)}
+                                                </Badge>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="text-center h-24">
+                                            কোনো অনুরোধ পাওয়া যায়নি।
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </div>
         </div>
     );
 }
-
-    
