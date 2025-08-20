@@ -10,7 +10,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import type { MenuItemStatus } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { updateMenuItemStatus } from './actions';
-import { LayoutDashboard, Package, ShoppingCart, History, Landmark, BookText, User, Truck, LifeBuoy } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, History, Landmark, BookText, User, Truck, LifeBuoy, AlertTriangle } from 'lucide-react';
 
 const resellerMenuItems = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -21,6 +21,7 @@ const resellerMenuItems = [
   { href: '/dashboard/money-history', label: 'Money History', icon: BookText },
   { href: '/dashboard/profile', label: 'Profile', icon: User },
   { href: '/dashboard/activate-cod', label: 'Activate Cash on Delivery', icon: Truck },
+  { href: '/dashboard/order-problem', label: 'Order Problem', icon: AlertTriangle },
   { href: '/dashboard/support-center', label: 'Support Center', icon: LifeBuoy },
 ];
 

@@ -25,7 +25,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 async function getSupportTickets(resellerId: string): Promise<SupportTicket[]> {
     if (!resellerId) return [];
     const ticketsCol = collection(db, 'support_tickets');
-    const q = query(ticketsCol, where('resellerId', '==', resellerId), orderBy('createdAt', 'desc'));
+    const q = query(
+        ticketsCol, 
+        where('resellerId', '==', resellerId), 
+        where('orderId', '==', null), // Fetch only general support tickets
+        orderBy('createdAt', 'desc')
+    );
     const ticketSnapshot = await getDocs(q);
     return ticketSnapshot.docs.map(doc => {
         const data = doc.data();
@@ -125,7 +130,7 @@ export default function SupportCenterPage() {
                              <DialogHeader>
                                 <DialogTitle>Create a New Support Ticket</DialogTitle>
                                 <DialogDescription>
-                                    Please describe your issue below. Our support team will get back to you shortly.
+                                    Please describe your issue below. Our support team will get back to you shortly. For order-related issues, please use the 'Order Problem' page.
                                 </DialogDescription>
                             </DialogHeader>
                             <div className="py-4 space-y-4">
@@ -154,7 +159,7 @@ export default function SupportCenterPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>My Support Tickets</CardTitle>
-                    <CardDescription>A list of all your support tickets and their status.</CardDescription>
+                    <CardDescription>A list of all your general support tickets and their status.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -170,7 +175,7 @@ export default function SupportCenterPage() {
                             {tickets.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={4} className="text-center h-24">
-                                        You have not created any support tickets yet.
+                                        You have not created any general support tickets yet.
                                     </TableCell>
                                 </TableRow>
                             ) : (
