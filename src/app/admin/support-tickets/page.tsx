@@ -132,8 +132,6 @@ export default function SupportTicketsPage() {
                                         <TableCell>{format(new Date(ticket.createdAt), 'PP')}</TableCell>
                                         <TableCell>
                                             <div className="font-medium">{ticket.resellerName}</div>
-                                            <div className="text-sm text-muted-foreground">{ticket.resellerEmail}</div>
-                                            <div className="text-sm text-muted-foreground">{ticket.resellerPhone}</div>
                                         </TableCell>
                                         <TableCell className="font-medium">{ticket.subject}</TableCell>
                                         <TableCell>

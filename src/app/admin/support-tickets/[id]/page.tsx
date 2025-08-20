@@ -194,8 +194,6 @@ export default function AdminTicketDetailsPage({ params }: { params: { id: strin
                             <div>
                                 <h4 className="text-sm font-semibold mb-1">Reseller</h4>
                                 <p className="text-sm text-muted-foreground font-medium">{ticket.resellerName}</p>
-                                <p className="text-sm text-muted-foreground">{ticket.resellerEmail}</p>
-                                <p className="text-sm text-muted-foreground">{ticket.resellerPhone}</p>
                             </div>
                              <div>
                                 <h4 className="text-sm font-semibold mb-1">Created At</h4>

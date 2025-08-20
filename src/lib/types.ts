@@ -109,8 +109,6 @@ export type SupportTicket = {
     id: string;
     resellerId: string;
     resellerName: string;
-    resellerEmail: string;
-    resellerPhone: string;
     subject: string;
     status: 'open' | 'closed';
     createdAt: Timestamp | Date;
