@@ -22,10 +22,11 @@ import { LayoutDashboard, Settings, LogOut, Package, ShoppingCart, Landmark, His
 import { cn } from '@/lib/utils';
 import { CartProvider, useCart } from '@/hooks/use-cart';
 import { useAuth } from '@/hooks/use-auth';
-import { useEffect, useState } from 'react';
-import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { useEffect, useState, useCallback } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { MenuItemStatus } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
 
 
 const initialMenuItems = [
@@ -47,30 +48,42 @@ function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { user, viewingAsReseller } = useAuth();
   const { items } = useCart();
-  const [menuItems, setMenuItems] = useState(initialMenuItems);
+  const { toast } = useToast();
+  const [menuStatuses, setMenuStatuses] = useState<MenuItemStatus>({});
 
   useEffect(() => {
     const settingsRef = doc(db, 'settings', 'resellerMenuItems');
-
-    // Use onSnapshot to listen for real-time updates
     const unsubscribe = onSnapshot(settingsRef, (docSnap) => {
-        if (docSnap.exists()) {
-            const statuses = docSnap.data() as MenuItemStatus;
-            const visibleItems = initialMenuItems.filter(item => statuses[item.href] !== false); // Default to true if undefined
-            setMenuItems(visibleItems);
-        } else {
-            // If no settings doc, show all items by default
-            setMenuItems(initialMenuItems);
-        }
+      if (docSnap.exists()) {
+        const statuses = docSnap.data() as MenuItemStatus;
+        const completeStatuses = initialMenuItems.reduce((acc, item) => {
+            acc[item.href] = statuses[item.href] !== false; // Default to true
+            return acc;
+        }, {} as MenuItemStatus);
+        setMenuStatuses(completeStatuses);
+      } else {
+        const allEnabled = initialMenuItems.reduce((acc, item) => ({ ...acc, [item.href]: true }), {});
+        setMenuStatuses(allEnabled);
+      }
     }, (error) => {
-        console.error("Error fetching menu item statuses:", error);
-        // Fallback to all items on error
-        setMenuItems(initialMenuItems);
+      console.error("Error fetching menu item statuses:", error);
+      const allEnabled = initialMenuItems.reduce((acc, item) => ({ ...acc, [item.href]: true }), {});
+      setMenuStatuses(allEnabled);
     });
 
-    // Clean up the listener when the component unmounts
     return () => unsubscribe();
   }, []);
+  
+  const handleMenuClick = (e: React.MouseEvent, isEnabled: boolean) => {
+    if (!isEnabled) {
+      e.preventDefault();
+      toast({
+        title: 'ফিচারটি বন্ধ আছে',
+        description: 'এই ফিচারটি বর্তমানে অ্যাডমিন দ্বারা বন্ধ করা হয়েছে।',
+        variant: 'destructive',
+      });
+    }
+  };
 
   const getMenuItemHref = (href: string) => {
     if (viewingAsReseller) {
@@ -104,21 +117,26 @@ function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
           </SidebarHeader>
           <SidebarContent>
             <SidebarMenu>
-              {menuItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/dashboard')}
-                    tooltip={item.label}
-                  >
-                    <Link href={getMenuItemHref(item.href)}>
-                      <item.icon className="h-5 w-5" />
-                      <span>{item.label}</span>
-                       {item.isCart && items.length > 0 && <SidebarMenuBadge>{items.length}</SidebarMenuBadge>}
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {initialMenuItems.map((item) => {
+                const isEnabled = menuStatuses[item.href] !== false;
+                return (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/dashboard')}
+                      tooltip={item.label}
+                      disabled={!isEnabled}
+                      className={!isEnabled ? 'opacity-50 cursor-not-allowed' : ''}
+                    >
+                      <Link href={getMenuItemHref(item.href)} onClick={(e) => handleMenuClick(e, isEnabled)}>
+                        <item.icon className="h-5 w-5" />
+                        <span>{item.label}</span>
+                         {item.isCart && items.length > 0 && <SidebarMenuBadge>{items.length}</SidebarMenuBadge>}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
             </SidebarMenu>
           </SidebarContent>
           <SidebarFooter className="group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:items-center">
