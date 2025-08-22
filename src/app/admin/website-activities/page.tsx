@@ -10,7 +10,8 @@ import { doc, getDoc } from 'firebase/firestore';
 import type { MenuItemStatus } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { updateMenuItemStatus } from './actions';
-import { LayoutDashboard, Package, ShoppingCart, History, Landmark, BookText, User, Truck, LifeBuoy, AlertTriangle } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, History, Landmark, BookText, User, Truck, LifeBuoy, AlertTriangle, CheckSquare } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const resellerMenuItems = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -21,7 +22,7 @@ const resellerMenuItems = [
   { href: '/dashboard/money-history', label: 'Money History', icon: BookText },
   { href: '/dashboard/profile', label: 'Profile', icon: User },
   { href: '/dashboard/activate-cod', label: 'Activate Cash on Delivery', icon: Truck },
-  { href: '/dashboard/order-problem', label: 'Order Problem', icon: AlertTriangle },
+  { href: '/dashboard/problem-center', label: 'Problem Center', icon: AlertTriangle },
   { href: '/dashboard/support-center', label: 'Support Center', icon: LifeBuoy },
 ];
 
@@ -46,7 +47,7 @@ export default function WebsiteActivitiesPage() {
     
     // Ensure all menu items have a status, default to true if not present
     const completeStatuses = resellerMenuItems.reduce((acc, item) => {
-        acc[item.href] = currentStatuses[item.href] !== undefined ? currentStatuses[item.href] : true;
+        acc[item.href] = currentStatuses[item.href] !== false; // Default to true
         return acc;
     }, {} as MenuItemStatus);
 
@@ -79,6 +80,26 @@ export default function WebsiteActivitiesPage() {
     }
   };
 
+  const handleEnableAll = async () => {
+    const allEnabled = resellerMenuItems.reduce((acc, item) => {
+        acc[item.href] = true;
+        return acc;
+    }, {} as MenuItemStatus);
+    
+    setStatuses(allEnabled);
+
+    for (const item of resellerMenuItems) {
+        // We can call the action for each, or create a new batch action.
+        // For simplicity, let's call them individually. The UI is already updated.
+        await updateMenuItemStatus(item.href, true);
+    }
+    
+     toast({
+        title: 'Success',
+        description: 'All menu items have been enabled.',
+    });
+  };
+
   if (loading) {
     return <div className="p-8">Loading settings...</div>;
   }
@@ -87,9 +108,15 @@ export default function WebsiteActivitiesPage() {
     <div className="p-4 sm:p-6 lg:p-8">
       <h1 className="text-3xl font-bold tracking-tight mb-6 font-headline">Website Activities</h1>
       <Card>
-        <CardHeader>
-          <CardTitle>Manage Reseller Dashboard Menu</CardTitle>
-          <CardDescription>Enable or disable menu items shown to all resellers.</CardDescription>
+        <CardHeader className="flex flex-row justify-between items-start">
+          <div>
+            <CardTitle>Manage Reseller Dashboard Menu</CardTitle>
+            <CardDescription>Enable or disable menu items shown to all resellers.</CardDescription>
+          </div>
+          <Button onClick={handleEnableAll}>
+             <CheckSquare className="mr-2 h-4 w-4" />
+             Enable All
+          </Button>
         </CardHeader>
         <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {resellerMenuItems.map((item) => (
