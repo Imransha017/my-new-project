@@ -43,7 +43,7 @@ async function getResellerTickets(resellerId: string): Promise<ProblemTicket[]> 
     if (!resellerId) return [];
 
     const ticketsCol = collection(db, 'problemTickets');
-    const ticketsQuery = query(ticketsCol, where('resellerId', '==', resellerId), orderBy('createdAt', 'desc'));
+    const ticketsQuery = query(ticketsCol, where('resellerId', '==', resellerId));
 
     const ticketSnapshot = await getDocs(ticketsQuery);
     
@@ -56,7 +56,8 @@ async function getResellerTickets(resellerId: string): Promise<ProblemTicket[]> 
         } as ProblemTicket
     });
 
-    return tickets;
+    // Sort by date client-side
+    return tickets.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
 
 
@@ -74,9 +75,15 @@ export default function ProblemCenterPage() {
   const fetchTickets = async () => {
     if (!user) return;
     setDataLoading(true);
-    const ticketsData = await getResellerTickets(user.id);
-    setTickets(ticketsData);
-    setDataLoading(false);
+    try {
+        const ticketsData = await getResellerTickets(user.id);
+        setTickets(ticketsData);
+    } catch(err) {
+        console.error("Failed to fetch tickets:", err);
+        toast({ title: "Error", description: "Could not load your tickets.", variant: "destructive"});
+    } finally {
+        setDataLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -175,7 +182,7 @@ export default function ProblemCenterPage() {
                                 <TableCell>
                                     <Button variant="ghost" size="icon" asChild>
                                         <Link href={`/dashboard/problem-center/${ticket.id}`}>
-                                            {ticket.hasUnreadAdminMessage ? (
+                                            {ticket.hasUnreadResellerMessage ? (
                                                 <MessageSquare className="h-5 w-5 text-blue-500" />
                                             ) : (
                                                 <MessageSquare className="h-5 w-5" />
