@@ -35,7 +35,13 @@ function SubmitButton() {
 
 export default function SettingsPage() {
     const { toast } = useToast();
-    const [settings, setSettings] = useState<PlatformSettings | null>(null);
+    const [settings, setSettings] = useState<PlatformSettings>({
+        paymentNumber: '',
+        codActivationFee: 0,
+        courierChargeInsideDhaka: 0,
+        courierChargeOutsideDhaka: 0,
+        minimumWithdrawalAmount: 0,
+    });
     const [loading, setLoading] = useState(true);
     
     const [state, formAction] = useActionState(handleUpdateSettings, { success: false, message: '' });
@@ -97,7 +103,7 @@ export default function SettingsPage() {
                                     name="codActivationFee" 
                                     type="number"
                                     placeholder="300"
-                                    defaultValue={settings?.codActivationFee}
+                                    defaultValue={settings?.codActivationFee || ''}
                                 />
                                 <p className="text-xs text-muted-foreground">The fee a reseller must pay to activate their Cash on Delivery service.</p>
                             </div>
@@ -111,7 +117,7 @@ export default function SettingsPage() {
                                     name="courierChargeInsideDhaka" 
                                     type="number"
                                     placeholder="70"
-                                    defaultValue={settings?.courierChargeInsideDhaka}
+                                    defaultValue={settings?.courierChargeInsideDhaka || ''}
                                 />
                                 <p className="text-xs text-muted-foreground">Delivery charge for orders within Dhaka city.</p>
                             </div>
@@ -122,7 +128,7 @@ export default function SettingsPage() {
                                     name="courierChargeOutsideDhaka" 
                                     type="number"
                                     placeholder="120"
-                                    defaultValue={settings?.courierChargeOutsideDhaka}
+                                    defaultValue={settings?.courierChargeOutsideDhaka || ''}
                                 />
                                 <p className="text-xs text-muted-foreground">Delivery charge for orders outside of Dhaka city.</p>
                             </div>
@@ -136,7 +142,7 @@ export default function SettingsPage() {
                                     name="minimumWithdrawalAmount" 
                                     type="number"
                                     placeholder="300"
-                                    defaultValue={settings?.minimumWithdrawalAmount}
+                                    defaultValue={settings?.minimumWithdrawalAmount || ''}
                                 />
                                 <p className="text-xs text-muted-foreground">The minimum amount a reseller can request for withdrawal.</p>
                             </div>
@@ -150,5 +156,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    

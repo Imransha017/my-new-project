@@ -60,7 +60,7 @@ export default function OrderPage() {
                 const fetchedSettings = docSnap.data() as PlatformSettings;
                 setSettings(fetchedSettings);
                 // Set initial courier charge based on settings for outside Dhaka
-                setCourierCharge(fetchedSettings.courierChargeOutsideDhaka || 120);
+                setCourierCharge(fetchedSettings.courierChargeOutsideDhaka ?? 120);
             }
             setLoadingSettings(false);
         }
@@ -72,9 +72,9 @@ export default function OrderPage() {
         setSelectedUpazila('');
         setUpazilas(districtUpazilas[district as keyof typeof districtUpazilas] || []);
         
-        let charge = settings?.courierChargeOutsideDhaka || 120;
+        let charge = settings?.courierChargeOutsideDhaka ?? 120;
         if (district === 'ঢাকা') {
-            charge = settings?.courierChargeInsideDhaka || 70;
+            charge = settings?.courierChargeInsideDhaka ?? 70;
         }
         setCourierCharge(charge);
     };
@@ -319,7 +319,7 @@ export default function OrderPage() {
                              <div className="space-y-2">
                                 <Label htmlFor="courier-charge" className="font-semibold">কুরিয়ার চার্জ <span className="text-red-500">*</span></Label>
                                 <Input id="courier-charge" type="number" value={courierCharge} required readOnly />
-                                <p className="text-xs text-muted-foreground">ঢাকার ভেতরে সিটি {settings?.courierChargeInsideDhaka || 70} টাকা, এবং ঢাকার বাহিরে {settings?.courierChargeOutsideDhaka || 120} টাকা।</p>
+                                <p className="text-xs text-muted-foreground">ঢাকার ভেতরে সিটি {settings?.courierChargeInsideDhaka ?? 70} টাকা, এবং ঢাকার বাহিরে {settings?.courierChargeOutsideDhaka ?? 120} টাকা।</p>
                             </div>
                             <div className="space-y-2">
                                 <Label className="font-semibold">চার্জ অগ্রিম নিয়েছেন? <span className="text-red-500">*</span></Label>
@@ -387,7 +387,7 @@ export default function OrderPage() {
                     </RadioGroup>
 
                     <div className="text-center">
-                        <p className="font-semibold text-green-600">{settings?.paymentNumber || '01759968476'} নাম্বারে নগদ/বিকাশ/রকেট টাকা পেমেন্ট করুন</p>
+                        <p className="font-semibold text-green-600">{settings?.paymentNumber ?? '01759968476'} নাম্বারে নগদ/বিকাশ/রকেট টাকা পেমেন্ট করুন</p>
                         <p className="text-sm text-muted-foreground mt-2">অনুগ্রহ করে নিচের পেমেন্ট তথ্য পূরণ করে আপনার অগ্রিম পেমেন্ট নিশ্চিত করুন।</p>
                         <p className="text-2xl font-bold text-red-500 my-4">৳ {advanceAmount.toFixed(0)}</p>
                     </div>

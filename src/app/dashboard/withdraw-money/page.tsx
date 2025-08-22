@@ -120,7 +120,7 @@ export default function WithdrawMoneyPage() {
         return <div className="p-8">Please log in to view this page.</div>
     }
 
-    const minWithdrawalAmount = settings?.minimumWithdrawalAmount || 300;
+    const minWithdrawalAmount = settings?.minimumWithdrawalAmount ?? 300;
 
     return (
         <div className="p-4 sm:p-6 lg:p-8">
@@ -206,5 +206,3 @@ export default function WithdrawMoneyPage() {
         </div>
     )
 }
-
-    

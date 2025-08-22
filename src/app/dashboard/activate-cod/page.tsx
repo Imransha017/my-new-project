@@ -107,8 +107,8 @@ export default function ActivateCodPage() {
         )
     }
 
-    const codFee = settings?.codActivationFee || 300;
-    const paymentNumber = settings?.paymentNumber || '01759968476';
+    const codFee = settings?.codActivationFee ?? 300;
+    const paymentNumber = settings?.paymentNumber ?? '01759968476';
 
     return (
         <div className="p-4 sm:p-6 lg:p-8 flex flex-col items-center justify-center gap-8">
