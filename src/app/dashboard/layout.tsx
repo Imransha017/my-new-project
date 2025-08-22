@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils';
 import { CartProvider, useCart } from '@/hooks/use-cart';
 import { useAuth } from '@/hooks/use-auth';
 import { useEffect, useState } from 'react';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { MenuItemStatus } from '@/lib/types';
 
@@ -50,25 +50,26 @@ function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
   const [menuItems, setMenuItems] = useState(initialMenuItems);
 
   useEffect(() => {
-    async function fetchMenuItemStatuses() {
-      try {
-        const settingsRef = doc(db, 'settings', 'resellerMenuItems');
-        const docSnap = await getDoc(settingsRef);
+    const settingsRef = doc(db, 'settings', 'resellerMenuItems');
+
+    // Use onSnapshot to listen for real-time updates
+    const unsubscribe = onSnapshot(settingsRef, (docSnap) => {
         if (docSnap.exists()) {
-          const statuses = docSnap.data() as MenuItemStatus;
-          const visibleItems = initialMenuItems.filter(item => statuses[item.href] !== false); // Default to true if undefined
-          setMenuItems(visibleItems);
+            const statuses = docSnap.data() as MenuItemStatus;
+            const visibleItems = initialMenuItems.filter(item => statuses[item.href] !== false); // Default to true if undefined
+            setMenuItems(visibleItems);
         } else {
-          // If no settings doc, show all items by default
-          setMenuItems(initialMenuItems);
+            // If no settings doc, show all items by default
+            setMenuItems(initialMenuItems);
         }
-      } catch (error) {
+    }, (error) => {
         console.error("Error fetching menu item statuses:", error);
         // Fallback to all items on error
         setMenuItems(initialMenuItems);
-      }
-    }
-    fetchMenuItemStatuses();
+    });
+
+    // Clean up the listener when the component unmounts
+    return () => unsubscribe();
   }, []);
 
   const getMenuItemHref = (href: string) => {
