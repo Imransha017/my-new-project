@@ -46,7 +46,7 @@ function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { user, viewingAsReseller } = useAuth();
+  const { user, viewingAsReseller, logout } = useAuth();
   const { items } = useCart();
   const { toast } = useToast();
   const [menuStatuses, setMenuStatuses] = useState<MenuItemStatus>({});
@@ -156,7 +156,7 @@ function ResellerDashboardLayout({ children }: { children: React.ReactNode }) {
                   <span className="group-data-[collapsible=icon]:hidden">Admin Home</span>
                 </Button>
               ) : (
-                <Button variant="ghost" className="w-full justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:aspect-square">
+                <Button variant="ghost" className="w-full justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:aspect-square" onClick={logout}>
                   <LogOut className="h-5 w-5 group-data-[collapsible=icon]:m-0 mr-2" />
                   <span className="group-data-[collapsible=icon]:hidden">Logout</span>
                 </Button>

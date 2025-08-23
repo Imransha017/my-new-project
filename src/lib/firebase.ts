@@ -4,12 +4,12 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  projectId: "emran-shop-bd-ia7jw",
-  appId: "1:1017339824877:web:eaa825f49068af15045ae4",
-  storageBucket: "emran-shop-bd-ia7jw.firebasestorage.app",
-  apiKey: "AIzaSyA5w5z5iprOJ-DGuNX3atCEJv15Ytb4a38",
-  authDomain: "emran-shop-bd-ia7jw.firebaseapp.com",
-  messagingSenderId: "1017339824877",
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
 };
 
 // Initialize Firebase
